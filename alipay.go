@@ -130,8 +130,9 @@ func (a *Alipay) call(method string, biz any) (map[string]any, error) {
 	}
 	if code, _ := out["code"].(string); code != "10000" {
 		sub, _ := out["sub_msg"].(string)
+		subCode, _ := out["sub_code"].(string)
 		msg, _ := out["msg"].(string)
-		return out, fmt.Errorf("alipay %s: %s %s", method, msg, sub)
+		return out, fmt.Errorf("alipay %s: %s | %s | %s", method, code+" "+msg, subCode, sub)
 	}
 	return out, nil
 }
