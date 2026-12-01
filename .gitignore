@@ -1,0 +1,6 @@
+data/
+secrets/
+.env
+pay-hub
+*.pem
+*.log

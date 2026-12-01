@@ -1,0 +1,141 @@
+package main
+
+import (
+	"os"
+	"strconv"
+	"strings"
+)
+
+// Config 全部来自环境变量（.env 由 docker compose 注入），密钥支持文件路径。
+type Config struct {
+	Port string
+	// 对外地址，用于拼回调与收银台链接，例如 https://aiapi.leefun.top
+	BaseURL    string
+	AdminToken string
+	StoreDir   string
+
+	// 易支付协议侧
+	EpayPID   string
+	EpayKey   string
+	MinTopUp  float64
+	OrderTTL  int // 分钟
+	AutoClose bool
+
+	// 微信支付 V3
+	WxMchID          string
+	WxAppID          string
+	WxSerialNo       string
+	WxPrivateKeyPath string
+	WxAPIv3Key       string
+	WxPlatformKey    string // 平台公钥/证书 PEM，用于验签回调；为空则只解密不验签
+	WxPayNotifyURL   string
+
+	// 支付宝
+	AliAppID          string
+	AliPrivateKeyPath string
+	AliPublicKeyPath  string
+	AliGateway        string
+	AliNotifyURL      string
+
+	// 公众号
+	MpAppID     string
+	MpSecret    string
+	MpToken     string
+	MpAESKey    string
+	MpQRTTL     int // 二维码有效期秒
+	MpSubscribe bool
+
+	// New API 自定义 OAuth 的 client 凭据（留空则不校验）
+	OAuthClientID     string
+	OAuthClientSecret string
+
+	// 后台登录口令之外的附加：允许只读口令（不填则同 ADMIN_TOKEN）
+	AdminReadToken string
+
+	// 开发模式：不触达真实通道，生成假二维码，可用管理端模拟支付
+	Mock bool
+}
+
+func env(key, def string) string {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		return v
+	}
+	return def
+}
+
+func envInt(key string, def int) int {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+	}
+	return def
+}
+
+func envFloat(key string, def float64) float64 {
+	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+		if f, err := strconv.ParseFloat(v, 64); err == nil {
+			return f
+		}
+	}
+	return def
+}
+
+func envBool(key string, def bool) bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
+	switch v {
+	case "1", "true", "yes", "on":
+		return true
+	case "0", "false", "no", "off":
+		return false
+	}
+	return def
+}
+
+func LoadConfig() *Config {
+	base := strings.TrimRight(env("BASE_URL", "http://localhost:9219"), "/")
+	appid := env("WX_APPID", "")
+	c := &Config{
+		Port:       env("PORT", "9219"),
+		BaseURL:    base,
+		AdminToken: env("ADMIN_TOKEN", ""),
+		StoreDir:   env("STORE_DIR", "./data"),
+
+		EpayPID:   env("EPAY_PID", "1000"),
+		EpayKey:   env("EPAY_KEY", ""),
+		MinTopUp:  envFloat("MIN_TOPUP", 0.01),
+		OrderTTL:  envInt("ORDER_TTL_MINUTES", 30),
+		AutoClose: envBool("AUTO_CLOSE", true),
+
+		WxMchID:          env("WXPAY_MCHID", ""),
+		WxAppID:          env("WXPAY_APPID", appid),
+		WxSerialNo:       env("WXPAY_SERIAL_NO", ""),
+		WxPrivateKeyPath: env("WXPAY_PRIVATE_KEY_PATH", "./secrets/apiclient_key.pem"),
+		WxAPIv3Key:       env("WXPAY_APIV3_KEY", ""),
+		WxPlatformKey:    env("WXPAY_PLATFORM_KEY_PATH", ""),
+		WxPayNotifyURL:   env("WXPAY_NOTIFY_URL", base+"/notify/wechat"),
+
+		AliAppID:          env("ALIPAY_APPID", ""),
+		AliPrivateKeyPath: env("ALIPAY_PRIVATE_KEY_PATH", "./secrets/alipay_private_key.pem"),
+		AliPublicKeyPath:  env("ALIPAY_PUBLIC_KEY_PATH", "./secrets/alipay_public_key.pem"),
+		AliGateway:        env("ALIPAY_GATEWAY", "https://openapi.alipay.com/gateway.do"),
+		AliNotifyURL:      env("ALIPAY_NOTIFY_URL", base+"/notify/alipay"),
+
+		MpAppID:     env("MP_APPID", appid),
+		MpSecret:    env("MP_SECRET", ""),
+		MpToken:     env("MP_TOKEN", ""),
+		MpAESKey:    env("MP_AES_KEY", ""),
+		MpQRTTL:     envInt("MP_QR_TTL", 600),
+		MpSubscribe: envBool("MP_REQUIRE_SUBSCRIBE", true),
+
+		OAuthClientID:     env("OAUTH_CLIENT_ID", "new-api"),
+		OAuthClientSecret: env("OAUTH_CLIENT_SECRET", ""),
+		AdminReadToken:    env("ADMIN_READ_TOKEN", env("ADMIN_TOKEN", "")),
+
+		Mock: envBool("MOCK", false),
+	}
+	if c.MpQRTTL < 60 {
+		c.MpQRTTL = 60
+	}
+	return c
+}

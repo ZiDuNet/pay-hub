@@ -1,0 +1,129 @@
+{{define "cashier"}}<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>收银台 · {{.Money}} 元</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--line:#e6e8eb;--text:#1b1f24;--sub:#6b7280;--green:#07c160;--blue:#1677ff;--red:#e5484d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:440px;margin:6vh auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;box-shadow:0 2px 10px rgba(16,24,40,.04)}
+.brand{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:13px;margin-bottom:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.amount{font-size:34px;font-weight:700;letter-spacing:-.5px}
+.amount small{font-size:16px;font-weight:500;color:var(--sub);margin-left:4px}
+.subject{color:var(--sub);font-size:14px;margin-top:2px}
+.pay{margin-top:18px;text-align:center}
+#qr{width:220px;height:220px;margin:8px auto 0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:12px;background:#fff}
+#qr img,#qr canvas{max-width:100%;max-height:100%}
+.tip{color:var(--sub);font-size:13px;margin-top:10px}
+.channel{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#f2f4f7;font-size:12px;color:#374151}
+.btn{display:inline-block;width:100%;margin-top:14px;padding:13px;border:0;border-radius:10px;background:var(--green);color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+.btn.secondary{background:#fff;color:var(--text);border:1px solid var(--line)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.alert{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff4f4;color:var(--red);font-size:13px;border:1px solid #ffd7d7}
+.foot{margin-top:14px;color:#98a2b3;font-size:12px;text-align:center}
+.ok{color:var(--green);font-weight:600}
+table.meta{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}
+table.meta td{padding:6px 0;border-top:1px dashed var(--line);color:var(--sub)}
+table.meta td:last-child{text-align:right;color:var(--text);word-break:break-all}
+</style></head><body>
+<div class="wrap"><div class="card">
+  <div class="brand"><span class="dot"></span> 安全收银台 · pay-hub</div>
+  <div class="amount">{{.Money}}<small>元</small></div>
+  <div class="subject">{{.Name}}</div>
+
+  {{if eq .Status "paid"}}
+    <div class="pay"><div style="font-size:46px">✓</div><div class="ok" style="font-size:18px">支付成功</div>
+    <div class="tip">正在返回商户…</div></div>
+  {{else}}
+    <div class="pay">
+      <span class="channel">{{if eq .Type "wxpay"}}微信支付{{else}}支付宝{{end}}{{if eq .Mode "jsapi"}} · 公众号{{else if eq .Mode "h5"}} · H5{{else}} · 扫码{{end}}</span>
+      {{if .Err}}<div class="alert">{{.Err}}</div>{{end}}
+      {{if eq .Mode "jsapi"}}
+        <div id="jsapi">
+          <button class="btn" id="payBtn">立即支付</button>
+          {{if .Mock}}<div class="tip">MOCK 模式：点「立即支付」会直接标记成功</div>{{end}}
+        </div>
+      {{else if eq .Mode "h5"}}
+        <div class="tip">请在手机上打开本页面完成支付</div>
+        <button class="btn" id="h5Btn">前往支付</button>
+      {{else}}
+        <div id="qr"></div>
+        <div class="tip">{{if eq .Type "wxpay"}}打开微信扫一扫{{else}}打开支付宝扫一扫{{end}}，支付 <b>{{.Money}}</b> 元</div>
+      {{end}}
+    </div>
+  {{end}}
+
+  <table class="meta">
+    <tr><td>订单号</td><td>{{.TradeNo}}</td></tr>
+    <tr><td>状态</td><td id="statusText">{{if eq .Status "paid"}}已支付{{else if eq .Status "closed"}}已关闭{{else}}等待支付{{end}}</td></tr>
+  </table>
+  <div class="foot">支付完成后本页会自动刷新 · 请不要关闭</div>
+</div></div>
+<script src="/static/qrcode.js"></script>
+<script>
+const TRADE = "{{.TradeNo}}";
+const TYPE = "{{.Type}}";
+const MOCK = {{if .Mock}}true{{else}}false{{end}};
+const CODE_URL = {{.CodeURLJS}};
+const JSAPI = {{if .JSAPI}}{{.JSAPI}}{{else}}null{{end}};
+
+// 渲染二维码
+(function(){
+  const box = document.getElementById('qr');
+  if(!box || !CODE_URL) return;
+  try{
+    const qr = qrcode(0, 'M');
+    qr.addData(CODE_URL);
+    qr.make();
+    box.innerHTML = qr.createImgTag(6, 8);
+  }catch(e){
+    box.innerHTML = '<div style="padding:12px;font-size:12px;color:#98a2b3;word-break:break-all">'+CODE_URL+'</div>';
+  }
+})();
+
+// 轮询支付结果
+let tries = 0;
+async function poll(){
+  try{
+    const r = await fetch('/pay/'+TRADE+'/status', {cache:'no-store'});
+    const j = await r.json();
+    if(j.ok){
+      document.getElementById('statusText').textContent = '已支付';
+      const t = j.return_url || '';
+      if(t){ location.href = t; }
+      else { location.reload(); }
+      return;
+    }
+    if(j.status === 'closed'){ document.getElementById('statusText').textContent='已关闭'; return; }
+  }catch(e){}
+  if(++tries < 600) setTimeout(poll, 2000);
+}
+setTimeout(poll, 1500);
+
+// JSAPI 支付
+const payBtn = document.getElementById('payBtn');
+if(payBtn){
+  payBtn.onclick = async function(){
+    if(MOCK){
+      await fetch('/mock/pay/'+TRADE, {method:'POST'});
+      return;
+    }
+    if(!JSAPI){ alert('支付参数缺失，请刷新重试'); return; }
+    const invoke = () => WeixinJSBridge.invoke('getBrandWCPayRequest', {
+      appId: JSAPI.appId, timeStamp: JSAPI.timeStamp, nonceStr: JSAPI.nonceStr,
+      package: JSAPI.package, signType: JSAPI.signType, paySign: JSAPI.paySign
+    }, function(res){
+      if(res.err_msg === 'get_brand_wcpay_request:ok'){ poll(); }
+      else if(res.err_msg !== 'get_brand_wcpay_request:cancel'){ alert(res.err_msg); }
+    });
+    if(typeof WeixinJSBridge === 'undefined'){
+      document.addEventListener('WeixinJSBridgeReady', invoke, false);
+    } else invoke();
+  };
+}
+const h5Btn = document.getElementById('h5Btn');
+if(h5Btn && CODE_URL){ h5Btn.onclick = () => location.href = CODE_URL; }
+</script>
+</body></html>{{end}}

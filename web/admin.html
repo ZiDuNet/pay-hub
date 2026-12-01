@@ -1,0 +1,189 @@
+{{define "admin"}}<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>pay-hub 后台</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--line:#e5e7eb;--text:#111827;--sub:#6b7280;--green:#07c160;--blue:#1677ff;--red:#e5484d;--amber:#b45309}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line);padding:0 22px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
+header .brand{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+header .brand i{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}
+header .right{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:13px}
+main{max-width:1180px;margin:18px auto 60px;padding:0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.k{color:var(--sub);font-size:12px}
+.v{font-size:22px;font-weight:700;margin-top:2px;letter-spacing:-.3px}
+.v small{font-size:13px;color:var(--sub);font-weight:500;margin-left:3px}
+section{margin-top:18px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
+.sec-h h2{font-size:15px;margin:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;background:#eef2f6;color:#374151}
+.chip.on{background:#e7f8ee;color:#0b7a3f}
+.chip.off{background:#fdecec;color:#b4262a}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:9px 10px;text-align:left;font-size:13px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:#fafbfc;color:var(--sub);font-weight:500;font-size:12px}
+tr:last-child td{border-bottom:0}
+td.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.badge{font-size:11px;padding:2px 7px;border-radius:6px;background:#f1f3f5;color:#495057}
+.badge.paid{background:#e7f8ee;color:#0b7a3f}
+.badge.pending{background:#fff7e6;color:#b45309}
+.badge.closed{background:#f1f3f5;color:#6b7280}
+.badge.wx{background:#e7f8ee;color:#0b7a3f}
+.badge.ali{background:#e8f1ff;color:#1d4ed8}
+button{font:inherit;font-size:12px;padding:5px 9px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button:hover{border-color:#c9ced6}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button.green{background:var(--green);border-color:var(--green);color:#fff}
+input,select{font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;outline:none}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.empty{padding:26px;text-align:center;color:#9ca3af;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.muted{color:var(--sub)}
+.err{color:var(--red)}
+.toast{position:fixed;right:18px;bottom:18px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+.toast.show{opacity:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.kv td{border-bottom:1px dashed var(--line);padding:6px 0;font-size:13px}
+.kv td:first-child{color:var(--sub);width:45%}
+.kv td:last-child{word-break:break-all;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+a.link{color:var(--blue);text-decoration:none}
+</style></head><body>
+<header>
+  <div class="brand"><i></i> pay-hub 控制台 <span class="chip" id="mockChip" style="display:none">MOCK</span></div>
+  <div class="right">
+    <span id="base"></span>
+    <a class="link" href="/admin/logout">退出</a>
+  </div>
+</header>
+<main>
+  <div class="chips" id="channels" style="margin-bottom:12px"></div>
+  <div class="grid" id="cards"></div>
+
+  <section>
+    <div class="sec-h"><h2>订单</h2><span class="muted" id="orderTotal"></span></div>
+    <div class="toolbar">
+      <input id="q" placeholder="搜订单号 / 商户单号" style="width:220px">
+      <select id="fStatus">
+        <option value="">全部状态</option>
+        <option value="pending">待支付</option>
+        <option value="paid">已支付</option>
+        <option value="closed">已关闭</option>
+      </select>
+      <select id="fType">
+        <option value="">全部渠道</option>
+        <option value="wxpay">微信</option>
+        <option value="alipay">支付宝</option>
+      </select>
+      <button class="primary" onclick="loadOrders()">查询</button>
+      <button onclick="loadAll()">刷新全部</button>
+    </div>
+    <div id="ordersWrap"></div>
+  </section>
+
+  <section class="two">
+    <div>
+      <div class="sec-h"><h2>扫码登录记录</h2><span class="muted">最近 50 条</span></div>
+      <div id="scenesWrap"></div>
+    </div>
+    <div>
+      <div class="sec-h"><h2>当前配置</h2><span class="muted">密钥已脱敏</span></div>
+      <div class="card" style="padding:6px 16px"><table class="kv" id="cfgTable"></table></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+const $ = s => document.querySelector(s);
+document.getElementById('base').textContent = "{{.Base}}";
+{{if .Mock}}document.getElementById('mockChip').style.display='';{{end}}
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
+async function api(p, opt){ const r = await fetch('/admin/api/'+p, Object.assign({cache:'no-store'}, opt||{})); if(r.status===401){ location.href='/admin'; return null;} return r.json(); }
+const money = n => (Number(n)||0).toFixed(2);
+
+async function loadStats(){
+  const j = await api('stats'); if(!j) return;
+  const s = j.stats, c = j.channels || {};
+  $('#cards').innerHTML = [
+    ['今日订单', s.today_count],
+    ['今日成交额', money(s.today_paid_amt)+'<small>元</small>'],
+    ['今日支付成功', s.today_paid],
+    ['累计成交额', money(s.total_paid_amt)+'<small>元</small>'],
+    ['支付成功率', (s.paid_rate||0).toFixed(1)+'<small>%</small>'],
+    ['待支付', s.pending],
+    ['微信/支付宝', s.wx_count+' / '+s.ali_count],
+    ['回调失败', s.notify_failed],
+    ['今日登录', s.logins_today+' / '+s.logins_total]
+  ].map(([k,v])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  const chip = (name, ok) => `<span class="chip ${ok?'on':'off'}">${name} ${ok?'已配置':'未配置'}</span>`;
+  $('#channels').innerHTML = chip('微信支付', c.wechat) + chip('支付宝', c.alipay) + chip('公众号登录', c.mp);
+}
+
+async function loadOrders(){
+  const q = $('#q').value.trim(), st = $('#fStatus').value, ty = $('#fType').value;
+  const p = new URLSearchParams({q, status: st, type: ty, limit: 50});
+  const j = await api('orders?'+p.toString()); if(!j) return;
+  $('#orderTotal').textContent = '共 ' + j.total + ' 条';
+  if(!j.list.length){ $('#ordersWrap').innerHTML = '<div class="empty">暂无订单</div>'; return; }
+  const rows = j.list.map(o => `
+    <tr>
+      <td class="mono">${o.trade_no}</td>
+      <td class="mono muted">${o.out_trade_no||'-'}</td>
+      <td><span class="badge ${o.type==='wxpay'?'wx':'ali'}">${o.type==='wxpay'?'微信':'支付宝'}</span> <span class="muted">${o.mode||''}</span></td>
+      <td>${o.money}</td>
+      <td><span class="badge ${o.status}">${({pending:'待支付',paid:'已支付',closed:'已关闭'})[o.status]||o.status}</span></td>
+      <td class="muted">${fmt(o.created_at)}</td>
+      <td>${o.status==='paid' ? (o.notify_ok?'<span style="color:#0b7a3f">已通知</span>':'<span class="err">'+(o.notify_err||'未通知')+'</span>') : '<span class="muted">-</span>'}</td>
+      <td>
+        ${o.status==='pending'?`<button class="green" onclick="act('${o.trade_no}','paid')">标记已付</button>`:''}
+        ${o.status==='paid'?`<button onclick="act('${o.trade_no}','notify')">重发回调</button>`:''}
+        ${o.status==='pending'?`<button onclick="act('${o.trade_no}','close')">关闭</button>`:''}
+        <a class="link" style="margin-left:6px" href="/pay/${o.trade_no}" target="_blank">收银台</a>
+      </td>
+    </tr>`).join('');
+  $('#ordersWrap').innerHTML = `<table><thead><tr>
+    <th>平台单号</th><th>商户单号</th><th>渠道</th><th>金额</th><th>状态</th><th>创建时间</th><th>回调</th><th>操作</th>
+  </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function act(trade, action){
+  const j = await api('orders/'+trade+'/'+action, {method:'POST'}); if(!j) return;
+  toast(action==='paid'?'已标记支付':action==='notify'?'已重发回调':'已关闭');
+  loadAll();
+}
+
+async function loadScenes(){
+  const j = await api('scenes'); if(!j) return;
+  if(!j.list.length){ $('#scenesWrap').innerHTML='<div class="empty">暂无登录记录</div>'; return; }
+  const rows = j.list.map(s=>`<tr>
+    <td class="mono">${s.key}</td>
+    <td class="mono muted">${s.open_id||'-'}</td>
+    <td>${s.nickname||'-'}</td>
+    <td><span class="badge ${s.status==='done'?'paid':'pending'}">${s.status}</span></td>
+    <td class="muted">${fmt(s.created_at)}</td>
+  </tr>`).join('');
+  $('#scenesWrap').innerHTML = `<table><thead><tr><th>scene</th><th>openid</th><th>昵称</th><th>状态</th><th>时间</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function loadConfig(){
+  const j = await api('config'); if(!j) return;
+  const c = j.config;
+  const names = {base_url:'对外地址',mock:'MOCK',epay_pid:'易支付 PID',epay_key:'易支付密钥',min_topup:'最低金额',order_ttl:'订单有效期(分)',
+    wxpay_mchid:'微信商户号',wxpay_appid:'微信 AppID',wxpay_serial:'证书序列号',wxpay_apiv3:'APIv3 密钥',
+    alipay_appid:'支付宝 AppID',mp_appid:'公众号 AppID',mp_token:'公众号 Token',oauth_client:'OAuth ClientID',
+    notify_wechat:'微信回调',notify_alipay:'支付宝回调'};
+  $('#cfgTable').innerHTML = Object.keys(names).map(k=>`<tr><td>${names[k]}</td><td>${c[k]===''||c[k]===null?'<span class="err">未设置</span>':c[k]}</td></tr>`).join('');
+}
+
+function fmt(ts){ if(!ts) return '-'; const d=new Date(ts*1000); const p=n=>String(n).padStart(2,'0');
+  return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; }
+
+function loadAll(){ loadStats(); loadOrders(); loadScenes(); loadConfig(); }
+loadAll();
+setInterval(loadStats, 15000);
+</script>
+</body></html>{{end}}
