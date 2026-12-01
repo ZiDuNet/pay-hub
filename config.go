@@ -17,11 +17,12 @@ type Config struct {
 	StoreDir   string
 
 	// 易支付协议侧
-	EpayPID   string
-	EpayKey   string
-	MinTopUp  float64
-	OrderTTL  int // 分钟
-	AutoClose bool
+	EpayPID      string
+	EpayKey      string
+	MinTopUp     float64
+	OrderNameTpl string // 订单标题模板，{money} 会被替换为金额；留空则用上游传入的 name
+	OrderTTL     int    // 分钟
+	AutoClose    bool
 
 	// 微信支付 V3
 	WxMchID          string
@@ -114,11 +115,12 @@ func LoadConfig() *Config {
 		AdminToken: env("LOGIN_TOKEN", env("ADMIN_TOKEN", "")),
 		StoreDir:   env("STORE_DIR", "./data"),
 
-		EpayPID:   env("EPAY_PID", "1000"),
-		EpayKey:   env("EPAY_KEY", ""),
-		MinTopUp:  envFloat("MIN_TOPUP", 0.01),
-		OrderTTL:  envInt("ORDER_TTL_MINUTES", 30),
-		AutoClose: envBool("AUTO_CLOSE", true),
+		EpayPID:      env("EPAY_PID", "1000"),
+		EpayKey:      env("EPAY_KEY", ""),
+		MinTopUp:     envFloat("MIN_TOPUP", 0.01),
+		OrderNameTpl: strings.TrimSpace(env("ORDER_NAME_TPL", "AI API 服务费 ¥{money}")),
+		OrderTTL:     envInt("ORDER_TTL_MINUTES", 30),
+		AutoClose:    envBool("AUTO_CLOSE", true),
 
 		WxMchID:          env("WXPAY_MCHID", ""),
 		WxAppID:          env("WXPAY_APPID", appid),

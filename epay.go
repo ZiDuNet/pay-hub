@@ -96,7 +96,11 @@ func (a *App) newOrder(p map[string]string, source string, mode string) (*Order,
 		CreatedAt:  now.Unix(),
 		ExpireAt:   now.Add(time.Duration(a.cfg.OrderTTL) * time.Minute).Unix(),
 	}
-	if o.Name == "" {
+	// 订单标题统一化：上游（New API）传的是 "TUC1" 这种内部代号，
+	// 收银台/支付宝账单上不好看，也容易踩风控敏感词。ORDER_NAME_TPL 留空则保留上游原值。
+	if tpl := a.cfg.OrderNameTpl; tpl != "" {
+		o.Name = truncate(strings.ReplaceAll(tpl, "{money}", o.Money), 40)
+	} else if o.Name == "" {
 		o.Name = "余额充值"
 	}
 	if o.OutTradeNo == "" {
