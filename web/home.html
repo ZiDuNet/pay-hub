@@ -357,7 +357,8 @@
       overflow: hidden;
     }
 
-    #auth-modal.is-open {
+    #auth-modal.is-open,
+    #invoice-modal.is-open {
       display: block;
     }
 
@@ -487,6 +488,65 @@
 
     #auth-turnstile:empty {
       display: none;
+    }
+
+    /* =========================================================
+       企业开票弹窗
+       ========================================================= */
+    .qr-box {
+      position: relative;
+      width: 172px;
+      height: 172px;
+      margin: 0 auto;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1.5px dashed var(--semi-color-border-strong);
+      background: var(--semi-color-fill-0);
+      color: var(--semi-color-text-3);
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      overflow: hidden;
+    }
+
+    .qr-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .invoice-steps {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 9px;
+    }
+
+    .invoice-steps li {
+      display: flex;
+      gap: 9px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--semi-color-text-1);
+    }
+
+    .invoice-steps .step-no {
+      flex: 0 0 18px;
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--semi-color-primary);
+      background: var(--semi-color-primary-light);
     }
 
     /* 模态框内滚动条 */
@@ -815,6 +875,52 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       企业开票弹窗（微信二维码占位）
+       ========================================================= -->
+  <div id="invoice-modal" class="fixed inset-0 z-[70] hidden" role="dialog" aria-modal="true" aria-labelledby="invoice-title">
+    <div id="invoice-backdrop" class="absolute inset-0" style="background: rgba(6, 8, 12, 0.58); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);"></div>
+
+    <div class="absolute inset-0 overflow-y-auto overscroll-contain">
+      <div class="min-h-full flex items-center justify-center p-4">
+        <div class="auth-card w-full max-w-[420px] my-auto rounded-2xl overflow-hidden" style="background: var(--semi-color-bg-1); border: 1px solid var(--semi-color-border); box-shadow: var(--shadow-elevated);">
+          <div class="p-6 sm:p-7">
+
+            <div class="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <h2 id="invoice-title" class="text-base font-bold leading-tight" style="color: var(--semi-color-text-0);">企业开票</h2>
+                <p id="invoice-subtitle" class="text-[11.5px] mt-1" style="color: var(--semi-color-text-2);">微信扫码，提交开票信息</p>
+              </div>
+              <button id="invoice-close" type="button" aria-label="关闭开票窗口" class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 semi-btn-ghost cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- 二维码 -->
+            <div class="mb-4">
+              <div id="invoice-qr" class="qr-box">
+                <i data-lucide="qr-code" class="w-8 h-8" style="color: var(--semi-color-text-3);"></i>
+                <span>微信二维码占位</span>
+              </div>
+              <p class="text-center text-[11px] mt-2.5" style="color: var(--semi-color-text-3);">
+                扫码添加企业微信，备注「开票 + 订单号」
+              </p>
+            </div>
+
+            <!-- 说明 -->
+            <ul id="invoice-steps" class="invoice-steps mb-4"></ul>
+
+            <div class="flex items-start gap-1.5 pt-3 border-t text-[11px] leading-relaxed" style="border-color: var(--semi-color-border); color: var(--semi-color-text-3);">
+              <i data-lucide="info" class="w-3.5 h-3.5 mt-[1px] shrink-0"></i>
+              <span id="invoice-note">需要合同用印、对公转账或纸质专票，请在添加后直接说明。</span>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 全局轻提示 -->
   <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
@@ -830,11 +936,28 @@
       favicon: "https://fde.leefun.top/assets/brand/favicon-48.png",
       title: "LeeFun-AI · 企业级国产多模态大模型网关",
 
-      // 菜单：href 以 http(s) 开头 → 新标签页打开；# 开头 → 页内锚点；/ 开头 → 本站路由
+      // 菜单：href 以 http(s) 开头 → 新标签页打开；# 开头 → 页内锚点；/ 开头 → 本站路由；
+      //      action: "invoice" → 点开「企业开票」弹窗
       nav: [
         { label: "首页", href: "#portal", icon: "layout-grid" },
-        { label: "API 文档", href: "https://aiapi.leefun.top/docs", icon: "book-open" }
+        { label: "API 文档", href: "https://aiapi.leefun.top/docs", icon: "book-open" },
+        { label: "企业开票", action: "invoice", icon: "receipt-text" }
       ],
+
+      // 企业开票弹窗
+      invoice: {
+        enabled: true,
+        qr: "",                                  // 二维码图片地址；留空则显示占位框
+        title: "企业开票",
+        subtitle: "微信扫码，提交开票信息",
+        steps: [
+          "扫码添加企业开票专员的企业微信，验证备注填「开票 + 订单号」",
+          "提供：发票抬头、纳税人识别号、开户行及账号、注册地址与电话",
+          "支持增值税普通发票 / 专用发票，电子发票发送至你预留的邮箱",
+          "提交后 1–3 个工作日开具，开票金额以实际到账金额为准"
+        ],
+        note: "需要合同用印、对公转账或纸质专票，请在添加后直接说明。"
+      },
 
       // 登录相关
       loginRedirect: "/dashboard/overview",              // 登录成功后自动跳这里（控制台）
@@ -1384,27 +1507,73 @@
 
       (c.nav || []).forEach((item, index) => {
         const external = isExternalUrl(item.href);
+        const isAction = !!item.action;
+
         if (desktopNav) {
-          const a = document.createElement("a");
-          a.href = item.href;
-          a.className = "nav-link" + (index === 0 && item.href === "#portal" ? " is-active" : "");
-          if (external) { a.target = "_blank"; a.rel = "noopener"; }
-          a.innerHTML = '<i data-lucide="' + (item.icon || "dot") + '" class="w-3.5 h-3.5"></i><span></span>';
-          a.querySelector("span").textContent = item.label;
-          desktopNav.appendChild(a);
+          const el = document.createElement(isAction ? "button" : "a");
+          if (isAction) el.type = "button";
+          else el.href = item.href;
+          el.className = "nav-link" + (!isAction && index === 0 && item.href === "#portal" ? " is-active" : "");
+          if (external) { el.target = "_blank"; el.rel = "noopener"; }
+          el.innerHTML = '<i data-lucide="' + (item.icon || "dot") + '" class="w-3.5 h-3.5"></i><span></span>';
+          el.querySelector("span").textContent = item.label;
+          if (item.action === "invoice") el.addEventListener("click", openInvoiceModal);
+          desktopNav.appendChild(el);
         }
+
         if (mobileNav) {
-          const a = document.createElement("a");
-          a.href = item.href;
-          a.className = "mob-link";
-          if (external) { a.target = "_blank"; a.rel = "noopener"; }
-          a.innerHTML =
+          const el = document.createElement(isAction ? "button" : "a");
+          if (isAction) el.type = "button";
+          else el.href = item.href;
+          el.className = "mob-link w-full text-left";
+          if (external) { el.target = "_blank"; el.rel = "noopener"; }
+          el.innerHTML =
             '<span class="flex items-center gap-2"><i data-lucide="' + (item.icon || "dot") + '" class="w-4 h-4"></i><span></span></span>' +
             '<i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i>';
-          a.querySelector("span > span").textContent = item.label;
-          mobileNav.appendChild(a);
+          el.querySelector("span > span").textContent = item.label;
+          if (item.action === "invoice") {
+            el.addEventListener("click", () => {
+              const panel = document.getElementById("mobile-menu");
+              if (panel) panel.classList.add("hidden");
+              openInvoiceModal();
+            });
+          }
+          mobileNav.appendChild(el);
         }
       });
+
+      // 开票弹窗内容
+      const inv = c.invoice || {};
+      const setText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el && text) el.textContent = text;
+      };
+      setText("invoice-title", inv.title);
+      setText("invoice-subtitle", inv.subtitle);
+      setText("invoice-note", inv.note);
+
+      const stepsEl = document.getElementById("invoice-steps");
+      if (stepsEl) {
+        stepsEl.innerHTML = "";
+        (inv.steps || []).forEach((text, i) => {
+          const li = document.createElement("li");
+          li.innerHTML = '<span class="step-no"></span><span></span>';
+          li.querySelector(".step-no").textContent = String(i + 1);
+          li.querySelector("span:last-child").textContent = text;
+          stepsEl.appendChild(li);
+        });
+      }
+
+      const qrEl = document.getElementById("invoice-qr");
+      if (qrEl) {
+        if (inv.qr) {
+          qrEl.innerHTML = "";
+          const img = document.createElement("img");
+          img.src = inv.qr;
+          img.alt = "企业开票微信二维码";
+          qrEl.appendChild(img);
+        }
+      }
 
       const setHref = (id, url) => {
         const el = document.getElementById(id);
@@ -1415,7 +1584,39 @@
       setHref("auth-passkey-login", "/login");
       setHref("auth-terms", c.termsUrl);
 
-      if (window.lucide) window.lucide.createIcons();
+      // =========================================================
+    // 9. 企业开票弹窗
+    // =========================================================
+    function openInvoiceModal() {
+      const modal = document.getElementById("invoice-modal");
+      if (!modal) return;
+      modal.classList.add("is-open");
+      document.body.classList.add("modal-open");
+      const btn = document.getElementById("invoice-close");
+      if (btn) setTimeout(() => btn.focus(), 90);
+    }
+
+    function closeInvoiceModal() {
+      const modal = document.getElementById("invoice-modal");
+      if (!modal || !modal.classList.contains("is-open")) return;
+      modal.classList.remove("is-open");
+      const authOpen = document.getElementById("auth-modal").classList.contains("is-open");
+      if (!authOpen) document.body.classList.remove("modal-open");
+    }
+
+    (function initInvoiceUI() {
+      const modal = document.getElementById("invoice-modal");
+      if (!modal) return;
+      const closeBtn = document.getElementById("invoice-close");
+      const backdrop = document.getElementById("invoice-backdrop");
+      if (closeBtn) closeBtn.addEventListener("click", closeInvoiceModal);
+      if (backdrop) backdrop.addEventListener("click", closeInvoiceModal);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && modal.classList.contains("is-open")) closeInvoiceModal();
+      });
+    })();
+
+    if (window.lucide) window.lucide.createIcons();
     }
 
     renderSite();
