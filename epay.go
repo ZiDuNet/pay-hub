@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html/template"
 	"log"
@@ -63,6 +64,13 @@ func (a *App) newOrder(p map[string]string, source string, mode string) (*Order,
 	t, ok := resolveType(p["type"])
 	if !ok {
 		return nil, fmt.Errorf("不支持的支付方式: %s（仅支持 wxpay / alipay）", p["type"])
+	}
+	// 渠道可用性前置校验：没配好的通道直接拒，避免用户付到一半才发现
+	if t == "wxpay" && !a.wx.Enabled() {
+		return nil, errors.New("微信支付尚未配置（WXPAY_MCHID / 证书 / APIv3 密钥）")
+	}
+	if t == "alipay" && !a.ali.Enabled() {
+		return nil, errors.New("支付宝尚未配置（ALIPAY_APPID / 应用私钥 / 支付宝公钥）")
 	}
 	money, ok := normalizeMoney(p["money"])
 	if !ok {
