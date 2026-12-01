@@ -10,7 +10,9 @@ import (
 type Config struct {
 	Port string
 	// 对外地址，用于拼回调与收银台链接，例如 https://aiapi.leefun.top
-	BaseURL    string
+	BaseURL string
+	// 单前缀挂载：例如 /paylogin，所有路由都在该前缀下（New API 的易支付地址填 BASE_URL+PathPrefix）
+	PathPrefix string
 	AdminToken string
 	StoreDir   string
 
@@ -94,10 +96,18 @@ func envBool(key string, def bool) bool {
 
 func LoadConfig() *Config {
 	base := strings.TrimRight(env("BASE_URL", "http://localhost:9219"), "/")
+	prefix := strings.TrimSpace(env("PATH_PREFIX", ""))
+	if prefix != "" {
+		if !strings.HasPrefix(prefix, "/") {
+			prefix = "/" + prefix
+		}
+		prefix = strings.TrimRight(prefix, "/")
+	}
 	appid := env("WX_APPID", "")
 	c := &Config{
 		Port:       env("PORT", "9219"),
 		BaseURL:    base,
+		PathPrefix: prefix,
 		AdminToken: env("ADMIN_TOKEN", ""),
 		StoreDir:   env("STORE_DIR", "./data"),
 
@@ -113,13 +123,13 @@ func LoadConfig() *Config {
 		WxPrivateKeyPath: env("WXPAY_PRIVATE_KEY_PATH", "./secrets/apiclient_key.pem"),
 		WxAPIv3Key:       env("WXPAY_APIV3_KEY", ""),
 		WxPlatformKey:    env("WXPAY_PLATFORM_KEY_PATH", ""),
-		WxPayNotifyURL:   env("WXPAY_NOTIFY_URL", base+"/notify/wechat"),
+		WxPayNotifyURL:   env("WXPAY_NOTIFY_URL", base+prefix+"/notify/wechat"),
 
 		AliAppID:          env("ALIPAY_APPID", ""),
 		AliPrivateKeyPath: env("ALIPAY_PRIVATE_KEY_PATH", "./secrets/alipay_private_key.pem"),
 		AliPublicKeyPath:  env("ALIPAY_PUBLIC_KEY_PATH", "./secrets/alipay_public_key.pem"),
 		AliGateway:        env("ALIPAY_GATEWAY", "https://openapi.alipay.com/gateway.do"),
-		AliNotifyURL:      env("ALIPAY_NOTIFY_URL", base+"/notify/alipay"),
+		AliNotifyURL:      env("ALIPAY_NOTIFY_URL", base+prefix+"/notify/alipay"),
 
 		MpAppID:     env("MP_APPID", appid),
 		MpSecret:    env("MP_SECRET", ""),
@@ -134,8 +144,22 @@ func LoadConfig() *Config {
 
 		Mock: envBool("MOCK", false),
 	}
+	c.mpQRTTLInit()
+	return c
+}
+
+// Path 返回带前缀的内部路径，用于 302 / 前端 fetch。
+func (c *Config) Path(p string) string {
+	return c.PathPrefix + p
+}
+
+// URL 返回绝对地址（含前缀），用于给上游/微信填回调。
+func (c *Config) URL(p string) string {
+	return c.BaseURL + c.PathPrefix + p
+}
+
+func (c *Config) mpQRTTLInit() {
 	if c.MpQRTTL < 60 {
 		c.MpQRTTL = 60
 	}
-	return c
 }

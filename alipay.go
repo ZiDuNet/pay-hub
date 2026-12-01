@@ -62,7 +62,7 @@ func (a *Alipay) commonParams(method, notifyURL string) map[string]string {
 		p["notify_url"] = notifyURL
 	}
 	if a.cfg.BaseURL != "" {
-		p["return_url"] = a.cfg.BaseURL + "/pay/return"
+		p["return_url"] = a.cfg.URL("/pay/return")
 	}
 	return p
 }

@@ -90,7 +90,7 @@ func (a *App) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 	a.store.CreateScene(key, redirectURI, state, via)
 
 	if inWechat && a.mp.Enabled() {
-		cb := a.cfg.BaseURL + "/wx/oauth/cb?f=" + flow
+		cb := a.cfg.URL("/wx/oauth/cb?f=" + flow)
 		http.Redirect(w, r, a.mp.OAuthURL(cb, key, false), http.StatusFound)
 		return
 	}
@@ -117,7 +117,7 @@ func (a *App) handleSceneStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	resp := map[string]any{"ok": sc.Status == "done", "status": sc.Status}
 	if sc.Status == "done" {
-		resp["next"] = "/oauth/land?key=" + key
+		resp["next"] = a.cfg.Path("/oauth/land") + "?key=" + key
 	}
 	a.epayJSON(w, resp)
 }

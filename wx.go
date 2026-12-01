@@ -74,7 +74,7 @@ func (a *App) handleWxOAuth(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	key := q.Get("key")
 	flow := q.Get("f")
-	cb := a.cfg.BaseURL + "/wx/oauth/cb?f=" + flow
+	cb := a.cfg.URL("/wx/oauth/cb?f=" + flow)
 	http.Redirect(w, r, a.mp.OAuthURL(cb, key, false), http.StatusFound)
 }
 
@@ -102,7 +102,7 @@ func (a *App) handleWxOAuthCb(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = flow
-	http.Redirect(w, r, "/oauth/land?key="+key, http.StatusFound)
+	http.Redirect(w, r, a.cfg.Path("/oauth/land")+"?key="+key, http.StatusFound)
 }
 
 // handleMockQR MOCK 模式：给一个可点击的"假装扫码"页面。

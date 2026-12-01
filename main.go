@@ -21,7 +21,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("初始化存储失败: %v", err)
 	}
-	tpl, err := template.ParseFS(webFS, "web/*.html")
+	// 模板里的 {{p "/x"}} 会补上 PATH_PREFIX
+	tpl, err := template.New("web").Funcs(template.FuncMap{
+		"p": func(s string) string { return cfg.Path(s) },
+	}).ParseFS(webFS, "web/*.html")
 	if err != nil {
 		log.Fatalf("模板解析失败: %v", err)
 	}
@@ -135,13 +138,18 @@ func main() {
 	// 后台任务
 	go app.reconcile()
 
+	handler := logging(mux)
+	if cfg.PathPrefix != "" {
+		handler = logging(withPrefix(cfg.PathPrefix, mux))
+	}
+
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           logging(mux),
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
-	log.Printf("pay-hub 启动于 :%s  base=%s  mock=%v  wechat=%v  alipay=%v  mp=%v",
-		cfg.Port, cfg.BaseURL, cfg.Mock, app.wx.Enabled(), app.ali.Enabled(), app.mp.Enabled())
+	log.Printf("pay-hub 启动于 :%s  base=%s  prefix=%q  mock=%v  wechat=%v  alipay=%v  mp=%v",
+		cfg.Port, cfg.BaseURL, cfg.PathPrefix, cfg.Mock, app.wx.Enabled(), app.ali.Enabled(), app.mp.Enabled())
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}
@@ -161,5 +169,21 @@ func logging(h http.Handler) http.Handler {
 		if !strings.HasPrefix(r.URL.Path, "/static/") {
 			log.Printf("%s %s %s", r.Method, r.URL.Path, time.Since(start).Round(time.Millisecond))
 		}
+	})
+}
+
+// withPrefix 单前缀挂载：所有路由收敛到 /paylogin/ 之下，同时把前缀剥掉再进 mux。
+func withPrefix(prefix string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == prefix {
+			http.Redirect(w, r, prefix+"/", http.StatusFound)
+			return
+		}
+		if !strings.HasPrefix(r.URL.Path, prefix+"/") {
+			http.NotFound(w, r)
+			return
+		}
+		r.URL.Path = strings.TrimPrefix(r.URL.Path, prefix)
+		next.ServeHTTP(w, r)
 	})
 }

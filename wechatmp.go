@@ -81,7 +81,7 @@ func (m *Mp) AccessToken() (string, error) {
 // CreateQR 生成临时带参二维码，返回图片地址与过期秒数。
 func (m *Mp) CreateQR(scene string, ttl int) (string, error) {
 	if m.cfg.Mock {
-		return m.cfg.BaseURL + "/mock-qr?scene=" + url.QueryEscape(scene), nil
+		return m.cfg.URL("/mock-qr?scene=" + url.QueryEscape(scene)), nil
 	}
 	token, err := m.AccessToken()
 	if err != nil {

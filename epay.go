@@ -165,7 +165,7 @@ func (a *App) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		// 下单失败但订单已落库：进收银台展示错误并允许重试
 		log.Printf("[epay] %s 通道下单失败: %v", o.TradeNo, err)
 	}
-	http.Redirect(w, r, fmt.Sprintf("%s/pay/%s", a.cfg.BaseURL, o.TradeNo), http.StatusFound)
+	http.Redirect(w, r, a.cfg.URL("/pay/"+o.TradeNo), http.StatusFound)
 }
 
 // handleMapi 统一下单：返回 JSON 支付参数。
@@ -194,7 +194,7 @@ func (a *App) handleMapi(w http.ResponseWriter, r *http.Request) {
 		"msg":          "success",
 		"trade_no":     cur.TradeNo,
 		"out_trade_no": cur.OutTradeNo,
-		"payurl":       fmt.Sprintf("%s/pay/%s", a.cfg.BaseURL, cur.TradeNo),
+		"payurl":       a.cfg.URL("/pay/" + cur.TradeNo),
 		"qrcode":       cur.CodeURL,
 		"money":        cur.Money,
 	}
@@ -337,5 +337,5 @@ func (a *App) handlePayStatus(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) handleReturn(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	http.Redirect(w, r, "/pay/"+url.QueryEscape(q.Get("out_trade_no")), http.StatusFound)
+	http.Redirect(w, r, a.cfg.Path("/pay/"+url.QueryEscape(q.Get("out_trade_no"))), http.StatusFound)
 }

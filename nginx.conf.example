@@ -1,4 +1,4 @@
-# aiapi.leefun.top 上已跑 New API，pay-hub 只接管下面这些前缀，其余全部回给 New API。
+# aiapi.leefun.top 上已跑 New API；pay-hub 只占一个前缀，其余原样回 New API。
 # 微信支付/公众号回调只认 80/443，所以必须走这里，不能把 :4443 暴露给微信。
 
 upstream payhub { server 127.0.0.1:9219; keepalive 16; }
@@ -10,31 +10,21 @@ server {
 
     # ssl_certificate / ssl_certificate_key 沿用你现有的
 
-    client_max_body_size 10m;
+    client_max_body_size 20m;
 
-    # ---- pay-hub：易支付协议入口（New API 的 Epay 地址填 https://aiapi.leefun.top）----
-    location = /submit.php { proxy_pass http://payhub; include /etc/nginx/snippets/payhub-proxy.conf; }
-    location = /mapi.php   { proxy_pass http://payhub; include /etc/nginx/snippets/payhub-proxy.conf; }
-    location = /api.php    { proxy_pass http://payhub; include /etc/nginx/snippets/payhub-proxy.conf; }
-
-    # ---- pay-hub：收银台 / 回调 / 公众号 ----
-    location /pay/     { proxy_pass http://payhub; include /etc/nginx/snippets/payhub-proxy.conf; }
-    location /notify/  { proxy_pass http://payhub; include /etc/nginx/snippets/payhub-proxy.conf; }
-    location /wx/      { proxy_pass http://payhub; include /etc/nginx/snippets/payhub-proxy.conf; }
-
-    # ---- pay-hub：OAuth 转换层（注意 /oauth/<slug> 是 New API 自己的回调，不能抢）----
-    location = /oauth/authorize { proxy_pass http://payhub; include /etc/nginx/snippets/payhub-proxy.conf; }
-    location = /oauth/status    { proxy_pass http://payhub; include /etc/nginx/snippets/payhub-proxy.conf; }
-    location = /oauth/land      { proxy_pass http://payhub; include /etc/nginx/snippets/payhub-proxy.conf; }
-    location = /oauth/token     { proxy_pass http://payhub; include /etc/nginx/snippets/payhub-proxy.conf; }
-    location = /oauth/userinfo  { proxy_pass http://payhub; include /etc/nginx/snippets/payhub-proxy.conf; }
-    location = /oauth/health    { proxy_pass http://payhub; include /etc/nginx/snippets/payhub-proxy.conf; }
-
-    # ---- pay-hub：后台（建议加 IP 白名单）----
-    location /admin {
-        # allow 1.2.3.4; deny all;
+    # ---- pay-hub：全部路由收敛在这里（易支付 / 收银台 / 回调 / OAuth / 公众号 / 后台）----
+    # 关键：proxy_pass 后面【不要】加斜杠，否则前缀会被吃掉
+    location = /paylogin { return 301 /paylogin/; }
+    location /paylogin/ {
         proxy_pass http://payhub;
-        include /etc/nginx/snippets/payhub-proxy.conf;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # 后台建议再叠一层 IP 白名单：
+        # location /paylogin/admin { allow 1.2.3.4; deny all; proxy_pass http://payhub; }
+        proxy_read_timeout 60s;
     }
 
     # ---- 其余全部给 New API ----
@@ -49,10 +39,3 @@ server {
         proxy_set_header Connection "upgrade";
     }
 }
-
-# /etc/nginx/snippets/payhub-proxy.conf
-# proxy_http_version 1.1;
-# proxy_set_header Host $host;
-# proxy_set_header X-Real-IP $remote_addr;
-# proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-# proxy_set_header X-Forwarded-Proto $scheme;

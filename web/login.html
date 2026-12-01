@@ -25,7 +25,7 @@ a{color:#1677ff;text-decoration:none}
   <div id="qr">{{if .QRImage}}<img src="{{.QRImage}}" alt="扫码登录">{{else}}<span style="color:#98a2b3;font-size:13px">二维码未就绪</span>{{end}}</div>
   <div class="state" id="state"></div>
   <div class="tip">打开微信 → 扫一扫 → 关注即登录（有效期 {{.TTL}} 秒）</div>
-  {{if .Direct}}<div class="tip">在微信里打开的，可直接 <a href="/wx/oauth?key={{.Key}}&f=">点此授权登录</a></div>{{end}}
+  {{if .Direct}}<div class="tip">在微信里打开的，可直接 <a href="{{p "/wx/oauth"}}?key={{.Key}}&f=">点此授权登录</a></div>{{end}}
   <div class="foot">scene: {{.Key}}</div>
 </div></div>
 <script>
@@ -33,7 +33,7 @@ const KEY = "{{.Key}}";
 let n = 0;
 async function poll(){
   try{
-    const r = await fetch('/oauth/status?key='+encodeURIComponent(KEY), {cache:'no-store'});
+    const r = await fetch('{{p "/oauth/status"}}?key='+encodeURIComponent(KEY), {cache:'no-store'});
     const j = await r.json();
     if(j.ok){ document.getElementById('state').textContent = '登录成功，正在跳转…'; location.href = j.next; return; }
     if(j.status === 'scanned'){ document.getElementById('state').textContent = '已扫码，请关注公众号'; }

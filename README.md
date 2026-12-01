@@ -81,13 +81,23 @@ pay-hub/
 └── data/store.json      # 订单/场景/令牌，自动原子写
 ```
 
-### 3.2 Nginx 分流
+### 3.2 Nginx 分流（单前缀 /paylogin/）
 
-同一个 443 上已经跑着 New API，用 `nginx.conf.example` 里那套 location 把支付/登录前缀摘给 pay-hub，其余回 New API。**别把 :4443 给微信**——微信支付和公众号回调只认 80/443。
+同一个 443 上跑着 New API，只加**两条** location，其余全部回 New API：
+
+```nginx
+location = /paylogin { return 301 /paylogin/; }
+location /paylogin/  { proxy_pass http://127.0.0.1:9219; }   # 注意别在末尾加斜杠
+```
+
+对应 `.env`：`BASE_URL=https://aiapi.leefun.top`、`PATH_PREFIX=/paylogin`。
+于是：`/paylogin/submit.php`、`/paylogin/pay/{单号}`、`/paylogin/notify/wechat`、`/paylogin/oauth/authorize`、`/paylogin/admin` 全部落在 pay-hub，`/`、`/api/…`、`/v1/…`、`/oauth/wechat-mp` 仍然是 New API。
+
+**别把 :4443 给微信**——微信支付和公众号回调只认 80/443。完整示例见 `nginx.conf.example`。
 
 ### 3.3 后台
 
-`https://aiapi.leefun.top/admin`，`ADMIN_TOKEN` 当口令，可看：今日订单/成交额/支付成功率/待支付/回调失败数/登录数、订单列表（搜索、标记已付、重发回调、关闭）、扫码登录记录、脱敏后的配置。也可以带 `X-Admin-Token` 头直接调 `/admin/api/*` 做监控。
+`https://aiapi.leefun.top/paylogin/admin`，`ADMIN_TOKEN` 当口令，可看：今日订单/成交额/支付成功率/待支付/回调失败数/登录数、订单列表（搜索、标记已付、重发回调、关闭）、扫码登录记录、脱敏后的配置。也可以带 `X-Admin-Token` 头直接调 `/admin/api/*` 做监控。
 
 ---
 
@@ -100,7 +110,7 @@ New API 后台 → 设置 → 支付：
 | 项 | 填什么 |
 |---|---|
 | 支付方式 | 启用「易支付」 |
-| 易支付地址 | `https://aiapi.leefun.top` |
+| 易支付地址 | `https://aiapi.leefun.top/paylogin` |
 | 商户 ID（pid） | `.env` 里的 `EPAY_PID`（默认 1000） |
 | 商户密钥 | `.env` 里的 `EPAY_KEY` |
 | 支付方式标识 | 由用户在充值页选，`wxpay` / `alipay` 原样透传给我们 |
@@ -128,9 +138,9 @@ New API 后台 → 设置 → 自定义 OAuth，新建一个 provider（slug 例
 | Slug | `wechat-mp` |
 | Client ID | `OAUTH_CLIENT_ID`（默认 `new-api`） |
 | Client Secret | `OAUTH_CLIENT_SECRET` |
-| Authorization Endpoint | `https://aiapi.leefun.top/oauth/authorize` |
-| Token Endpoint | `https://aiapi.leefun.top/oauth/token` |
-| UserInfo Endpoint | `https://aiapi.leefun.top/oauth/userinfo` |
+| Authorization Endpoint | `https://aiapi.leefun.top/paylogin/oauth/authorize` |
+| Token Endpoint | `https://aiapi.leefun.top/paylogin/oauth/token` |
+| UserInfo Endpoint | `https://aiapi.leefun.top/paylogin/oauth/userinfo` |
 | Auth Style | 参数方式（client_id/secret 放在表单里，不是 Basic） |
 | User ID 字段 | `openid` |
 | 用户名 字段 | `nickname` |
@@ -149,7 +159,7 @@ New API 后台 → 设置 → 自定义 OAuth，新建一个 provider（slug 例
 
 公众号后台 → 设置与开发 → 基本配置：
 
-- 服务器地址（URL）：`https://aiapi.leefun.top/wx/server`
+- 服务器地址（URL）：`https://aiapi.leefun.top/paylogin/wx/server`
 - Token：与 `.env` 的 `MP_TOKEN` 一致
 - 消息加解密方式：**明文模式**（本项目只实现明文签名校验）
 - IP 白名单：加上服务器出口 IP（获取 `access_token` 必需）
@@ -165,12 +175,12 @@ New API 后台 → 设置 → 自定义 OAuth，新建一个 provider（slug 例
 - 关联 AppID：填服务号的 AppID（JSAPI 必须 AppID 与商户号绑定）
 - APIv3 密钥：32 位，填 `WXPAY_APIV3_KEY`
 - 商户 API 证书：`apiclient_key.pem` → `secrets/`，序列号填 `WXPAY_SERIAL_NO`
-- 支付回调：`https://aiapi.leefun.top/notify/wechat`（也可用请求里自带的值）
+- 支付回调：`https://aiapi.leefun.top/paylogin/notify/wechat`（也可用请求里自带的值）
 
 **支付宝**（开放平台，当面付 + 电脑网站支付）：
 - 应用私钥 → `secrets/alipay_private_key.pem`（PKCS8）
 - **支付宝公钥**（不是应用公钥）→ `secrets/alipay_public_key.pem`
-- 授权回调/异步通知：`https://aiapi.leefun.top/notify/alipay`
+- 授权回调/异步通知：`https://aiapi.leefun.top/paylogin/notify/alipay`
 
 ---
 

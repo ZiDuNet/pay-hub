@@ -66,7 +66,7 @@ func (ad *Admin) handlePage(w http.ResponseWriter, r *http.Request) {
 
 func (ad *Admin) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Redirect(w, r, "/admin", http.StatusFound)
+		http.Redirect(w, r, ad.app.cfg.Path("/admin"), http.StatusFound)
 		return
 	}
 	_ = r.ParseForm()
@@ -86,7 +86,7 @@ func (ad *Admin) handleLogin(w http.ResponseWriter, r *http.Request) {
 		Name: "ph_admin", Value: sid, Path: "/", HttpOnly: true,
 		SameSite: http.SameSiteLaxMode, MaxAge: 12 * 3600,
 	})
-	http.Redirect(w, r, "/admin", http.StatusFound)
+	http.Redirect(w, r, ad.app.cfg.Path("/admin"), http.StatusFound)
 }
 
 func (ad *Admin) handleLogout(w http.ResponseWriter, r *http.Request) {
@@ -96,7 +96,7 @@ func (ad *Admin) handleLogout(w http.ResponseWriter, r *http.Request) {
 		ad.mu.Unlock()
 	}
 	http.SetCookie(w, &http.Cookie{Name: "ph_admin", Value: "", Path: "/", MaxAge: -1})
-	http.Redirect(w, r, "/admin", http.StatusFound)
+	http.Redirect(w, r, ad.app.cfg.Path("/admin"), http.StatusFound)
 }
 
 func (ad *Admin) handleAPI(w http.ResponseWriter, r *http.Request) {

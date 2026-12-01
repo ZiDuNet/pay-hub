@@ -56,7 +56,7 @@ a.link{color:var(--blue);text-decoration:none}
   <div class="brand"><i></i> pay-hub 控制台 <span class="chip" id="mockChip" style="display:none">MOCK</span></div>
   <div class="right">
     <span id="base"></span>
-    <a class="link" href="/admin/logout">退出</a>
+    <a class="link" href="{{p "/admin/logout"}}">退出</a>
   </div>
 </header>
 <main>
@@ -102,7 +102,7 @@ document.getElementById('base').textContent = "{{.Base}}";
 {{if .Mock}}document.getElementById('mockChip').style.display='';{{end}}
 
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
-async function api(p, opt){ const r = await fetch('/admin/api/'+p, Object.assign({cache:'no-store'}, opt||{})); if(r.status===401){ location.href='/admin'; return null;} return r.json(); }
+async function api(p, opt){ const r = await fetch('{{p "/admin/api/"}}'+p, Object.assign({cache:'no-store'}, opt||{})); if(r.status===401){ location.href='{{p "/admin"}}'; return null;} return r.json(); }
 const money = n => (Number(n)||0).toFixed(2);
 
 async function loadStats(){
@@ -142,7 +142,7 @@ async function loadOrders(){
         ${o.status==='pending'?`<button class="green" onclick="act('${o.trade_no}','paid')">标记已付</button>`:''}
         ${o.status==='paid'?`<button onclick="act('${o.trade_no}','notify')">重发回调</button>`:''}
         ${o.status==='pending'?`<button onclick="act('${o.trade_no}','close')">关闭</button>`:''}
-        <a class="link" style="margin-left:6px" href="/pay/${o.trade_no}" target="_blank">收银台</a>
+        <a class="link" style="margin-left:6px" href="{{p "/pay/"}}${o.trade_no}" target="_blank">收银台</a>
       </td>
     </tr>`).join('');
   $('#ordersWrap').innerHTML = `<table><thead><tr>

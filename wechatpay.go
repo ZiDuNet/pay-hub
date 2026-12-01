@@ -226,7 +226,7 @@ func (w *WxPay) buildJSAPIParams(prepayID string) (map[string]string, error) {
 // H5 支付（手机浏览器，非微信内）。
 func (w *WxPay) H5(tradeNo, description, money, clientIP string) (mwebURL string, err error) {
 	if w.cfg.Mock {
-		return w.cfg.BaseURL + "/pay/" + tradeNo, nil
+		return w.cfg.URL("/pay/" + tradeNo), nil
 	}
 	fen, err := moneyToFen(money)
 	if err != nil {
