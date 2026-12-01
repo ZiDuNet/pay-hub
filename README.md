@@ -97,7 +97,7 @@ location /paylogin/  { proxy_pass http://127.0.0.1:9219; }   # 注意别在末�
 
 ### 3.3 后台
 
-`https://aiapi.leefun.top/paylogin/admin`，`ADMIN_TOKEN` 当口令，可看：今日订单/成交额/支付成功率/待支付/回调失败数/登录数、订单列表（搜索、标记已付、重发回调、关闭）、扫码登录记录、脱敏后的配置。也可以带 `X-Admin-Token` 头直接调 `/admin/api/*` 做监控。
+`https://aiapi.leefun.top/paylogin/admin`，用 `.env` 里的 `LOGIN_TOKEN` 登录（旧名 `ADMIN_TOKEN` 仍兼容），可看：今日订单/成交额/支付成功率/待支付/回调失败数/登录数、订单列表（搜索、标记已付、重发回调、关闭）、扫码登录记录、脱敏后的配置。也可以带 `X-Admin-Token` 头直接调 `/admin/api/*` 做监控。
 
 ---
 
@@ -213,7 +213,7 @@ pay-hub/
 - 商户单号幂等：同一 `pid + out_trade_no` 已支付则拒绝再次下单；`MarkPaid` 幂等，重复回调不会重复加额度。
 - 授权码一次性、120 秒过期；token 1 小时；扫码场景 24 小时清理。
 - `/mock/*` 只在 `MOCK=1` 时挂载，生产环境 404。
-- 后台默认只认 `ADMIN_TOKEN`，建议在 Nginx 上再加 IP 白名单。
+- 后台默认只认 `LOGIN_TOKEN`（登录框输入即建立 12 小时 cookie 会话），`ADMIN_READ_TOKEN` 只能读、不能改；建议在 Nginx 上再加 IP 白名单。
 
 ---
 

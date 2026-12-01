@@ -15,7 +15,7 @@ var webFS embed.FS
 func main() {
 	cfg := LoadConfig()
 	if cfg.AdminToken == "" {
-		log.Printf("[warn] ADMIN_TOKEN 为空，任何口令都能登录后台，请在 .env 里设置")
+		log.Printf("[warn] LOGIN_TOKEN 为空，任何口令都能登录后台，请在 .env 里设置")
 	}
 	store, err := NewStore(cfg.StoreDir)
 	if err != nil {

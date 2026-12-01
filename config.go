@@ -108,7 +108,8 @@ func LoadConfig() *Config {
 		Port:       env("PORT", "9219"),
 		BaseURL:    base,
 		PathPrefix: prefix,
-		AdminToken: env("ADMIN_TOKEN", ""),
+		// 后台登录口令：优先 LOGIN_TOKEN，兼容旧的 ADMIN_TOKEN
+		AdminToken: env("LOGIN_TOKEN", env("ADMIN_TOKEN", "")),
 		StoreDir:   env("STORE_DIR", "./data"),
 
 		EpayPID:   env("EPAY_PID", "1000"),
@@ -140,7 +141,7 @@ func LoadConfig() *Config {
 
 		OAuthClientID:     env("OAUTH_CLIENT_ID", "new-api"),
 		OAuthClientSecret: env("OAUTH_CLIENT_SECRET", ""),
-		AdminReadToken:    env("ADMIN_READ_TOKEN", env("ADMIN_TOKEN", "")),
+		AdminReadToken:    env("ADMIN_READ_TOKEN", ""),
 
 		Mock: envBool("MOCK", false),
 	}
