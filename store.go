@@ -38,7 +38,9 @@ type Order struct {
 	PayFrom    string `json:"pay_from,omitempty"`
 	CreatedAt  int64  `json:"created_at"`
 	PaidAt     int64  `json:"paid_at,omitempty"`
+	ClosedAt   int64  `json:"closed_at,omitempty"`
 	ExpireAt   int64  `json:"expire_at,omitempty"`
+	Late       bool   `json:"late,omitempty"` // 超时关闭后才到账的补付
 
 	NotifyTries int    `json:"notify_tries"`
 	NotifyOK    bool   `json:"notify_ok"`
@@ -211,6 +213,10 @@ func (s *Store) MarkPaid(tradeNo, upstreamNo, payFrom string) (o *Order, changed
 		cp := *o
 		return &cp, false
 	}
+	if o.Status == StatusClosed {
+		// 已超时关闭但用户仍然付了钱：照常入账，打个 late 标记，避免白丢钱
+		o.Late = true
+	}
 	o.Status = StatusPaid
 	o.PaidAt = time.Now().Unix()
 	if upstreamNo != "" {
@@ -222,6 +228,29 @@ func (s *Store) MarkPaid(tradeNo, upstreamNo, payFrom string) (o *Order, changed
 	s.persistLocked()
 	cp := *o
 	return &cp, true
+}
+
+// CloseExpired 把已过期待支付订单置为 closed，返回本次关掉的订单（用于日志）。
+func (s *Store) CloseExpired(now int64) []*Order {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.data.Orders) == 0 {
+		return nil
+	}
+	var out []*Order
+	for _, o := range s.data.Orders {
+		if o.Status == StatusPending && o.ExpireAt > 0 && o.ExpireAt <= now {
+			o.Status = StatusClosed
+			o.ClosedAt = now
+			cp := *o
+			out = append(out, &cp)
+		}
+	}
+	if len(out) > 0 {
+		sort.Slice(out, func(i, j int) bool { return out[i].ClosedAt > out[j].ClosedAt })
+		s.persistLocked()
+	}
+	return out
 }
 
 func (s *Store) UpdateOrder(tradeNo string, fn func(*Order)) *Order {

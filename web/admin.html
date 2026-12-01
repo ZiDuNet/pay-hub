@@ -137,7 +137,7 @@ async function loadOrders(){
       <td class="mono muted">${esc(o.out_trade_no||'-')}</td>
       <td><span class="badge ${o.type==='wxpay'?'wx':'ali'}">${o.type==='wxpay'?'微信':'支付宝'}</span> <span class="muted">${esc(o.mode||'')}</span></td>
       <td>${esc(o.money)}</td>
-      <td><span class="badge ${o.status}">${({pending:'待支付',paid:'已支付',closed:'已关闭'})[o.status]||o.status}</span></td>
+      <td><span class="badge ${o.status}">${({pending:'待支付',paid:'已支付',closed:'已关闭'})[o.status]||o.status}</span>${o.late?'<span class="badge closed" title="订单已超时关闭后才到账">超时补付</span>':''}</td>
       <td class="muted">${fmt(o.created_at)}</td>
       <td>${o.status==='paid' ? (o.notify_ok?'<span style="color:#0b7a3f">已通知</span>':'<span class="err">'+esc(o.notify_err||'未通知')+'</span>') : '<span class="muted">-</span>'}</td>
       <td>

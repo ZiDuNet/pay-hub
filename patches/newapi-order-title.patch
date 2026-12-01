@@ -1,0 +1,13 @@
+diff --git a/controller/topup.go b/controller/topup.go
+index c48e6a2..899fcc1 100644
+--- a/controller/topup.go
++++ b/controller/topup.go
+@@ -348,7 +348,7 @@ func RequestEpay(c *gin.Context) {
+ 	uri, params, err := client.Purchase(&epay.PurchaseArgs{
+ 		Type:           req.PaymentMethod,
+ 		ServiceTradeNo: tradeNo,
+-		Name:           fmt.Sprintf("TUC%d", req.Amount),
++		Name:           fmt.Sprintf("AI API 服务费 ¥%s", strconv.FormatFloat(payMoney, 'f', 2, 64)),
+ 		Money:          strconv.FormatFloat(payMoney, 'f', 2, 64),
+ 		Device:         epay.PC,
+ 		NotifyUrl:      notifyUrl,

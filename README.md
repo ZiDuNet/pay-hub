@@ -211,6 +211,7 @@ pay-hub/
 - 微信回调：验 `Wechatpay-Timestamp/Nonce/Signature` + AES-GCM 解密，密钥长度强校验 32 字节。
 - 支付宝回调：RSA2 验签 + `app_id` 比对。
 - 商户单号幂等：同一 `pid + out_trade_no` 已支付则拒绝再次下单；`MarkPaid` 幂等，重复回调不会重复加额度。
+- 超时关单：订单 `ORDER_TTL_MINUTES`（默认 30）分钟未支付自动置为 `closed`；后台协程每 `CLOSE_SWEEP_SECONDS`（默认 30）秒扫一次，收银台进页面时也会就地判定，双保险。关闭后若用户仍完成付款，回调照常入账并打 `late` 标记（后台显示「超时补付」），不丢钱。
 - 授权码一次性、120 秒过期；token 1 小时；扫码场景 24 小时清理。
 - `/mock/*` 只在 `MOCK=1` 时挂载，生产环境 404。
 - 后台默认只认 `LOGIN_TOKEN`（登录框输入即建立 12 小时 cookie 会话），`ADMIN_READ_TOKEN` 只能读、不能改；建议在 Nginx 上再加 IP 白名单。

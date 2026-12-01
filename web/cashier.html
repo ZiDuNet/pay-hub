@@ -36,6 +36,11 @@ table.meta td:last-child{text-align:right;color:var(--text);word-break:break-all
   {{if eq .Status "paid"}}
     <div class="pay"><div style="font-size:46px">✓</div><div class="ok" style="font-size:18px">支付成功</div>
     <div class="tip">正在返回商户…</div></div>
+  {{else if eq .Status "closed"}}
+    <div class="pay"><div style="font-size:42px">⌛</div>
+      <div style="font-weight:600;font-size:17px">订单已关闭</div>
+      <div class="tip">超过 {{.TTL}} 分钟未支付，本单已自动关闭，未产生扣款。<br>请回到商户页面重新发起支付。</div>
+    </div>
   {{else}}
     <div class="pay">
       <span class="channel">{{if eq .Type "wxpay"}}微信支付{{else}}支付宝{{end}}{{if eq .Mode "jsapi"}} · 公众号{{else if eq .Mode "h5"}} · H5{{else}} · 扫码{{end}}</span>
@@ -62,6 +67,7 @@ table.meta td:last-child{text-align:right;color:var(--text);word-break:break-all
   <table class="meta">
     <tr><td>订单号</td><td>{{.TradeNo}}</td></tr>
     <tr><td>状态</td><td id="statusText">{{if eq .Status "paid"}}已支付{{else if eq .Status "closed"}}已关闭{{else}}等待支付{{end}}</td></tr>
+    {{if and (eq .Status "pending") .ExpireAt}}<tr><td>支付剩余</td><td id="leftText">—</td></tr>{{end}}
   </table>
   <div class="foot">支付完成后本页会自动刷新 · 请不要关闭</div>
 </div></div>
@@ -87,6 +93,19 @@ const JSAPI = {{if .JSAPI}}{{.JSAPI}}{{else}}null{{end}};
   }
 })();
 
+// 倒计时
+const EXPIRE_AT = {{.ExpireAt}};
+let leftTimer = null;
+function tickLeft(){
+  const el = document.getElementById('leftText');
+  if(!el || !EXPIRE_AT) return;
+  const left = EXPIRE_AT - Math.floor(Date.now()/1000);
+  if(left <= 0){ el.textContent = '已超时'; return; }
+  const m = Math.floor(left/60), s = left%60;
+  el.textContent = m + ' 分 ' + (s<10?'0':'') + s + ' 秒';
+}
+if(document.getElementById('leftText')){ tickLeft(); leftTimer = setInterval(tickLeft, 1000); }
+
 // 轮询支付结果
 let tries = 0;
 async function poll(){
@@ -100,7 +119,11 @@ async function poll(){
       else { location.reload(); }
       return;
     }
-    if(j.status === 'closed'){ document.getElementById('statusText').textContent='已关闭'; return; }
+    if(j.status === 'closed'){
+      if(leftTimer) clearInterval(leftTimer);
+      location.reload();
+      return;
+    }
   }catch(e){}
   if(++tries < 600) setTimeout(poll, 2000);
 }

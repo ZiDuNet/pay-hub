@@ -22,6 +22,7 @@ type Config struct {
 	MinTopUp     float64
 	OrderNameTpl string // 订单标题模板，{money} 会被替换为金额；留空则用上游传入的 name
 	OrderTTL     int    // 分钟
+	SweepSec     int    // 超时关单扫描间隔（秒）
 	AutoClose    bool
 
 	// 微信支付 V3

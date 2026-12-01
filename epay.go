@@ -106,8 +106,13 @@ func (a *App) newOrder(p map[string]string, source string, mode string) (*Order,
 	if o.OutTradeNo == "" {
 		o.OutTradeNo = o.TradeNo
 	}
-	if existing := a.store.GetOrderByOut(o.Pid, o.OutTradeNo); existing != nil && existing.Status == StatusPaid {
-		return nil, fmt.Errorf("订单 %s 已支付，请勿重复下单", o.OutTradeNo)
+	if existing := a.store.GetOrderByOut(o.Pid, o.OutTradeNo); existing != nil {
+		if existing.Status == StatusPaid {
+			return nil, fmt.Errorf("订单 %s 已支付，请勿重复下单", o.OutTradeNo)
+		}
+		if existing.Status == StatusPending && existing.ExpireAt > 0 && now.Unix() >= existing.ExpireAt && a.cfg.AutoClose {
+			a.store.UpdateOrder(existing.TradeNo, func(x *Order) { x.Status = StatusClosed; x.ClosedAt = now.Unix() })
+		}
 	}
 	if err := a.store.CreateOrder(o); err != nil {
 		return nil, err
@@ -279,6 +284,35 @@ func (a *App) handleAPI(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// sweepLoop 每 30 秒清一次超时未付订单。
+func (a *App) sweepLoop() {
+	if !a.cfg.AutoClose {
+		return
+	}
+	iv := time.Duration(a.cfg.SweepSec) * time.Second
+	if iv < time.Second {
+		iv = time.Second
+	}
+	t := time.NewTicker(iv)
+	defer t.Stop()
+	for range t.C {
+		a.closeExpiredNow()
+	}
+}
+
+// closeExpiredNow 扫一遍超时未付订单并关闭（幂等，可被定时器和请求路径同时调用）。
+func (a *App) closeExpiredNow() int {
+	if !a.cfg.AutoClose {
+		return 0
+	}
+	closed := a.store.CloseExpired(time.Now().Unix())
+	for _, o := range closed {
+		log.Printf("[order] 超时关闭 out_trade_no=%s money=%s type=%s expire_at=%d",
+			o.OutTradeNo, o.Money, o.Type, o.ExpireAt)
+	}
+	return len(closed)
+}
+
 func (a *App) epayJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	_ = json.NewEncoder(w).Encode(v)
@@ -305,6 +339,7 @@ type cashierView struct {
 	JSAPI     template.JS
 	ReturnURL string
 	ExpireAt  int64
+	TTL       int
 	Mock      bool
 	Err       string
 }
@@ -320,12 +355,19 @@ func (a *App) handleCashier(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "订单不存在", http.StatusNotFound)
 		return
 	}
+	// 已过期未付：无论后台清扫有没有跑到，进页面就关掉
+	if o.Status == StatusPending && o.ExpireAt > 0 && time.Now().Unix() >= o.ExpireAt && a.cfg.AutoClose {
+		a.closeExpiredNow()
+		if cur := a.store.GetOrder(tradeNo); cur != nil {
+			o = cur
+		}
+	}
 	codeRaw, _ := json.Marshal(o.CodeURL)
 	v := cashierView{
 		CodeURLJS: template.JS(codeRaw),
 		TradeNo:   o.TradeNo, Money: o.Money, Name: o.Name, Type: o.Type,
 		Status: o.Status, CodeURL: o.CodeURL, Mode: o.Mode,
-		ReturnURL: o.ReturnURL, ExpireAt: o.ExpireAt, Mock: a.cfg.Mock,
+		ReturnURL: o.ReturnURL, ExpireAt: o.ExpireAt, TTL: a.cfg.OrderTTL, Mock: a.cfg.Mock,
 	}
 	if o.Status == StatusPending && o.CodeURL == "" && o.PrepayID == "" {
 		// 通道下单失败过，进页面时补一次

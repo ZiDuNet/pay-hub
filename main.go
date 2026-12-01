@@ -142,6 +142,7 @@ func main() {
 
 	// 后台任务
 	go app.reconcile()
+	go app.sweepLoop()
 
 	handler := logging(mux)
 	if cfg.PathPrefix != "" {
@@ -152,6 +153,11 @@ func main() {
 		Addr:              ":" + cfg.Port,
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
+	}
+	if cfg.AutoClose {
+		log.Printf("[order] 自动关闭已开启：订单 %d 分钟未支付即关闭，扫描间隔 30s", cfg.OrderTTL)
+	} else {
+		log.Printf("[order] 自动关闭已关闭（AUTO_CLOSE=false），过期订单会一直挂着")
 	}
 	log.Printf("pay-hub 启动于 :%s  base=%s  prefix=%q  mock=%v  wechat=%v  alipay=%v  mp=%v",
 		cfg.Port, cfg.BaseURL, cfg.PathPrefix, cfg.Mock, app.wx.Enabled(), app.ali.Enabled(), app.mp.Enabled())
