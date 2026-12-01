@@ -45,6 +45,10 @@ table.meta td:last-child{text-align:right;color:var(--text);word-break:break-all
           <button class="btn" id="payBtn">立即支付</button>
           {{if .Mock}}<div class="tip">MOCK 模式：点「立即支付」会直接标记成功</div>{{end}}
         </div>
+      {{else if eq .Mode "page"}}
+        <div class="tip">将由支付宝收银台完成付款（支持扫码 / 账号登录）</div>
+        <a class="btn" id="pageBtn" href="{{.CodeURL}}" style="text-decoration:none;line-height:1.4">前往支付宝支付 {{.Money}} 元</a>
+        <div class="tip">付完会自动跳回本页；若没反应，点上方按钮重试</div>
       {{else if eq .Mode "h5"}}
         <div class="tip">请在手机上打开本页面完成支付</div>
         <button class="btn" id="h5Btn">前往支付</button>
@@ -125,5 +129,7 @@ if(payBtn){
 }
 const h5Btn = document.getElementById('h5Btn');
 if(h5Btn && CODE_URL){ h5Btn.onclick = () => location.href = CODE_URL; }
+// 电脑网站支付：进页面自动跳一次（避免用户多点）
+if("{{.Mode}}" === "page" && CODE_URL && !location.search.includes("back=1")){ setTimeout(()=>{ location.href = CODE_URL; }, 600); }
 </script>
 </body></html>{{end}}

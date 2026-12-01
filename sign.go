@@ -162,6 +162,9 @@ func decodeRawBase64(raw []byte) ([]byte, error) {
 
 // rsaSignSHA256 返回 base64(SHA256withRSA)
 func rsaSignSHA256(key *rsa.PrivateKey, content string) (string, error) {
+	if key == nil {
+		return "", errors.New("rsa: 私钥为空")
+	}
 	h := sha256.Sum256([]byte(content))
 	sig, err := rsa.SignPKCS1v15(rand.Reader, key, crypto.SHA256, h[:])
 	if err != nil {
@@ -181,6 +184,9 @@ func rsaVerifySHA256(key *rsa.PublicKey, content, signB64 string) error {
 
 // alipaySign 支付宝 RSA2：全部参数（除 sign）排序后拼接，用应用私钥 SHA256withRSA。
 func alipaySign(params map[string]string, key *rsa.PrivateKey) (string, error) {
+	if key == nil {
+		return "", errors.New("alipay: 应用私钥未加载（检查 ALIPAY_PRIVATE_KEY_PATH）")
+	}
 	return rsaSignSHA256(key, signContent(params, "sign"))
 }
 

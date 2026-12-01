@@ -160,6 +160,9 @@ func (a *Alipay) Precreate(tradeNo, subject, money string) (string, error) {
 
 // PagePayURL 电脑网站支付：拼一个可跳转的收银台链接。
 func (a *Alipay) PagePayURL(tradeNo, subject, money string) (string, error) {
+	if a.cfg.Mock {
+		return a.cfg.URL("/pay/" + tradeNo + "?mock_page=1"), nil
+	}
 	params := a.commonParams("alipay.trade.page.pay", a.cfg.AliNotifyURL)
 	params["biz_content"] = fmt.Sprintf(
 		`{"out_trade_no":%q,"total_amount":%q,"subject":%q,"product_code":"FAST_INSTANT_TRADE_PAY"}`,
@@ -241,6 +244,23 @@ func (a *Alipay) ParseNotify(r *http.Request) (*AliNotify, error) {
 		Verified:    verified,
 		Raw:         r.PostForm,
 	}, nil
+}
+
+// IsPermissionError 判断是不是「产品未开通/无权限」这类错误（可回落到其他产品）。
+func IsPermissionError(err error) bool {
+	if err == nil {
+		return false
+	}
+	m := strings.ToUpper(err.Error())
+	for _, k := range []string{
+		"ACCESS_FORBIDDEN", "INSUFFICIENT", "PERMISSION", "NOT_ONLINE",
+		"ACQ.TRADE_NOT_ALLOWED", "ISV.INVALID-APP-AUTH",
+	} {
+		if strings.Contains(m, k) {
+			return true
+		}
+	}
+	return false
 }
 
 func truncate(s string, n int) string {

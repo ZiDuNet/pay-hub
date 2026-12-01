@@ -38,6 +38,8 @@ type Config struct {
 	AliPublicKeyPath  string
 	AliGateway        string
 	AliNotifyURL      string
+	// 支付宝下单方式：auto（先扫码，无权限则回落到网站支付）| precreate（强制扫码）| page（强制电脑网站支付）
+	AliMode string
 
 	// 公众号
 	MpAppID     string
@@ -131,6 +133,7 @@ func LoadConfig() *Config {
 		AliPublicKeyPath:  env("ALIPAY_PUBLIC_KEY_PATH", "./secrets/alipay_public_key.pem"),
 		AliGateway:        env("ALIPAY_GATEWAY", "https://openapi.alipay.com/gateway.do"),
 		AliNotifyURL:      env("ALIPAY_NOTIFY_URL", base+prefix+"/notify/alipay"),
+		AliMode:           strings.ToLower(env("ALIPAY_MODE", "auto")),
 
 		MpAppID:     env("MP_APPID", appid),
 		MpSecret:    env("MP_SECRET", ""),

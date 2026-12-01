@@ -136,11 +136,25 @@ func (a *App) dispatch(o *Order) error {
 		a.store.UpdateOrder(o.TradeNo, func(x *Order) { x.CodeURL = codeURL; x.Mode = "native" })
 		return nil
 	default:
-		qr, err := a.ali.Precreate(o.TradeNo, subject, o.Money)
+		// 当面付扫码
+		if a.cfg.AliMode != "page" {
+			qr, err := a.ali.Precreate(o.TradeNo, subject, o.Money)
+			if err == nil {
+				a.store.UpdateOrder(o.TradeNo, func(x *Order) { x.CodeURL = qr; x.Mode = "precreate" })
+				return nil
+			}
+			// 强制扫码 或 不是权限类错误 → 直接失败；权限类错误在 auto 模式下回落网站支付
+			if a.cfg.AliMode == "precreate" || !IsPermissionError(err) {
+				return err
+			}
+			log.Printf("[alipay] 当面付不可用（%v），回落到电脑网站支付", err)
+		}
+		// 电脑网站支付：给出收银台跳转地址
+		payURL, err := a.ali.PagePayURL(o.TradeNo, subject, o.Money)
 		if err != nil {
 			return err
 		}
-		a.store.UpdateOrder(o.TradeNo, func(x *Order) { x.CodeURL = qr; x.Mode = "precreate" })
+		a.store.UpdateOrder(o.TradeNo, func(x *Order) { x.CodeURL = payURL; x.Mode = "page" })
 		return nil
 	}
 }
