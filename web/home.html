@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LeeFun-AI · 企业级国产多模态大模型网关</title>
-  <link rel="icon" type="image/png" href="https://fde.leefun.top/assets/brand/favicon-48.png" />
+  <link rel="icon" id="brand-favicon" type="image/png" href="https://fde.leefun.top/assets/brand/favicon-48.png" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -505,8 +505,9 @@
       <a href="#portal" class="flex items-center gap-2.5 shrink-0 group">
         <div class="w-9 h-9 rounded-lg flex items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-105" style="background: var(--semi-color-fill-0); border: 1px solid var(--semi-color-border);">
           <img
+            id="brand-logo"
             src="https://fde.leefun.top/assets/brand/favicon-48.png"
-            alt="LeeFun-AI Logo"
+            alt="Logo"
             class="w-7 h-7 object-contain"
             onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='block';"
           />
@@ -521,29 +522,13 @@
           </svg>
         </div>
         <div class="flex items-center gap-2">
-          <span class="font-bold text-lg tracking-tight">LeeFun-AI</span>
-          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium" style="background: var(--semi-color-primary-light); color: var(--semi-color-primary);">企业网关</span>
+          <span id="brand-name" class="font-bold text-lg tracking-tight">LeeFun-AI</span>
+          <span id="brand-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium" style="background: var(--semi-color-primary-light); color: var(--semi-color-primary);">企业网关</span>
         </div>
       </a>
 
-      <!-- 主菜单（桌面端） -->
-      <nav class="hidden lg:flex items-center gap-0.5" aria-label="主导航">
-        <a href="#portal" class="nav-link is-active">
-          <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i><span>首页</span>
-        </a>
-        <a href="/pricing" class="nav-link">
-          <i data-lucide="tags" class="w-3.5 h-3.5"></i><span>模型定价</span>
-        </a>
-        <a href="/rankings" class="nav-link">
-          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i><span>用量排行</span>
-        </a>
-        <a href="/about" class="nav-link">
-          <i data-lucide="building-2" class="w-3.5 h-3.5"></i><span>关于我们</span>
-        </a>
-        <a href="#" id="nav-docs" class="nav-link hidden" target="_blank" rel="noopener">
-          <i data-lucide="book-open" class="w-3.5 h-3.5"></i><span>接口文档</span>
-        </a>
-      </nav>
+      <!-- 主菜单（桌面端）：内容由 SITE_CONFIG.nav 渲染 -->
+      <nav id="site-nav" class="hidden lg:flex items-center gap-0.5" aria-label="主导航"></nav>
 
       <!-- 状态胶囊（超宽屏保留） -->
       <div class="hidden 2xl:flex items-center gap-2 px-3 py-1 rounded-full text-xs border" style="background: var(--semi-color-fill-0); border-color: var(--semi-color-border); color: var(--semi-color-text-2);">
@@ -552,10 +537,6 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <a href="/dashboard/overview" class="hidden md:inline-flex h-9 px-3 rounded-lg items-center gap-1.5 text-xs font-medium semi-btn-ghost">
-          <i data-lucide="gauge" class="w-3.5 h-3.5"></i><span>控制台</span>
-        </a>
-
         <button id="auth-btn" type="button" class="inline-flex h-9 px-3.5 rounded-lg items-center gap-1.5 text-xs font-semibold semi-btn-primary cursor-pointer">
           <i id="auth-icon-login" data-lucide="log-in" class="w-3.5 h-3.5"></i>
           <i id="auth-icon-console" data-lucide="gauge" class="w-3.5 h-3.5 hidden"></i>
@@ -577,32 +558,8 @@
 
     <!-- 移动端下拉菜单 -->
     <div id="mobile-menu" class="lg:hidden hidden border-t" style="border-color: var(--semi-color-border);">
-      <nav class="px-4 py-3 grid gap-1" aria-label="移动端导航">
-        <a href="#portal" class="mob-link">
-          <span class="flex items-center gap-2"><i data-lucide="layout-grid" class="w-4 h-4"></i><span>首页</span></span>
-          <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i>
-        </a>
-        <a href="/pricing" class="mob-link">
-          <span class="flex items-center gap-2"><i data-lucide="tags" class="w-4 h-4"></i><span>模型定价</span></span>
-          <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i>
-        </a>
-        <a href="/rankings" class="mob-link">
-          <span class="flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>用量排行</span></span>
-          <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i>
-        </a>
-        <a href="/about" class="mob-link">
-          <span class="flex items-center gap-2"><i data-lucide="building-2" class="w-4 h-4"></i><span>关于我们</span></span>
-          <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i>
-        </a>
-        <a href="#" id="nav-docs-mobile" class="mob-link hidden" target="_blank" rel="noopener">
-          <span class="flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4"></i><span>接口文档</span></span>
-          <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i>
-        </a>
-        <a href="/dashboard/overview" class="mob-link">
-          <span class="flex items-center gap-2"><i data-lucide="gauge" class="w-4 h-4"></i><span>控制台</span></span>
-          <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i>
-        </a>
-      </nav>
+      <!-- 移动端菜单：内容由 SITE_CONFIG.nav 渲染 -->
+      <nav id="site-nav-mobile" class="px-4 py-3 grid gap-1" aria-label="移动端导航"></nav>
       <div class="px-4 pb-4 flex items-center gap-2 text-[11px]" style="color: var(--semi-color-text-3);">
         <span class="status-dot"></span>
         <span>国内多线 BGP 算力调度 · 全链路合规直连</span>
@@ -632,7 +589,7 @@
       </div>
     </div>
     <!-- 3D 空间环绕的国内外厂商 Logo（来自 models.dev，纯图标无文字） -->
-    <div id="three-logo-cloud" class="absolute inset-0 pointer-events-none z-[1] overflow-hidden"></div>
+    <div id="three-logo-cloud" class="hidden lg:block absolute inset-0 pointer-events-none z-[1] overflow-hidden"></div>
 
     <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
       <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -797,7 +754,7 @@
             <div>
               <div class="flex items-center justify-between mb-1.5">
                 <label class="auth-label mb-0" for="auth-password">密码</label>
-                <a href="/forgot-password" class="text-[11px] hover:underline" style="color: var(--semi-color-primary);">忘记密码？</a>
+                <a id="auth-forgot" href="/forgot-password" class="text-[11px] hover:underline" style="color: var(--semi-color-primary);">忘记密码？</a>
               </div>
               <div class="auth-field">
                 <input id="auth-password" name="password" type="password" class="semi-input auth-input" placeholder="请输入登录密码" autocomplete="current-password" />
@@ -839,12 +796,12 @@
           <div class="mt-5 pt-4 border-t space-y-2.5" style="border-color: var(--semi-color-border);">
             <div class="flex items-center justify-center gap-1.5 text-[11.5px]" style="color: var(--semi-color-text-2);">
               <span>还没有账号？</span>
-              <a href="/register" class="font-semibold hover:underline" style="color: var(--semi-color-primary);">立即注册</a>
+              <a id="auth-register" href="/register" class="font-semibold hover:underline" style="color: var(--semi-color-primary);">立即注册</a>
             </div>
             <div class="flex items-center justify-center gap-3 text-[11px]" style="color: var(--semi-color-text-3);">
-              <a href="/login" class="hover:underline">通行密钥 / 第三方登录</a>
+              <a id="auth-passkey-login" href="/login" class="hover:underline">通行密钥 / 第三方登录</a>
               <span style="opacity: 0.4;">·</span>
-              <a href="/about" class="hover:underline">服务条款</a>
+              <a id="auth-terms" href="/about" class="hover:underline">服务条款</a>
             </div>
             <div class="flex items-start gap-1.5 pt-1 text-[10.5px] leading-relaxed" style="color: var(--semi-color-text-3);">
               <i data-lucide="shield-check" class="w-3 h-3 mt-[1px] shrink-0"></i>
@@ -862,6 +819,30 @@
   <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
+    // =========================================================
+    // 0. 站点配置：改这一个对象就能换站点名 / Logo / 菜单 / 文档地址
+    // =========================================================
+    const SITE_CONFIG = {
+      // 站点信息
+      siteName: "LeeFun-AI",
+      badge: "企业网关",                                  // 留空则不显示小标签
+      logo: "https://fde.leefun.top/assets/brand/favicon-48.png",
+      favicon: "https://fde.leefun.top/assets/brand/favicon-48.png",
+      title: "LeeFun-AI · 企业级国产多模态大模型网关",
+
+      // 菜单：href 以 http(s) 开头 → 新标签页打开；# 开头 → 页内锚点；/ 开头 → 本站路由
+      nav: [
+        { label: "首页", href: "#portal", icon: "layout-grid" },
+        { label: "API 文档", href: "https://aiapi.leefun.top/docs", icon: "book-open" }
+      ],
+
+      // 登录相关
+      loginRedirect: "/dashboard/overview",              // 登录成功后自动跳这里（控制台）
+      registerUrl: "/register",
+      forgotUrl: "/forgot-password",
+      termsUrl: "/about"
+    };
+
     // =========================================================
     // 1. Toast & 剪贴板
     // =========================================================
@@ -1371,7 +1352,76 @@
     })();
 
     // =========================================================
-    // 7. 顶部菜单（移动端抽屉）
+    // 7. 站点配置渲染（站点名 / Logo / 菜单 / 文档入口）
+    // =========================================================
+    function isExternalUrl(url) {
+      return /^https?:\/\//i.test(url || "");
+    }
+
+    function renderSite() {
+      const c = SITE_CONFIG;
+      if (c.title) document.title = c.title;
+
+      const nameEl = document.getElementById("brand-name");
+      if (nameEl && c.siteName) nameEl.textContent = c.siteName;
+
+      const badge = document.getElementById("brand-badge");
+      if (badge) {
+        if (c.badge) badge.textContent = c.badge;
+        else badge.classList.add("hidden");
+      }
+
+      const logo = document.getElementById("brand-logo");
+      if (logo && c.logo) logo.src = c.logo;
+
+      const favicon = document.getElementById("brand-favicon");
+      if (favicon && c.favicon) favicon.href = c.favicon;
+
+      const desktopNav = document.getElementById("site-nav");
+      const mobileNav = document.getElementById("site-nav-mobile");
+      if (desktopNav) desktopNav.innerHTML = "";
+      if (mobileNav) mobileNav.innerHTML = "";
+
+      (c.nav || []).forEach((item, index) => {
+        const external = isExternalUrl(item.href);
+        if (desktopNav) {
+          const a = document.createElement("a");
+          a.href = item.href;
+          a.className = "nav-link" + (index === 0 && item.href === "#portal" ? " is-active" : "");
+          if (external) { a.target = "_blank"; a.rel = "noopener"; }
+          a.innerHTML = '<i data-lucide="' + (item.icon || "dot") + '" class="w-3.5 h-3.5"></i><span></span>';
+          a.querySelector("span").textContent = item.label;
+          desktopNav.appendChild(a);
+        }
+        if (mobileNav) {
+          const a = document.createElement("a");
+          a.href = item.href;
+          a.className = "mob-link";
+          if (external) { a.target = "_blank"; a.rel = "noopener"; }
+          a.innerHTML =
+            '<span class="flex items-center gap-2"><i data-lucide="' + (item.icon || "dot") + '" class="w-4 h-4"></i><span></span></span>' +
+            '<i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i>';
+          a.querySelector("span > span").textContent = item.label;
+          mobileNav.appendChild(a);
+        }
+      });
+
+      const setHref = (id, url) => {
+        const el = document.getElementById(id);
+        if (el && url) el.href = url;
+      };
+      setHref("auth-register", c.registerUrl);
+      setHref("auth-forgot", c.forgotUrl);
+      setHref("auth-passkey-login", "/login");
+      setHref("auth-terms", c.termsUrl);
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    renderSite();
+
+    // =========================================================
+    // 8. 顶部菜单（移动端抽屉）
     // =========================================================
     (function initNav() {
       const btn = document.getElementById("mobile-menu-btn");
@@ -1389,7 +1439,10 @@
       }
 
       btn.addEventListener("click", () => setOpen(panel.classList.contains("hidden")));
-      panel.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
+      // 菜单项是动态渲染的，用事件委托收口
+      panel.addEventListener("click", (e) => {
+        if (e.target.closest("a")) setOpen(false);
+      });
       window.addEventListener("resize", () => { if (window.innerWidth >= 1024) setOpen(false); });
     })();
 
@@ -1427,7 +1480,7 @@
     function authSetStep(step) {
       AM("auth-form").classList.toggle("hidden", step !== "login");
       AM("auth-2fa-form").classList.toggle("hidden", step !== "2fa");
-      AM("auth-title").textContent = step === "2fa" ? "两步验证" : "登录 LeeFun-AI";
+      AM("auth-title").textContent = step === "2fa" ? "两步验证" : "登录 " + SITE_CONFIG.siteName;
       AM("auth-subtitle").textContent = step === "2fa"
         ? "该账号已开启动态口令保护"
         : "网关账号 · 令牌与配额控制台";
@@ -1524,15 +1577,7 @@
 
     async function bootstrapAuth(withTurnstile) {
       const st = await fetchAuthStatus();
-      if (st) {
-        if (st.docs_link) {
-          ["nav-docs", "nav-docs-mobile"].forEach((id) => {
-            const el = AM(id);
-            if (el) { el.href = st.docs_link; el.classList.remove("hidden"); el.classList.add("flex"); }
-          });
-        }
-        if (withTurnstile && st.turnstile_check) loadTurnstile();
-      }
+      if (st && withTurnstile && st.turnstile_check) loadTurnstile();
       syncAuthButton();
     }
 
@@ -1591,7 +1636,7 @@
 
     // ---------- 登录流程 ----------
     function finishAuthLogin() {
-      let target = "/dashboard/overview";
+      let target = SITE_CONFIG.loginRedirect || "/dashboard/overview";
       try {
         const redirect = new URLSearchParams(location.search).get("redirect");
         if (redirect && redirect.startsWith("/")) target = redirect;
@@ -1704,7 +1749,7 @@
 
       AM("auth-btn").addEventListener("click", () => {
         if (AM("auth-btn").getAttribute("data-mode") === "console") {
-          window.location.href = "/dashboard/overview";
+          window.location.href = SITE_CONFIG.loginRedirect || "/dashboard/overview";
           return;
         }
         openAuthModal();
