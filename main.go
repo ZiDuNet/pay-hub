@@ -117,6 +117,10 @@ func main() {
 	mux.HandleFunc("/admin/logout", app.admin.handleLogout)
 	mux.HandleFunc("/admin/api/", app.admin.handleAPI)
 
+	// 站点首页（LeeFun-AI 静态页）：nginx 用 location = / 反代到这里
+	mux.HandleFunc("/home", app.handleHome)
+	mux.HandleFunc("/home.html", app.handleHome)
+
 	// 首页 / 健康检查
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
