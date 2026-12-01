@@ -77,6 +77,15 @@ func loadPrivateKey(path string) (*rsa.PrivateKey, error) {
 	}
 	block, _ := pem.Decode(raw)
 	if block == nil {
+		// 支付宝密钥工具常给纯 Base64（无头尾），这里兜底包一层再解析
+		if der, err := decodeRawBase64(raw); err == nil {
+			if k, err := x509.ParsePKCS8PrivateKey(der); err == nil {
+				if rk, ok := k.(*rsa.PrivateKey); ok {
+					return rk, nil
+				}
+			}
+			return x509.ParsePKCS1PrivateKey(der)
+		}
 		return nil, errors.New("private key: no PEM block in " + path)
 	}
 	if k, err := x509.ParsePKCS8PrivateKey(block.Bytes); err == nil {
@@ -99,6 +108,21 @@ func loadPublicKey(path string) (*rsa.PublicKey, error) {
 func parsePublicKeyPEM(raw []byte, name string) (*rsa.PublicKey, error) {
 	block, _ := pem.Decode(raw)
 	if block == nil {
+		if der, err := decodeRawBase64(raw); err == nil {
+			if pk, err := x509.ParsePKIXPublicKey(der); err == nil {
+				if rk, ok := pk.(*rsa.PublicKey); ok {
+					return rk, nil
+				}
+			}
+			if rk, err := x509.ParsePKCS1PublicKey(der); err == nil {
+				return rk, nil
+			}
+			if cert, err := x509.ParseCertificate(der); err == nil {
+				if rk, ok := cert.PublicKey.(*rsa.PublicKey); ok {
+					return rk, nil
+				}
+			}
+		}
 		return nil, errors.New("public key: no PEM block in " + name)
 	}
 	// 可能是证书
@@ -125,6 +149,15 @@ func parsePublicKeyPEM(raw []byte, name string) (*rsa.PublicKey, error) {
 		}
 	}
 	return x509.ParsePKCS1PublicKey(block.Bytes)
+}
+
+// decodeRawBase64 支持「只有一串 Base64、没有 PEM 头尾」的密钥文件。
+func decodeRawBase64(raw []byte) ([]byte, error) {
+	s := strings.NewReplacer("\n", "", "\r", "", " ", "", "\t", "").Replace(string(raw))
+	if s == "" {
+		return nil, errors.New("empty key")
+	}
+	return base64.StdEncoding.DecodeString(s)
 }
 
 // rsaSignSHA256 返回 base64(SHA256withRSA)
