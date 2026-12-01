@@ -119,10 +119,22 @@ func (ad *Admin) handleAPI(w http.ResponseWriter, r *http.Request) {
 		writeJSON(map[string]any{
 			"ok":    true,
 			"stats": store.Stats(),
+			"trend": store.Trend(atoiDefault(r.URL.Query().Get("days"), 7)),
 			"channels": map[string]bool{
 				"wechat": ad.app.wx.Enabled(),
 				"alipay": ad.app.ali.Enabled(),
 				"mp":     ad.app.mp.Enabled(),
+				"mock":   cfg.Mock,
+			},
+			"runtime": map[string]any{
+				"now":            time.Now().Unix(),
+				"base_url":       cfg.BaseURL,
+				"prefix":         cfg.PathPrefix,
+				"order_ttl":      cfg.OrderTTL,
+				"sweep_seconds":  cfg.SweepSec,
+				"auto_close":     cfg.AutoClose,
+				"min_topup":      cfg.MinTopUp,
+				"order_name_tpl": cfg.OrderNameTpl,
 			},
 		})
 
@@ -131,6 +143,9 @@ func (ad *Admin) handleAPI(w http.ResponseWriter, r *http.Request) {
 			Keyword: r.URL.Query().Get("q"),
 			Status:  r.URL.Query().Get("status"),
 			Type:    r.URL.Query().Get("type"),
+			From:    atoi64Default(r.URL.Query().Get("from"), 0),
+			To:      atoi64Default(r.URL.Query().Get("to"), 0),
+			Late:    atoiDefault(r.URL.Query().Get("late"), 0),
 			Limit:   atoiDefault(r.URL.Query().Get("limit"), 50),
 			Offset:  atoiDefault(r.URL.Query().Get("offset"), 0),
 		}
@@ -153,6 +168,8 @@ func (ad *Admin) handleAPI(w http.ResponseWriter, r *http.Request) {
 		writeJSON(map[string]any{"ok": true, "config": map[string]any{
 			"base_url": cfg.BaseURL, "mock": cfg.Mock, "epay_pid": cfg.EpayPID,
 			"epay_key": mask(cfg.EpayKey), "min_topup": cfg.MinTopUp, "order_ttl": cfg.OrderTTL,
+			"order_name_tpl": cfg.OrderNameTpl, "auto_close": cfg.AutoClose, "sweep_seconds": cfg.SweepSec,
+			"path_prefix": cfg.PathPrefix, "store_dir": cfg.StoreDir, "login_token_set": cfg.AdminToken != "",
 			"wxpay_mchid": cfg.WxMchID, "wxpay_appid": cfg.WxAppID,
 			"wxpay_serial": cfg.WxSerialNo, "wxpay_apiv3": mask(cfg.WxAPIv3Key),
 			"alipay_appid": cfg.AliAppID, "mp_appid": cfg.MpAppID,
@@ -194,6 +211,17 @@ func (ad *Admin) handleAPI(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 		writeJSON(map[string]any{"ok": false, "msg": "unknown api"})
 	}
+}
+
+func atoi64Default(s string, def int64) int64 {
+	if s == "" {
+		return def
+	}
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return def
+	}
+	return n
 }
 
 func atoiDefault(s string, def int) int {

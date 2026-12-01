@@ -270,6 +270,9 @@ type OrderQuery struct {
 	Keyword string
 	Status  string
 	Type    string
+	From    int64 // 起始时间（含），0 表示不限
+	To      int64 // 结束时间（不含），0 表示不限
+	Late    int   // 1=只看超时补付，0=不限
 	Limit   int
 	Offset  int
 }
@@ -284,6 +287,15 @@ func (s *Store) ListOrders(q OrderQuery) ([]*Order, int) {
 			continue
 		}
 		if q.Type != "" && o.Type != q.Type {
+			continue
+		}
+		if q.From > 0 && o.CreatedAt < q.From {
+			continue
+		}
+		if q.To > 0 && o.CreatedAt >= q.To {
+			continue
+		}
+		if q.Late == 1 && !o.Late {
 			continue
 		}
 		if kw != "" {
@@ -321,8 +333,70 @@ type Stats struct {
 	WxCount      int     `json:"wx_count"`
 	AliCount     int     `json:"ali_count"`
 	NotifyFailed int     `json:"notify_failed"`
+	PendingAmt   float64 `json:"pending_amt"`
+	TodayClosed  int     `json:"today_closed"`
+	TotalClosed  int     `json:"total_closed"`
+	LatePaid     int     `json:"late_paid"`
+	AvgPaidAmt   float64 `json:"avg_paid_amt"`
 	LoginsToday  int     `json:"logins_today"`
 	LoginsTotal  int     `json:"logins_total"`
+}
+
+// DayStat 单日汇总（后台趋势图用）。
+type DayStat struct {
+	Date    string  `json:"date"`
+	Count   int     `json:"count"`
+	Paid    int     `json:"paid"`
+	Money   float64 `json:"money"`
+	PaidAmt float64 `json:"paid_amt"`
+	Closed  int     `json:"closed"`
+}
+
+// Trend 返回最近 days 天（含今天）的逐日汇总，按日期升序。
+func (s *Store) Trend(days int) []DayStat {
+	if days <= 0 {
+		days = 7
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now()
+	loc := now.Location()
+	type acc struct {
+		count, paid, closed int
+		money, paidAmt      float64
+	}
+	buckets := map[string]*acc{}
+	out := make([]DayStat, 0, days)
+	for i := days - 1; i >= 0; i-- {
+		d := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).AddDate(0, 0, -i)
+		key := d.Format("2006-01-02")
+		buckets[key] = &acc{}
+		out = append(out, DayStat{Date: key})
+	}
+	for _, o := range s.data.Orders {
+		t := time.Unix(o.CreatedAt, 0).In(loc)
+		key := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, loc).Format("2006-01-02")
+		b, ok := buckets[key]
+		if !ok {
+			continue
+		}
+		b.count++
+		if o.Status == StatusPaid {
+			b.paid++
+			b.paidAmt += parseFen(o.Money)
+		}
+		if o.Status == StatusClosed {
+			b.closed++
+		}
+		b.money += parseFen(o.Money)
+	}
+	for i := range out {
+		if b, ok := buckets[out[i].Date]; ok {
+			out[i].Count, out[i].Paid, out[i].Closed = b.count, b.paid, b.closed
+			out[i].Money, out[i].PaidAmt = b.money, b.paidAmt
+		}
+	}
+	return out
 }
 
 func (s *Store) Stats() Stats {
@@ -350,13 +424,26 @@ func (s *Store) Stats() Stats {
 			}
 		} else if o.Status == StatusPending {
 			st.Pending++
+			st.PendingAmt += parseFen(o.Money)
+		} else if o.Status == StatusClosed {
+			st.TotalClosed++
+			if o.CreatedAt >= dayStart {
+				st.TodayClosed++
+			}
+		}
+		if o.Late && o.Status == StatusPaid {
+			st.LatePaid++
 		}
 		if o.Status == StatusPaid && !o.NotifyOK && o.NotifyTries > 0 {
 			st.NotifyFailed++
 		}
 	}
+	paidTotal := st.WxCount + st.AliCount
 	if st.TotalCount > 0 {
-		st.PaidRate = float64(st.WxCount+st.AliCount) / float64(st.TotalCount) * 100
+		st.PaidRate = float64(paidTotal) / float64(st.TotalCount) * 100
+	}
+	if paidTotal > 0 {
+		st.AvgPaidAmt = st.TotalPaidAmt / float64(paidTotal)
 	}
 	for _, sc := range s.data.Scenes {
 		st.LoginsTotal++

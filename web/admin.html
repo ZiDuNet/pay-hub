@@ -1,72 +1,143 @@
 {{define "admin"}}<!doctype html>
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>pay-hub 后台</title>
+<title>pay-hub 控制台</title>
 <style>
-:root{--bg:#f5f6f8;--card:#fff;--line:#e5e7eb;--text:#111827;--sub:#6b7280;--green:#07c160;--blue:#1677ff;--red:#e5484d;--amber:#b45309}
+:root{--bg:#f5f6f8;--card:#fff;--line:#e5e7eb;--text:#111827;--sub:#6b7280;--green:#07c160;--blue:#1677ff;--red:#e5484d;--amber:#b45309;--violet:#6d28d9}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-header{background:#fff;border-bottom:1px solid var(--line);padding:0 22px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5}
-header .brand{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
-header .brand i{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block}
-header .right{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:13px}
-main{max-width:1180px;margin:18px auto 60px;padding:0 16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.k{color:var(--sub);font-size:12px}
-.v{font-size:22px;font-weight:700;margin-top:2px;letter-spacing:-.3px}
-.v small{font-size:13px;color:var(--sub);font-weight:500;margin-left:3px}
-section{margin-top:18px}
-.sec-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
-.sec-h h2{font-size:15px;margin:0}
+header{background:#fff;border-bottom:1px solid var(--line);padding:0 22px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}
+header .brand{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px;min-width:0}
+header .brand i{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;flex:none}
+header .base{font-size:12px;color:var(--sub);font-weight:400;font-family:ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .right{display:flex;align-items:center;gap:12px;color:var(--sub);font-size:12px;flex:none}
+main{max-width:1280px;margin:16px auto 80px;padding:0 16px}
+.grid{display:grid;gap:10px}
+.grid.hero{grid-template-columns:repeat(4,1fr)}
+.grid.minor{grid-template-columns:repeat(5,1fr);margin-top:10px}
+@media(max-width:900px){.grid.hero{grid-template-columns:repeat(2,1fr)}.grid.minor{grid-template-columns:repeat(2,1fr)}}
+.grid.hero .card .v{font-size:27px}
+.grid.minor .card .v{font-size:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.k{color:var(--sub);font-size:12px;display:flex;align-items:center;gap:5px}
+.v{font-size:22px;font-weight:700;margin-top:3px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.v small{font-size:12px;color:var(--sub);font-weight:500;margin-left:3px}
+.v.warn{color:var(--amber)}
+.v.bad{color:var(--red)}
+section{margin-top:16px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px;gap:10px}
+.sec-h h2{font-size:15px;margin:0;display:flex;align-items:center;gap:8px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{font-size:12px;padding:3px 9px;border-radius:999px;background:#eef2f6;color:#374151}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;background:#eef2f6;color:#374151;display:inline-flex;align-items:center;gap:5px}
 .chip.on{background:#e7f8ee;color:#0b7a3f}
 .chip.off{background:#fdecec;color:#b4262a}
+.chip.mock{background:#f3e8ff;color:var(--violet);font-weight:600}
 table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 th,td{padding:9px 10px;text-align:left;font-size:13px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{background:#fafbfc;color:var(--sub);font-weight:500;font-size:12px}
 tr:last-child td{border-bottom:0}
-td.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
-.badge{font-size:11px;padding:2px 7px;border-radius:6px;background:#f1f3f5;color:#495057}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:#f8fafc}
+td.mono,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.badge{font-size:11px;padding:2px 7px;border-radius:6px;background:#f1f3f5;color:#495057;display:inline-block}
 .badge.paid{background:#e7f8ee;color:#0b7a3f}
 .badge.pending{background:#fff7e6;color:#b45309}
 .badge.closed{background:#f1f3f5;color:#6b7280}
 .badge.wx{background:#e7f8ee;color:#0b7a3f}
 .badge.ali{background:#e8f1ff;color:#1d4ed8}
-button{font:inherit;font-size:12px;padding:5px 9px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.badge.late{background:#f3e8ff;color:var(--violet)}
+button{font:inherit;font-size:12px;padding:5px 10px;border-radius:7px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--text)}
 button:hover{border-color:#c9ced6}
 button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
 button.green{background:var(--green);border-color:var(--green);color:#fff}
-input,select{font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;outline:none}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;outline:none}
+input:focus,select:focus{border-color:#9db8ff;box-shadow:0 0 0 3px rgba(22,119,255,.1)}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.toolbar label{font-size:12px;color:var(--sub);display:inline-flex;align-items:center;gap:5px}
 .empty{padding:26px;text-align:center;color:#9ca3af;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:12px}
 .muted{color:var(--sub)}
 .err{color:var(--red)}
-.toast{position:fixed;right:18px;bottom:18px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+.toast{position:fixed;right:18px;bottom:18px;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:60}
 .toast.show{opacity:1}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:820px){.two{grid-template-columns:1fr}}
-.kv td{border-bottom:1px dashed var(--line);padding:6px 0;font-size:13px}
-.kv td:first-child{color:var(--sub);width:45%}
-.kv td:last-child{word-break:break-all;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.two{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
+@media(max-width:900px){.two{grid-template-columns:1fr}}
+.kv{width:100%;border-collapse:collapse;table-layout:fixed}
+.kv td{border-bottom:1px dashed var(--line);padding:6px 0;font-size:12.5px;vertical-align:top}
+.kv td:first-child{color:var(--sub);width:38%;padding-right:10px}
+.kv td:last-child{word-break:break-all;overflow-wrap:anywhere;white-space:normal;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.kv td:last-child a{word-break:break-all;overflow-wrap:anywhere}
 a.link{color:var(--blue);text-decoration:none}
+a.link:hover{text-decoration:underline}
+/* 趋势条 */
+.trend{display:flex;align-items:flex-end;gap:6px;height:110px;padding:8px 4px 0}
+.trend .bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.trend .bar .amt{flex:1;width:100%;max-width:46px;margin:0 auto;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.trend .bar .seg{border-radius:4px 4px 0 0;background:#dbeafe;min-height:1px}
+.trend .bar .seg.paid{background:#86efac}
+.trend .bar .lab{font-size:11px;color:var(--sub);white-space:nowrap}
+.trend .bar:hover .lab{color:var(--text);font-weight:600}
+/* 分页 */
+.tw{overflow-x:auto;border-radius:12px}
+.pager{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:10px;font-size:12px;color:var(--sub)}
+/* 侧滑详情 */
+.mask{position:fixed;inset:0;background:rgba(17,24,39,.35);opacity:0;pointer-events:none;transition:.18s;z-index:40}
+.mask.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(560px,100%);background:#fff;z-index:50;transform:translateX(100%);transition:.22s;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(16,24,40,.12)}
+.drawer.show{transform:none}
+.drawer .dh{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.drawer .dh .amt{font-size:24px;font-weight:700;letter-spacing:-.4px}
+.drawer .db{overflow:auto;padding:14px 18px 90px;flex:1}
+.drawer .df{position:absolute;bottom:0;left:0;right:0;padding:10px 18px;border-top:1px solid var(--line);background:#fff;display:flex;gap:8px;flex-wrap:wrap}
+.grp{margin-bottom:16px}
+.grp h4{margin:0 0 6px;font-size:12px;color:var(--sub);font-weight:600;letter-spacing:.02em}
+.copy{font-size:11px;padding:0 6px;line-height:16px;border-radius:5px;border:1px solid var(--line);background:#fafbfc;color:var(--sub);cursor:pointer;margin-left:4px}
+.copy:hover{color:var(--text);border-color:#c9ced6}
+@media(max-width:680px){
+  header{padding:0 12px;height:auto;min-height:52px;flex-wrap:wrap;gap:6px;padding-top:8px;padding-bottom:8px}
+  header .brand{font-size:13.5px}
+  header .base{display:none}
+  header .right{font-size:11.5px;gap:9px}
+  #clock{display:none}
+  .kv td:last-child{font-size:11.5px}
+  main{padding:0 10px;margin-top:12px}
+  .grid.hero .card .v{font-size:23px}
+  .sec-h h2{font-size:14px}
+  h2 .muted{font-size:11px}
+}
+@media(max-width:820px){
+  table.resp thead{display:none}
+  table.resp tbody tr{display:block;border-bottom:1px solid var(--line);padding:8px 10px}
+  table.resp tbody td{display:flex;justify-content:space-between;gap:10px;border:0;padding:3px 0;white-space:normal}
+  table.resp tbody td::before{content:attr(data-l);color:var(--sub);font-size:12px;flex:none}
+  th{position:static}
+}
 </style></head><body>
 <header>
-  <div class="brand"><i></i> pay-hub 控制台 <span class="chip" id="mockChip" style="display:none">MOCK</span></div>
+  <div class="brand"><i></i><span>pay-hub 控制台</span>
+    <span class="chip mock" id="mockChip" style="display:none">MOCK 模式</span>
+    <span class="base" id="base">{{.Base}}</span>
+  </div>
   <div class="right">
-    <span id="base"></span>
+    <span id="clock">—</span><span id="upd" class="muted" style="font-size:11.5px"></span>
+    <label style="display:inline-flex;gap:5px;align-items:center"><input type="checkbox" id="autoRef" checked style="padding:0">自动刷新</label>
     <a class="link" href="{{p "/admin/logout"}}">退出</a>
   </div>
 </header>
 <main>
   <div class="chips" id="channels" style="margin-bottom:12px"></div>
-  <div class="grid" id="cards"></div>
+  <div class="grid hero" id="cardsHero"></div>
+  <div class="grid minor" id="cardsMinor"></div>
+
+  <section>
+    <div class="sec-h"><h2>近 7 天</h2><span class="muted" id="trendHint">柱高=订单金额 · 深绿=已支付</span></div>
+    <div class="card"><div class="trend" id="trend"></div></div>
+  </section>
 
   <section>
     <div class="sec-h"><h2>订单</h2><span class="muted" id="orderTotal"></span></div>
     <div class="toolbar">
-      <input id="q" placeholder="搜订单号 / 商户单号" style="width:220px">
+      <input id="q" placeholder="搜平台单号 / 商户单号 / 上游单号 / 标题" style="width:260px">
       <select id="fStatus">
         <option value="">全部状态</option>
         <option value="pending">待支付</option>
@@ -78,114 +149,334 @@ a.link{color:var(--blue);text-decoration:none}
         <option value="wxpay">微信</option>
         <option value="alipay">支付宝</option>
       </select>
-      <button class="primary" onclick="loadOrders()">查询</button>
+      <select id="fRange">
+        <option value="">全部时间</option>
+        <option value="today">今天</option>
+        <option value="yday">昨天</option>
+        <option value="7d">近 7 天</option>
+        <option value="30d">近 30 天</option>
+      </select>
+      <label><input type="checkbox" id="fLate" style="padding:0">只看超时补付</label>
+      <select id="fLimit">
+        <option value="20">20 条/页</option>
+        <option value="50" selected>50 条/页</option>
+        <option value="100">100 条/页</option>
+      </select>
+      <button class="primary" onclick="resetAndLoad()">查询</button>
+      <button onclick="exportCSV()">导出 CSV</button>
       <button onclick="loadAll()">刷新全部</button>
     </div>
-    <div id="ordersWrap"></div>
+    <div class="tw" id="ordersWrap"></div>
+    <div class="pager" id="pager"></div>
   </section>
 
   <section class="two">
     <div>
       <div class="sec-h"><h2>扫码登录记录</h2><span class="muted">最近 50 条</span></div>
-      <div id="scenesWrap"></div>
+      <div class="tw" id="scenesWrap"></div>
     </div>
     <div>
-      <div class="sec-h"><h2>当前配置</h2><span class="muted">密钥已脱敏</span></div>
-      <div class="card" style="padding:6px 16px"><table class="kv" id="cfgTable"></table></div>
+      <div class="sec-h"><h2>运行配置</h2><span class="muted">密钥已脱敏</span></div>
+      <div class="card" style="padding:6px 14px"><table class="kv" id="cfgTable"></table></div>
     </div>
   </section>
 </main>
+
+<div class="mask" id="mask" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="dh">
+    <div>
+      <div class="amt" id="dAmt">—</div>
+      <div class="muted" style="font-size:12px" id="dSub">—</div>
+    </div>
+    <button onclick="closeDrawer()">关闭</button>
+  </div>
+  <div class="db" id="dBody"></div>
+  <div class="df" id="dFoot"></div>
+</aside>
+
 <div class="toast" id="toast"></div>
 <script>
+const P = p => "{{p "/"}}".replace(/\/$/,'') + p;
 const $ = s => document.querySelector(s);
 document.getElementById('base').textContent = "{{.Base}}";
 {{if .Mock}}document.getElementById('mockChip').style.display='';{{end}}
 
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
-async function api(p, opt){ const r = await fetch('{{p "/admin/api/"}}'+p, Object.assign({cache:'no-store'}, opt||{})); if(r.status===401){ location.href='{{p "/admin"}}'; return null;} return r.json(); }
+async function api(p, opt){ const r = await fetch(P('/admin/api/')+p, Object.assign({cache:'no-store'}, opt||{})); if(r.status===401){ location.href=P('/admin'); return null;} return r.json(); }
 const money = n => (Number(n)||0).toFixed(2);
-// 所有动态文本（微信昵称、回调报错、单号）一律转义后再进 innerHTML
 function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]); }
+function fmt(ts){ if(!ts) return '—'; const d=new Date(ts*1000); const p=n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; }
+function ago(ts){ if(!ts) return ''; const s=Math.max(0,Math.floor(Date.now()/1000)-ts);
+  if(s<60) return s+' 秒前'; if(s<3600) return Math.floor(s/60)+' 分钟前'; if(s<86400) return Math.floor(s/3600)+' 小时前'; return Math.floor(s/86400)+' 天前'; }
+function dur(a,b){ if(!a||!b||b<a) return '—'; const s=b-a; if(s<60) return s+' 秒'; if(s<3600) return Math.floor(s/60)+' 分 '+s%60+' 秒'; return Math.floor(s/3600)+' 小时 '+Math.floor(s%3600/60)+' 分'; }
 
+const STATUS_TXT = {pending:'待支付', paid:'已支付', closed:'已关闭'};
+const TYPE_TXT = {wxpay:'微信', alipay:'支付宝'};
+
+/* ---------- 概览 ---------- */
 async function loadStats(){
   const j = await api('stats'); if(!j) return;
-  const s = j.stats, c = j.channels || {};
-  $('#cards').innerHTML = [
-    ['今日订单', s.today_count],
-    ['今日成交额', money(s.today_paid_amt)+'<small>元</small>'],
-    ['今日支付成功', s.today_paid],
-    ['累计成交额', money(s.total_paid_amt)+'<small>元</small>'],
-    ['支付成功率', (s.paid_rate||0).toFixed(1)+'<small>%</small>'],
-    ['待支付', s.pending],
-    ['微信/支付宝', s.wx_count+' / '+s.ali_count],
-    ['回调失败', s.notify_failed],
-    ['今日登录', s.logins_today+' / '+s.logins_total]
-  ].map(([k,v])=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  const s = j.stats, c = j.channels || {}, rt = j.runtime || {};
+  const card = ([k,v,sub,cls])=>`<div class="card"><div class="k">${k}</div><div class="v ${cls||''}">${v}</div>${sub?`<div class="muted" style="font-size:11.5px;margin-top:2px">${sub}</div>`:''}</div>`;
+  const hero = [
+    ['今日成交', money(s.today_paid_amt)+'<small>元</small>', s.today_paid+' 笔成功 · 共 '+s.today_count+' 笔订单'],
+    ['支付成功率', (s.paid_rate||0).toFixed(1)+'<small>%</small>', (s.wx_count+s.ali_count)+' / '+s.total_count+' 笔已付'],
+    ['待支付', s.pending, '待收 ¥'+money(s.pending_amt), s.pending>0?'warn':''],
+    ['累计成交', money(s.total_paid_amt)+'<small>元</small>', '均单价 ¥'+money(s.avg_paid_amt)]
+  ];
+  const minor = [
+    ['今日订单', s.today_count, '合计 ¥'+money(s.today_money)],
+    ['今日关闭', s.today_closed, '累计 '+s.total_closed],
+    ['超时补付', s.late_paid, s.late_paid>0?'关单后到账':'无', s.late_paid>0?'warn':''],
+    ['回调失败', s.notify_failed, s.notify_failed>0?'需处理':'正常', s.notify_failed>0?'bad':''],
+    ['扫码登录', s.logins_today, '累计 '+s.logins_total]
+  ];
+  $('#cardsHero').innerHTML = hero.map(card).join('');
+  $('#cardsMinor').innerHTML = minor.map(card).join('');
   const chip = (name, ok) => `<span class="chip ${ok?'on':'off'}">${name} ${ok?'已配置':'未配置'}</span>`;
-  $('#channels').innerHTML = chip('微信支付', c.wechat) + chip('支付宝', c.alipay) + chip('公众号登录', c.mp);
+  $('#channels').innerHTML = chip('微信支付', c.wechat) + chip('支付宝', c.alipay) + chip('公众号登录', c.mp)
+    + `<span class="chip">${c.mock?'MOCK：可白送额度，上线必须关':'现网模式'}</span>`
+    + `<span class="chip">前缀 ${esc(rt.prefix||'/')}</span>`
+    + `<span class="chip">有效期 ${esc(rt.order_ttl)} 分钟</span>`
+    + `<span class="chip">${rt.auto_close?('自动关单 '+esc(rt.sweep_seconds)+'s 扫描'):'自动关单已关'}</span>`; 
+  renderTrend(j.trend || []);
+}
+
+function renderTrend(list){
+  if(!list.length){ $('#trend').innerHTML='<div class="muted" style="margin:auto">暂无数据</div>'; return; }
+  const max = Math.max(1, ...list.map(d=>d.money));
+  $('#trend').innerHTML = list.map(d=>{
+    const paidH = Math.max(1, Math.round(d.paid_amt/max*100));
+    const otherH = Math.max(0, Math.round((d.money-d.paid_amt)/max*100));
+    const lab = d.date.slice(5);
+    return `<div class="bar" title="${esc(d.date)} · 订单 ${d.count} 笔 / ¥${money(d.money)} · 已付 ${d.paid} 笔 / ¥${money(d.paid_amt)} · 关闭 ${d.closed}">
+      <div class="amt">
+        ${otherH>0?`<div class="seg" style="height:${otherH}%"></div>`:''}
+        <div class="seg paid" style="height:${paidH}%"></div>
+      </div>
+      <div class="lab">${esc(lab)}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------- 订单列表 ---------- */
+let offset = 0, total = 0, lastList = [], lastKey = '';
+
+function rangeParams(){
+  const v = $('#fRange').value; if(!v) return {};
+  const d = new Date(); d.setHours(0,0,0,0);
+  const day = 86400;
+  const startToday = Math.floor(d.getTime()/1000);
+  if(v==='today') return {from:startToday};
+  if(v==='yday') return {from:startToday-day, to:startToday};
+  if(v==='7d') return {from:startToday-day*6};
+  if(v==='30d') return {from:startToday-day*29};
+  return {};
 }
 
 async function loadOrders(){
-  const q = $('#q').value.trim(), st = $('#fStatus').value, ty = $('#fType').value;
-  const p = new URLSearchParams({q, status: st, type: ty, limit: 50});
+  const p = new URLSearchParams({
+    q: $('#q').value.trim(), status: $('#fStatus').value, type: $('#fType').value,
+    limit: $('#fLimit').value, offset: String(offset),
+    ...(($('#fLate').checked)?{late:'1'}:{}), ...rangeParams()
+  });
   const j = await api('orders?'+p.toString()); if(!j) return;
-  $('#orderTotal').textContent = '共 ' + j.total + ' 条';
-  if(!j.list.length){ $('#ordersWrap').innerHTML = '<div class="empty">暂无订单</div>'; return; }
-  const rows = j.list.map(o => `
-    <tr>
-      <td class="mono">${esc(o.trade_no)}</td>
-      <td class="mono muted">${esc(o.out_trade_no||'-')}</td>
-      <td><span class="badge ${o.type==='wxpay'?'wx':'ali'}">${o.type==='wxpay'?'微信':'支付宝'}</span> <span class="muted">${esc(o.mode||'')}</span></td>
-      <td>${esc(o.money)}</td>
-      <td><span class="badge ${o.status}">${({pending:'待支付',paid:'已支付',closed:'已关闭'})[o.status]||o.status}</span>${o.late?'<span class="badge closed" title="订单已超时关闭后才到账">超时补付</span>':''}</td>
-      <td class="muted">${fmt(o.created_at)}</td>
-      <td>${o.status==='paid' ? (o.notify_ok?'<span style="color:#0b7a3f">已通知</span>':'<span class="err">'+esc(o.notify_err||'未通知')+'</span>') : '<span class="muted">-</span>'}</td>
-      <td>
-        ${o.status==='pending'?`<button class="green" onclick="act('${esc(o.trade_no)}','paid')">标记已付</button>`:''}
+  total = j.total;
+  const key = JSON.stringify(j.list || []);
+  const changed = key !== lastKey;
+  lastKey = key; lastList = j.list || [];
+  $('#orderTotal').textContent = '共 ' + total + ' 条' + (lastList.length?`，当前第 ${offset+1}–${offset+lastList.length} 条`:'');
+  renderPager();
+  if(!lastList.length){ $('#ordersWrap').innerHTML = '<div class="empty">没有匹配的订单</div>'; return; }
+  if(!changed && $('#ordersWrap table')){ renderPager(); return; }
+  const rows = lastList.map(o=>{
+    const notify = o.status!=='paid' ? '<span class="muted">—</span>'
+      : (o.notify_ok ? '<span style="color:#0b7a3f">已通知</span>' : `<span class="err" title="${esc(o.notify_err||'')}">${o.notify_tries?('失败×'+o.notify_tries):'未通知'}</span>`);
+    return `<tr onclick="openOrder('${esc(o.trade_no)}')">
+      <td data-l="时间"><span class="mono">${fmt(o.created_at)}</span><div class="muted" style="font-size:11px">${ago(o.created_at)}</div></td>
+      <td data-l="平台单号" class="mono">${esc(o.trade_no)}</td>
+      <td data-l="商户单号" class="mono muted">${esc(o.out_trade_no||'—')}</td>
+      <td data-l="渠道"><span class="badge ${o.type==='wxpay'?'wx':'ali'}">${TYPE_TXT[o.type]||esc(o.type)}</span> <span class="muted">${esc(o.mode||'')}</span></td>
+      <td data-l="标题" class="muted" style="max-width:220px;overflow:hidden;text-overflow:ellipsis">${esc(o.name||'—')}</td>
+      <td data-l="金额" class="mono" style="font-weight:600">¥${esc(o.money)}</td>
+      <td data-l="状态"><span class="badge ${o.status}">${STATUS_TXT[o.status]||esc(o.status)}</span>${o.late?' <span class="badge late">超时补付</span>':''}</td>
+      <td data-l="回调">${notify}</td>
+      <td data-l="操作" onclick="event.stopPropagation()">
+        ${o.status==='pending'?`<button class="green" onclick="act('${esc(o.trade_no)}','paid')">标记已付</button> <button onclick="act('${esc(o.trade_no)}','close')">关闭</button>`:''}
         ${o.status==='paid'?`<button onclick="act('${esc(o.trade_no)}','notify')">重发回调</button>`:''}
-        ${o.status==='pending'?`<button onclick="act('${esc(o.trade_no)}','close')">关闭</button>`:''}
-        <a class="link" style="margin-left:6px" href="{{p "/pay/"}}${esc(o.trade_no)}" target="_blank">收银台</a>
+        <a class="link" style="margin-left:4px" href="${P('/pay/')}${esc(o.trade_no)}" target="_blank">收银台</a>
       </td>
-    </tr>`).join('');
-  $('#ordersWrap').innerHTML = `<table><thead><tr>
-    <th>平台单号</th><th>商户单号</th><th>渠道</th><th>金额</th><th>状态</th><th>创建时间</th><th>回调</th><th>操作</th>
+    </tr>`;
+  }).join('');
+  $('#ordersWrap').innerHTML = `<table class="resp"><thead><tr>
+    <th>创建时间</th><th>平台单号</th><th>商户单号</th><th>渠道</th><th>标题</th><th>金额</th><th>状态</th><th>回调</th><th>操作</th>
   </tr></thead><tbody>${rows}</tbody></table>`;
 }
 
-async function act(trade, action){
-  const j = await api('orders/'+trade+'/'+action, {method:'POST'}); if(!j) return;
+function renderPager(){
+  const limit = Number($('#fLimit').value);
+  const page = Math.floor(offset/limit)+1, pages = Math.max(1, Math.ceil(total/limit));
+  $('#pager').innerHTML = `<span>第 ${page} / ${pages} 页</span>
+    <button ${offset<=0?'disabled':''} onclick="pageTo(${Math.max(0,offset-limit)})">上一页</button>
+    <button ${offset+limit>=total?'disabled':''} onclick="pageTo(${offset+limit})">下一页</button>`;
+}
+function pageTo(v){ offset = Math.max(0, v); loadOrders(); }
+function resetAndLoad(){ offset = 0; loadOrders(); }
+
+/* ---------- 订单详情侧栏 ---------- */
+function kv(label, val, opts){
+  opts = opts || {};
+  if(val===undefined || val===null || val==='') val = '<span class="muted">—</span>';
+  else if(opts.link) val = `<a class="link" href="${esc(val)}" target="_blank" rel="noopener">${esc(val)}</a>`;
+  else val = esc(val) + (opts.copy!==false?`<button class="copy" onclick="event.stopPropagation();copyText('${esc(String(opts.raw!==undefined?opts.raw:val)).replace(/'/g,"\\'")}')">复制</button>`:'');
+  return `<tr><td>${label}</td><td>${val}</td></tr>`;
+}
+function copyText(v){ navigator.clipboard?.writeText(v).then(()=>toast('已复制'),()=>toast('复制失败')); }
+
+async function openOrder(trade){
+  const j = await api('orders/'+encodeURIComponent(trade)); if(!j || !j.ok){ toast(j&&j.msg||'加载失败'); return; }
+  const o = j.order;
+  $('#dAmt').innerHTML = `¥${esc(o.money)} <span class="badge ${o.status}" style="vertical-align:middle">${STATUS_TXT[o.status]||esc(o.status)}</span>${o.late?' <span class="badge late" style="vertical-align:middle">超时补付</span>':''}`;
+  $('#dSub').textContent = `${TYPE_TXT[o.type]||o.type} · ${o.mode||'-'} · ${o.name||''}`;
+  const sec = (o.paid_at&&o.created_at) ? dur(o.created_at,o.paid_at) : '';
+  $('#dBody').innerHTML = `
+    <div class="grp"><h4>订单</h4><table class="kv">
+      ${kv('平台单号', o.trade_no)}
+      ${kv('商户单号', o.out_trade_no)}
+      ${kv('商户 PID', o.pid)}
+      ${kv('标题', o.name)}
+      ${kv('金额', '¥'+o.money, {copy:false})}
+      ${kv('状态', STATUS_TXT[o.status]||o.status, {copy:false})}
+      ${kv('时区时间', fmt(o.created_at), {copy:false})}
+    </table></div>
+    <div class="grp"><h4>支付</h4><table class="kv">
+      ${kv('渠道', (TYPE_TXT[o.type]||o.type)+' / '+(o.mode||'-'), {copy:false})}
+      ${kv('付款来源', o.pay_from)}
+      ${kv('上游单号', o.upstream_no)}
+      ${kv('openid', o.open_id)}
+      ${kv('prepay_id', o.prepay_id)}
+      ${kv('支付链接', o.code_url, {link:true, raw:o.code_url})}
+      ${kv('订单来源', o.source)}
+    </table></div>
+    <div class="grp"><h4>回调</h4><table class="kv">
+      ${kv('notify_url', o.notify_url, {link:true, raw:o.notify_url})}
+      ${kv('回调结果', o.status==='paid'?(o.notify_ok?'成功':'失败'):'未支付', {copy:false})}
+      ${kv('尝试次数', o.notify_tries, {copy:false})}
+      ${kv('回调时间', fmt(o.notify_at), {copy:false})}
+      ${kv('回调报错', o.notify_err)}
+      ${kv('return_url', o.return_url, {link:true, raw:o.return_url})}
+    </table></div>
+    <div class="grp"><h4>时间线</h4><table class="kv">
+      ${kv('创建', fmt(o.created_at)+'（'+ago(o.created_at)+'）', {copy:false})}
+      ${kv('过期', fmt(o.expire_at), {copy:false})}
+      ${kv('支付', fmt(o.paid_at), {copy:false})}
+      ${kv('关闭', fmt(o.closed_at), {copy:false})}
+      ${kv('创建→支付', sec, {copy:false})}
+    </table></div>
+    <div class="grp"><h4>客户端</h4><table class="kv">
+      ${kv('IP', o.client_ip)}
+    </table></div>
+    <div class="grp"><h4>原始 JSON</h4>
+      <pre style="background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:11px;overflow:auto;max-height:220px">${esc(JSON.stringify(o,null,2))}</pre>
+    </div>`;
+  $('#dFoot').innerHTML = `
+    ${o.status==='pending'?`<button class="green" onclick="act('${esc(o.trade_no)}','paid',true)">标记已付</button><button onclick="act('${esc(o.trade_no)}','close',true)">关闭订单</button>`:''}
+    ${o.status==='paid'?`<button class="primary" onclick="act('${esc(o.trade_no)}','notify',true)">重发回调</button>`:''}
+    <a class="link" style="align-self:center" href="${P('/pay/')}${esc(o.trade_no)}" target="_blank">打开收银台</a>
+    <button onclick="copyText(${JSON.stringify(JSON.stringify(o,null,2)).replace(/"/g,'&quot;')})" style="margin-left:auto">复制 JSON</button>`;
+  $('#mask').classList.add('show');
+  $('#drawer').classList.add('show');
+  $('#drawer').setAttribute('aria-hidden','false');
+}
+function closeDrawer(){ $('#mask').classList.remove('show'); $('#drawer').classList.remove('show'); $('#drawer').setAttribute('aria-hidden','true'); }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeDrawer(); });
+
+async function act(trade, action, keepDrawer){
+  const j = await api('orders/'+encodeURIComponent(trade)+'/'+action, {method:'POST'}); if(!j) return;
   toast(action==='paid'?'已标记支付':action==='notify'?'已重发回调':'已关闭');
-  loadAll();
+  await loadStats(); await loadOrders();
+  if(keepDrawer) openOrder(trade);
 }
 
+/* ---------- 导出 ---------- */
+function exportCSV(){
+  if(!lastList.length){ toast('当前没有可导出的数据'); return; }
+  const cols = ['created_at','trade_no','out_trade_no','pid','name','money','type','mode','status','late','pay_from','upstream_no','open_id','client_ip','notify_url','notify_ok','notify_tries','notify_err','paid_at','closed_at','expire_at'];
+  const head = ['创建时间','平台单号','商户单号','PID','标题','金额','渠道','模式','状态','超时补付','付款来源','上游单号','openid','IP','回调地址','回调成功','回调次数','回调报错','支付时间','关闭时间','过期时间'];
+  const cell = v => { const s = v===undefined||v===null?'':String(v); return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s; };
+  const lines = [head.join(',')];
+  const timeCols = new Set(['created_at','paid_at','closed_at','expire_at']);
+  lastList.forEach(o=>{
+    lines.push(cols.map(k=>{
+      if(timeCols.has(k)) return cell(fmt(o[k]));
+      if(k==='status') return cell(STATUS_TXT[o.status]||o.status);
+      if(k==='type') return cell(TYPE_TXT[o.type]||o.type);
+      return cell(o[k]);
+    }).join(','));
+  });
+  const blob = new Blob(['\ufeff'+lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'pay-hub-orders-' + new Date().toISOString().slice(0,19).replace(/[:T]/g,'') + '.csv';
+  a.click(); URL.revokeObjectURL(a.href);
+  toast('已导出 '+lastList.length+' 条');
+}
+
+/* ---------- 扫码 & 配置 ---------- */
 async function loadScenes(){
   const j = await api('scenes'); if(!j) return;
   if(!j.list.length){ $('#scenesWrap').innerHTML='<div class="empty">暂无登录记录</div>'; return; }
   const rows = j.list.map(s=>`<tr>
-    <td class="mono">${esc(s.key)}</td>
-    <td class="mono muted">${esc(s.open_id||'-')}</td>
-    <td>${esc(s.nickname||'-')}</td>
-    <td><span class="badge ${s.status==='done'?'paid':'pending'}">${esc(s.status)}</span></td>
-    <td class="muted">${fmt(s.created_at)}</td>
+    <td data-l="scene" class="mono">${esc(s.key)}</td>
+    <td data-l="openid" class="mono muted">${esc(s.open_id||'—')}</td>
+    <td data-l="昵称">${esc(s.nickname||'—')}</td>
+    <td data-l="状态"><span class="badge ${s.status==='done'?'paid':'pending'}">${esc(s.status)}</span></td>
+    <td data-l="时间" class="muted">${fmt(s.created_at)}</td>
   </tr>`).join('');
-  $('#scenesWrap').innerHTML = `<table><thead><tr><th>scene</th><th>openid</th><th>昵称</th><th>状态</th><th>时间</th></tr></thead><tbody>${rows}</tbody></table>`;
+  $('#scenesWrap').innerHTML = `<table class="resp"><thead><tr><th>scene</th><th>openid</th><th>昵称</th><th>状态</th><th>时间</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 async function loadConfig(){
   const j = await api('config'); if(!j) return;
   const c = j.config;
-  const names = {base_url:'对外地址',mock:'MOCK',epay_pid:'易支付 PID',epay_key:'易支付密钥',min_topup:'最低金额',order_ttl:'订单有效期(分)',
+  const names = {base_url:'对外地址',path_prefix:'路径前缀',store_dir:'数据目录',mock:'MOCK 模式',epay_pid:'易支付 PID',epay_key:'易支付密钥',
+    min_topup:'最低金额',order_ttl:'订单有效期(分)',auto_close:'自动关单',sweep_seconds:'关单扫描(秒)',order_name_tpl:'订单标题模板',
     wxpay_mchid:'微信商户号',wxpay_appid:'微信 AppID',wxpay_serial:'证书序列号',wxpay_apiv3:'APIv3 密钥',
     alipay_appid:'支付宝 AppID',mp_appid:'公众号 AppID',mp_token:'公众号 Token',oauth_client:'OAuth ClientID',
-    notify_wechat:'微信回调',notify_alipay:'支付宝回调'};
-  $('#cfgTable').innerHTML = Object.keys(names).map(k=>`<tr><td>${names[k]}</td><td>${c[k]===''||c[k]===null?'<span class="err">未设置</span>':esc(c[k])}</td></tr>`).join('');
+    notify_wechat:'微信回调',notify_alipay:'支付宝回调',login_token_set:'后台口令'};
+  $('#cfgTable').innerHTML = Object.keys(names).map(k=>{
+    let v = c[k];
+    if(k==='login_token_set') v = v ? '已设置' : '<span class="err">未设置</span>';
+    else if(typeof v === 'boolean') v = v ? '是' : '否';
+    else if(v===''||v===null||v===undefined) v = '<span class="err">未设置</span>';
+    else v = esc(v);
+    return `<tr><td>${names[k]}</td><td>${v}</td></tr>`;
+  }).join('');
 }
 
-function fmt(ts){ if(!ts) return '-'; const d=new Date(ts*1000); const p=n=>String(n).padStart(2,'0');
-  return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; }
+$('#fLimit').onchange = () => { offset = 0; loadOrders(); };
+$('#fStatus').onchange = () => { offset = 0; loadOrders(); };
+$('#fType').onchange = () => { offset = 0; loadOrders(); };
+$('#fRange').onchange = () => { offset = 0; loadOrders(); };
+$('#fLate').onchange = () => { offset = 0; loadOrders(); };
+$('#q').addEventListener('keydown', e=>{ if(e.key==='Enter') resetAndLoad(); });
 
-function loadAll(){ loadStats(); loadOrders(); loadScenes(); loadConfig(); }
+function clock(){ const d=new Date(); $('#clock').textContent = d.toLocaleTimeString('zh-CN',{hour12:false}); }
+function stamp(){ $('#upd').textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN',{hour12:false}); }
+setInterval(clock, 1000); clock();
+
+function loadAll(){ loadStats(); loadOrders(); loadScenes(); loadConfig(); stamp(); }
 loadAll();
-setInterval(loadStats, 15000);
+let hoveringTable = false;
+document.addEventListener('mouseover', e => { hoveringTable = !!(e.target.closest && e.target.closest('#ordersWrap')); });
+setInterval(()=>{
+  if(!$('#autoRef').checked || document.hidden) return;
+  if($('#drawer').classList.contains('show') || hoveringTable) return;
+  const ae = document.activeElement;
+  if(ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) return;
+  loadStats(); loadOrders(); stamp();
+}, 15000);
 </script>
 </body></html>{{end}}

@@ -338,6 +338,9 @@ type cashierView struct {
 	Mode      string
 	JSAPI     template.JS
 	ReturnURL string
+	CreatedAt int64
+	PaidAt    int64
+	ClosedAt  int64
 	ExpireAt  int64
 	TTL       int
 	Mock      bool
@@ -368,6 +371,7 @@ func (a *App) handleCashier(w http.ResponseWriter, r *http.Request) {
 		TradeNo:   o.TradeNo, Money: o.Money, Name: o.Name, Type: o.Type,
 		Status: o.Status, CodeURL: o.CodeURL, Mode: o.Mode,
 		ReturnURL: o.ReturnURL, ExpireAt: o.ExpireAt, TTL: a.cfg.OrderTTL, Mock: a.cfg.Mock,
+		CreatedAt: o.CreatedAt, PaidAt: o.PaidAt, ClosedAt: o.ClosedAt,
 	}
 	if o.Status == StatusPending && o.CodeURL == "" && o.PrepayID == "" {
 		// 通道下单失败过，进页面时补一次
