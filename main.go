@@ -4,8 +4,10 @@ import (
 	"embed"
 	"html/template"
 	"log"
+	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -14,6 +16,9 @@ var webFS embed.FS
 
 func main() {
 	cfg := LoadConfig()
+	if cfg.OAuthClientSecret == "" {
+		log.Printf("[warn] OAUTH_CLIENT_SECRET 为空，任何 client 都能用 code 换 token，请设置")
+	}
 	if cfg.AdminToken == "" {
 		log.Printf("[warn] LOGIN_TOKEN 为空，任何口令都能登录后台，请在 .env 里设置")
 	}
@@ -54,8 +59,8 @@ func main() {
 	})
 
 	// 易支付协议
-	mux.HandleFunc("/submit.php", app.handleSubmit)
-	mux.HandleFunc("/mapi.php", app.handleMapi)
+	mux.HandleFunc("/submit.php", rateLimit(app.handleSubmit, 30))
+	mux.HandleFunc("/mapi.php", rateLimit(app.handleMapi, 30))
 	mux.HandleFunc("/api.php", app.handleAPI)
 
 	// 收银台 & 状态轮询
@@ -186,4 +191,65 @@ func withPrefix(prefix string, next http.Handler) http.Handler {
 		r.URL.Path = strings.TrimPrefix(r.URL.Path, prefix)
 		next.ServeHTTP(w, r)
 	})
+}
+
+// rateLimit 极简 IP 限流（令牌桶），保护下单入口不被刷爆通道接口。
+func rateLimit(next http.HandlerFunc, perMinute int) http.HandlerFunc {
+	type bucket struct {
+		tokens float64
+		last   time.Time
+	}
+	var mu sync.Mutex
+	buckets := map[string]*bucket{}
+	capacity := float64(perMinute)
+	refill := capacity / 60.0 // 每秒补充
+
+	go func() {
+		t := time.NewTicker(10 * time.Minute)
+		for range t.C {
+			mu.Lock()
+			for k, b := range buckets {
+				if time.Since(b.last) > 10*time.Minute {
+					delete(buckets, k)
+				}
+			}
+			mu.Unlock()
+		}
+	}()
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		ip := r.Header.Get("X-Real-IP")
+		if ip == "" {
+			host, _, err := net.SplitHostPort(r.RemoteAddr)
+			if err == nil {
+				ip = host
+			} else {
+				ip = r.RemoteAddr
+			}
+		}
+		mu.Lock()
+		b, ok := buckets[ip]
+		if !ok {
+			b = &bucket{tokens: capacity, last: time.Now()}
+			buckets[ip] = b
+		}
+		now := time.Now()
+		b.tokens += now.Sub(b.last).Seconds() * refill
+		if b.tokens > capacity {
+			b.tokens = capacity
+		}
+		b.last = now
+		allowed := b.tokens >= 1
+		if allowed {
+			b.tokens--
+		}
+		mu.Unlock()
+		if !allowed {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.WriteHeader(http.StatusTooManyRequests)
+			_, _ = w.Write([]byte("请求过于频繁，请稍后再试"))
+			return
+		}
+		next(w, r)
+	}
 }

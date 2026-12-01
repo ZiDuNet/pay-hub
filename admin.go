@@ -83,7 +83,8 @@ func (ad *Admin) handleLogin(w http.ResponseWriter, r *http.Request) {
 	ad.sessions[sid] = time.Now().Add(12 * time.Hour)
 	ad.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{
-		Name: "ph_admin", Value: sid, Path: "/", HttpOnly: true,
+		Name: "ph_admin", Value: sid, Path: ad.app.cfg.Path("/"), HttpOnly: true,
+		Secure:   strings.HasPrefix(ad.app.cfg.BaseURL, "https://"),
 		SameSite: http.SameSiteLaxMode, MaxAge: 12 * 3600,
 	})
 	http.Redirect(w, r, ad.app.cfg.Path("/admin"), http.StatusFound)
@@ -95,7 +96,7 @@ func (ad *Admin) handleLogout(w http.ResponseWriter, r *http.Request) {
 		delete(ad.sessions, c.Value)
 		ad.mu.Unlock()
 	}
-	http.SetCookie(w, &http.Cookie{Name: "ph_admin", Value: "", Path: "/", MaxAge: -1})
+	http.SetCookie(w, &http.Cookie{Name: "ph_admin", Value: "", Path: ad.app.cfg.Path("/"), MaxAge: -1})
 	http.Redirect(w, r, ad.app.cfg.Path("/admin"), http.StatusFound)
 }
 

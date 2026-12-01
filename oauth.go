@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -66,6 +67,22 @@ func (a *App) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 	redirectURI := q.Get("redirect_uri")
 	if redirectURI == "" {
 		http.Error(w, "missing redirect_uri", http.StatusBadRequest)
+		return
+	}
+	// 防开放重定向 / code 被劫持：redirect_uri 必须与 BASE_URL 同站
+	base, err := url.Parse(a.cfg.BaseURL)
+	if err != nil {
+		http.Error(w, "server misconfigured", http.StatusInternalServerError)
+		return
+	}
+	ru, err := url.Parse(redirectURI)
+	if err != nil || ru.Scheme == "" || ru.Host == "" {
+		http.Error(w, "invalid redirect_uri", http.StatusBadRequest)
+		return
+	}
+	if !strings.EqualFold(ru.Host, base.Host) {
+		log.Printf("[oauth] 拒绝跨站 redirect_uri: %s", redirectURI)
+		http.Error(w, "redirect_uri 不在允许的域名内", http.StatusBadRequest)
 		return
 	}
 	if rt := q.Get("response_type"); rt != "" && rt != "code" {

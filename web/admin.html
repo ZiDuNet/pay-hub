@@ -104,6 +104,8 @@ document.getElementById('base').textContent = "{{.Base}}";
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
 async function api(p, opt){ const r = await fetch('{{p "/admin/api/"}}'+p, Object.assign({cache:'no-store'}, opt||{})); if(r.status===401){ location.href='{{p "/admin"}}'; return null;} return r.json(); }
 const money = n => (Number(n)||0).toFixed(2);
+// 所有动态文本（微信昵称、回调报错、单号）一律转义后再进 innerHTML
+function esc(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]); }
 
 async function loadStats(){
   const j = await api('stats'); if(!j) return;
@@ -131,18 +133,18 @@ async function loadOrders(){
   if(!j.list.length){ $('#ordersWrap').innerHTML = '<div class="empty">暂无订单</div>'; return; }
   const rows = j.list.map(o => `
     <tr>
-      <td class="mono">${o.trade_no}</td>
-      <td class="mono muted">${o.out_trade_no||'-'}</td>
-      <td><span class="badge ${o.type==='wxpay'?'wx':'ali'}">${o.type==='wxpay'?'微信':'支付宝'}</span> <span class="muted">${o.mode||''}</span></td>
-      <td>${o.money}</td>
+      <td class="mono">${esc(o.trade_no)}</td>
+      <td class="mono muted">${esc(o.out_trade_no||'-')}</td>
+      <td><span class="badge ${o.type==='wxpay'?'wx':'ali'}">${o.type==='wxpay'?'微信':'支付宝'}</span> <span class="muted">${esc(o.mode||'')}</span></td>
+      <td>${esc(o.money)}</td>
       <td><span class="badge ${o.status}">${({pending:'待支付',paid:'已支付',closed:'已关闭'})[o.status]||o.status}</span></td>
       <td class="muted">${fmt(o.created_at)}</td>
-      <td>${o.status==='paid' ? (o.notify_ok?'<span style="color:#0b7a3f">已通知</span>':'<span class="err">'+(o.notify_err||'未通知')+'</span>') : '<span class="muted">-</span>'}</td>
+      <td>${o.status==='paid' ? (o.notify_ok?'<span style="color:#0b7a3f">已通知</span>':'<span class="err">'+esc(o.notify_err||'未通知')+'</span>') : '<span class="muted">-</span>'}</td>
       <td>
-        ${o.status==='pending'?`<button class="green" onclick="act('${o.trade_no}','paid')">标记已付</button>`:''}
-        ${o.status==='paid'?`<button onclick="act('${o.trade_no}','notify')">重发回调</button>`:''}
-        ${o.status==='pending'?`<button onclick="act('${o.trade_no}','close')">关闭</button>`:''}
-        <a class="link" style="margin-left:6px" href="{{p "/pay/"}}${o.trade_no}" target="_blank">收银台</a>
+        ${o.status==='pending'?`<button class="green" onclick="act('${esc(o.trade_no)}','paid')">标记已付</button>`:''}
+        ${o.status==='paid'?`<button onclick="act('${esc(o.trade_no)}','notify')">重发回调</button>`:''}
+        ${o.status==='pending'?`<button onclick="act('${esc(o.trade_no)}','close')">关闭</button>`:''}
+        <a class="link" style="margin-left:6px" href="{{p "/pay/"}}${esc(o.trade_no)}" target="_blank">收银台</a>
       </td>
     </tr>`).join('');
   $('#ordersWrap').innerHTML = `<table><thead><tr>
@@ -160,10 +162,10 @@ async function loadScenes(){
   const j = await api('scenes'); if(!j) return;
   if(!j.list.length){ $('#scenesWrap').innerHTML='<div class="empty">暂无登录记录</div>'; return; }
   const rows = j.list.map(s=>`<tr>
-    <td class="mono">${s.key}</td>
-    <td class="mono muted">${s.open_id||'-'}</td>
-    <td>${s.nickname||'-'}</td>
-    <td><span class="badge ${s.status==='done'?'paid':'pending'}">${s.status}</span></td>
+    <td class="mono">${esc(s.key)}</td>
+    <td class="mono muted">${esc(s.open_id||'-')}</td>
+    <td>${esc(s.nickname||'-')}</td>
+    <td><span class="badge ${s.status==='done'?'paid':'pending'}">${esc(s.status)}</span></td>
     <td class="muted">${fmt(s.created_at)}</td>
   </tr>`).join('');
   $('#scenesWrap').innerHTML = `<table><thead><tr><th>scene</th><th>openid</th><th>昵称</th><th>状态</th><th>时间</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -176,7 +178,7 @@ async function loadConfig(){
     wxpay_mchid:'微信商户号',wxpay_appid:'微信 AppID',wxpay_serial:'证书序列号',wxpay_apiv3:'APIv3 密钥',
     alipay_appid:'支付宝 AppID',mp_appid:'公众号 AppID',mp_token:'公众号 Token',oauth_client:'OAuth ClientID',
     notify_wechat:'微信回调',notify_alipay:'支付宝回调'};
-  $('#cfgTable').innerHTML = Object.keys(names).map(k=>`<tr><td>${names[k]}</td><td>${c[k]===''||c[k]===null?'<span class="err">未设置</span>':c[k]}</td></tr>`).join('');
+  $('#cfgTable').innerHTML = Object.keys(names).map(k=>`<tr><td>${names[k]}</td><td>${c[k]===''||c[k]===null?'<span class="err">未设置</span>':esc(c[k])}</td></tr>`).join('');
 }
 
 function fmt(ts){ if(!ts) return '-'; const d=new Date(ts*1000); const p=n=>String(n).padStart(2,'0');

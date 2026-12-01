@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -214,7 +215,8 @@ func (a *App) handleAPI(w http.ResponseWriter, r *http.Request) {
 	}
 	key := p["key"]
 	verified := false
-	if key != "" && key == a.cfg.EpayKey {
+	if key != "" && a.cfg.EpayKey != "" &&
+		subtle.ConstantTimeCompare([]byte(key), []byte(a.cfg.EpayKey)) == 1 {
 		verified = true
 	}
 	if !verified && epayVerify(p, a.cfg.EpayKey) {

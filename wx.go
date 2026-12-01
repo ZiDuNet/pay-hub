@@ -27,8 +27,14 @@ func (a *App) handleWxServer(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("success"))
 		return
 	}
-	if a.cfg.MpToken != "" && !a.mp.VerifySignature(q.Get("signature"), q.Get("timestamp"), q.Get("nonce")) {
-		log.Printf("[mp] 事件回调签名不通过，已忽略")
+	// 没配 MP_TOKEN 就一律拒绝，否则任何人都能伪造 subscribe 事件绑定任意 openid
+	if a.cfg.MpToken == "" {
+		log.Printf("[mp] 未配置 MP_TOKEN，拒绝事件回调（防伪造登录）")
+		http.Error(w, "mp token not configured", http.StatusForbidden)
+		return
+	}
+	if !a.mp.VerifySignature(q.Get("signature"), q.Get("timestamp"), q.Get("nonce")) {
+		log.Printf("[mp] 事件回调签名不通过，已拒绝")
 		_, _ = w.Write([]byte("success"))
 		return
 	}
