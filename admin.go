@@ -58,7 +58,7 @@ func (ad *Admin) authed(r *http.Request) bool {
 func (ad *Admin) handlePage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if !ad.authed(r) {
-		_ = ad.app.tpl.ExecuteTemplate(w, "login", map[string]any{"Error": ""})
+		_ = ad.app.tpl.ExecuteTemplate(w, "admin_login", map[string]any{"Error": ""})
 		return
 	}
 	_ = ad.app.tpl.ExecuteTemplate(w, "admin", map[string]any{"Mock": ad.app.cfg.Mock, "Base": ad.app.cfg.BaseURL})
@@ -75,7 +75,7 @@ func (ad *Admin) handleLogin(w http.ResponseWriter, r *http.Request) {
 	if cfg.AdminToken == "" || subtle.ConstantTimeCompare([]byte(token), []byte(cfg.AdminToken)) != 1 {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(http.StatusUnauthorized)
-		_ = ad.app.tpl.ExecuteTemplate(w, "login", map[string]any{"Error": "口令不正确"})
+		_ = ad.app.tpl.ExecuteTemplate(w, "admin_login", map[string]any{"Error": "口令不正确"})
 		return
 	}
 	sid := randomHex(24)

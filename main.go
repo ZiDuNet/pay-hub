@@ -128,10 +128,10 @@ func main() {
 <h1 style="font-size:20px">pay-hub</h1>
 <p style="color:#6b7280">易支付协议 + 微信/支付宝直连 + 公众号扫码登录，单进程自建支付网关。</p>
 <ul style="color:#374151">
-<li><a href="/admin">管理后台</a></li>
-<li>易支付入口：<code>/submit.php</code>、<code>/mapi.php</code>、<code>/api.php</code></li>
-<li>New API OAuth：<code>/oauth/authorize</code></li>
-<li>健康检查：<a href="/healthz">/healthz</a></li>
+<li><a href="` + cfg.Path("/admin") + `">管理后台</a></li>
+<li>易支付入口：<code>` + cfg.Path("/submit.php") + `</code>、<code>` + cfg.Path("/mapi.php") + `</code>、<code>` + cfg.Path("/api.php") + `</code></li>
+<li>New API OAuth：<code>` + cfg.Path("/oauth/authorize") + `</code></li>
+<li>健康检查：<a href="` + cfg.Path("/healthz") + `">` + cfg.Path("/healthz") + `</a></li>
 </ul></body>`))
 	})
 
