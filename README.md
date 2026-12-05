@@ -223,7 +223,7 @@ pay-hub/
 ### 站点首页
 
 - `/` 与 `/home` 都出 `web/home.html`；优先读 `STORE_DIR/home.html`，改首页不用重新编译。
-- 首页样式/脚本/图片由 pay-hub 内嵌直出：`/styles.css`、`/app.js`、`/assets/*`，Nginx 需一并反代（见 `nginx.conf.example`）。
+- 首页样式/脚本/图片由 pay-hub 内嵌直出，统一挂在 `/site/` 下（`/site/styles.css`、`/site/app.js`、`/site/assets/*`），Nginx 需把 `/` 和 `/site/` 一并反代（见 `nginx.conf.example`）。放在 `/site/` 而不是 `/assets/`，是为了不和 New API 前端自己的 `/assets/` 冲突。
 - 旧版首页保留在 `web/home.legacy.html`，需要回退时把它复制成 `web/home.html` 即可。
 - 原始运维速查页移到 `/_info`。
 

@@ -28,12 +28,10 @@ server {
     }
 
     # ---- 站点首页（web/home.html）交给 pay-hub 直出 ----
-    # 首页是单页静态站点，样式/脚本/图片都在 /styles.css、/app.js、/assets/ 下，
-    # 所以除了根路径，这三条也要转给 pay-hub，否则会 404。
+    # 首页的样式/脚本/图片统一在 /site/ 下（不与 New API 前端的 /assets/ 抢路径），
+    # 所以除了根路径，还要把 /site/ 转给 pay-hub。
     location = / { proxy_pass http://payhub; }
-    location = /styles.css { proxy_pass http://payhub; }
-    location = /app.js { proxy_pass http://payhub; }
-    location /assets/ { proxy_pass http://payhub; }
+    location /site/ { proxy_pass http://payhub; }
 
     # ---- 其余全部给 New API ----
     location / {

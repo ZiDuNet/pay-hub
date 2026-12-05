@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-//go:embed web/*.html web/qrcode.js web/styles.css web/app.js web/assets
+//go:embed web/*.html web/qrcode.js web/site
 var webFS embed.FS
 
 func main() {
@@ -59,26 +59,17 @@ func main() {
 		_, _ = w.Write(raw)
 	})
 
-	// 站点首页（web/home.html）用到的样式、脚本与图片，编译期内嵌后直出。
-	assetsFS, err := fs.Sub(webFS, "web/assets")
+	// 站点首页的静态资源（样式 / 脚本 / 图片）统一挂在 /site/ 下，
+	// 避免与 New API 前端的 /assets/ 抢路径。
+	siteFS, err := fs.Sub(webFS, "web/site")
 	if err != nil {
 		log.Fatalf("内嵌静态资源不可用: %v", err)
 	}
-	staticFile := func(name, ctype string) http.HandlerFunc {
-		return func(w http.ResponseWriter, r *http.Request) {
-			raw, err := webFS.ReadFile(name)
-			if err != nil {
-				http.NotFound(w, r)
-				return
-			}
-			w.Header().Set("Content-Type", ctype)
-			w.Header().Set("Cache-Control", "public, max-age=3600")
-			_, _ = w.Write(raw)
-		}
-	}
-	mux.HandleFunc("/styles.css", staticFile("web/styles.css", "text/css; charset=utf-8"))
-	mux.HandleFunc("/app.js", staticFile("web/app.js", "application/javascript; charset=utf-8"))
-	mux.Handle("/assets/", http.StripPrefix("/assets/", http.FileServer(http.FS(assetsFS))))
+	siteHandler := http.StripPrefix("/site/", http.FileServer(http.FS(siteFS)))
+	mux.HandleFunc("/site/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+		siteHandler.ServeHTTP(w, r)
+	})
 
 	// 易支付协议
 	mux.HandleFunc("/submit.php", rateLimit(app.handleSubmit, 30))

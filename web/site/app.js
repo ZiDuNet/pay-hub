@@ -475,7 +475,7 @@
     span.setAttribute("role", "img");
     if (ariaLabel) span.setAttribute("aria-label", ariaLabel);
     span.className = "logo-mask";
-    const uri = logos[key] ? `url("${logos[key]}")` : `url("./assets/logos/${key}.svg")`;
+    const uri = logos[key] ? `url("${logos[key]}")` : `url("./site/assets/logos/${key}.svg")`;
     span.style.height = `${heightRem}rem`;
     span.style.aspectRatio = String(aspect);
     span.style.maskImage = uri;
