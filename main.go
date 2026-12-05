@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"html/template"
+	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -11,7 +12,7 @@ import (
 	"time"
 )
 
-//go:embed web/*.html web/qrcode.js
+//go:embed web/*.html web/qrcode.js web/styles.css web/app.js web/assets
 var webFS embed.FS
 
 func main() {
@@ -57,6 +58,27 @@ func main() {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		_, _ = w.Write(raw)
 	})
+
+	// 站点首页（web/home.html）用到的样式、脚本与图片，编译期内嵌后直出。
+	assetsFS, err := fs.Sub(webFS, "web/assets")
+	if err != nil {
+		log.Fatalf("内嵌静态资源不可用: %v", err)
+	}
+	staticFile := func(name, ctype string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			raw, err := webFS.ReadFile(name)
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			w.Header().Set("Content-Type", ctype)
+			w.Header().Set("Cache-Control", "public, max-age=3600")
+			_, _ = w.Write(raw)
+		}
+	}
+	mux.HandleFunc("/styles.css", staticFile("web/styles.css", "text/css; charset=utf-8"))
+	mux.HandleFunc("/app.js", staticFile("web/app.js", "application/javascript; charset=utf-8"))
+	mux.Handle("/assets/", http.StripPrefix("/assets/", http.FileServer(http.FS(assetsFS))))
 
 	// 易支付协议
 	mux.HandleFunc("/submit.php", rateLimit(app.handleSubmit, 30))
@@ -126,11 +148,16 @@ func main() {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_, _ = w.Write([]byte(`{"ok":true,"service":"pay-hub","alipay":` + boolStr(app.ali.Enabled()) + `,"wechat":` + boolStr(app.wx.Enabled()) + `,"mp":` + boolStr(app.mp.Enabled()) + `,"mock":` + boolStr(cfg.Mock) + `}`))
 	})
+	// 站点根路径直接出首页（Nginx 只需 location = / 反代过来）
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
 			http.NotFound(w, r)
 			return
 		}
+		app.handleHome(w, r)
+	})
+	// 运维速查页（内部入口链接），放在 /_info，避免占用根路径
+	mux.HandleFunc("/_info", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte(`<!doctype html><meta charset="utf-8"><title>pay-hub</title>
 <body style="font:15px/1.7 -apple-system,system-ui;max-width:640px;margin:12vh auto;padding:0 20px;color:#1b1f24">

@@ -1,2005 +1,789 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LeeFun-AI · 企业级国产多模态大模型网关</title>
-  <link rel="icon" id="brand-favicon" type="image/png" href="https://fde.leefun.top/assets/brand/favicon-48.png" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <style>
-    /* =========================================================
-       New API / Semi Design 主题色系 (Light & Dark Mode)
-       ========================================================= */
-    :root,
-    html[data-theme="light"] {
-      --semi-color-bg-0: #FFFFFF;
-      --semi-color-bg-1: #FFFFFF;
-      --semi-color-bg-2: #FFFFFF;
-      --semi-color-bg-canvas: #F5F7FA;
-      --semi-color-fill-0: rgba(46, 50, 56, 0.05);
-      --semi-color-fill-1: rgba(46, 50, 56, 0.09);
-      --semi-color-fill-2: rgba(46, 50, 56, 0.14);
-      --semi-color-primary: #0064FA;
-      --semi-color-primary-hover: #0062D6;
-      --semi-color-primary-active: #004FB8;
-      --semi-color-primary-light: rgba(0, 100, 250, 0.09);
-      --semi-color-secondary: #0095EE;
-      --semi-color-ai-purple: #A647FF;
-      --semi-color-success: #3BB346;
-      --semi-color-success-light: rgba(59, 179, 70, 0.12);
-      --semi-color-warning: #FC8800;
-      --semi-color-text-0: #1C1F23;
-      --semi-color-text-1: rgba(28, 31, 35, 0.82);
-      --semi-color-text-2: rgba(28, 31, 35, 0.62);
-      --semi-color-text-3: rgba(28, 31, 35, 0.42);
-      --semi-color-border: rgba(28, 31, 35, 0.09);
-      --semi-color-border-strong: rgba(28, 31, 35, 0.16);
-      --glass-nav: rgba(255, 255, 255, 0.72);
-      --glass-card: rgba(255, 255, 255, 0.80);
-      --shadow-card: 0 4px 24px rgba(28, 31, 35, 0.06);
-      --shadow-elevated: 0 24px 64px rgba(0, 100, 250, 0.12), 0 4px 16px rgba(28, 31, 35, 0.06);
-    }
-
-    html[data-theme="dark"] {
-      --semi-color-bg-0: #16161A;
-      --semi-color-bg-1: #232429;
-      --semi-color-bg-2: #2E3037;
-      --semi-color-bg-canvas: #16161A;
-      --semi-color-fill-0: rgba(255, 255, 255, 0.08);
-      --semi-color-fill-1: rgba(255, 255, 255, 0.13);
-      --semi-color-fill-2: rgba(255, 255, 255, 0.20);
-      --semi-color-primary: #54A9FF;
-      --semi-color-primary-hover: #70B8FF;
-      --semi-color-primary-active: #3898FF;
-      --semi-color-primary-light: rgba(84, 169, 255, 0.15);
-      --semi-color-secondary: #40B4F3;
-      --semi-color-ai-purple: #C375FF;
-      --semi-color-success: #5DC264;
-      --semi-color-success-light: rgba(93, 194, 100, 0.16);
-      --semi-color-warning: #FFAE43;
-      --semi-color-text-0: #F9F9F9;
-      --semi-color-text-1: rgba(249, 249, 249, 0.84);
-      --semi-color-text-2: rgba(249, 249, 249, 0.62);
-      --semi-color-text-3: rgba(249, 249, 249, 0.42);
-      --semi-color-border: rgba(255, 255, 255, 0.09);
-      --semi-color-border-strong: rgba(255, 255, 255, 0.17);
-      --glass-nav: rgba(22, 22, 26, 0.72);
-      --glass-card: rgba(35, 36, 41, 0.76);
-      --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.35);
-      --shadow-elevated: 0 28px 72px rgba(0, 0, 0, 0.55), 0 0 44px rgba(84, 169, 255, 0.12);
-    }
-
-    * { box-sizing: border-box; }
-
-    html {
-      scroll-behavior: smooth;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-    }
-
-    body {
-      margin: 0;
-      background-color: var(--semi-color-bg-canvas);
-      color: var(--semi-color-text-0);
-      transition: background-color 0.35s ease, color 0.35s ease;
-      overflow-x: hidden;
-    }
-
-    /* Three.js 全屏沉浸背景 */
-    #three-bg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-    }
-
-    /* 旋转流光边框（TokenGo 登录卡片质感） */
-    @keyframes spinBeam {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
-    .beam-shell {
-      position: relative;
-      border-radius: 18px;
-      padding: 1.5px;
-      overflow: hidden;
-      box-shadow: var(--shadow-elevated);
-    }
-
-    .beam-shell::before {
-      content: "";
-      position: absolute;
-      inset: -60%;
-      background: conic-gradient(
-        from 0deg,
-        transparent 0deg 250deg,
-        var(--semi-color-primary) 295deg,
-        var(--semi-color-ai-purple) 332deg,
-        var(--semi-color-secondary) 360deg
-      );
-      animation: spinBeam 5.5s linear infinite;
-      z-index: 0;
-    }
-
-    .beam-inner {
-      position: relative;
-      z-index: 1;
-      background: var(--glass-card);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border-radius: 16.5px;
-    }
-
-    /* 渐变标题流光 */
-    @keyframes gradShift {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-
-    .brand-gradient-text {
-      background: linear-gradient(120deg, var(--semi-color-primary), var(--semi-color-secondary), var(--semi-color-ai-purple), var(--semi-color-primary));
-      background-size: 240% 240%;
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      animation: gradShift 7s ease infinite;
-    }
-
-    /* 脉冲状态指示器 */
-    @keyframes pulseHalo {
-      0% { transform: scale(0.9); opacity: 0.8; }
-      75% { transform: scale(2.2); opacity: 0; }
-      100% { transform: scale(2.2); opacity: 0; }
-    }
-
-    .status-dot {
-      position: relative;
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 9999px;
-      background: var(--semi-color-success);
-    }
-
-    .status-dot::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: 9999px;
-      background: var(--semi-color-success);
-      animation: pulseHalo 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
-    }
-
-    /* Semi 控件与卡片 */
-    .semi-card {
-      background-color: var(--semi-color-bg-1);
-      border: 1px solid var(--semi-color-border);
-      border-radius: 14px;
-      box-shadow: var(--shadow-card);
-      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.28s ease, box-shadow 0.28s ease;
-    }
-
-    .semi-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--semi-color-primary);
-      box-shadow: var(--shadow-elevated);
-    }
-
-    .semi-btn-primary {
-      background-color: var(--semi-color-primary);
-      color: #FFFFFF;
-      border-radius: 8px;
-      transition: background-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
-    }
-
-    .semi-btn-primary:hover {
-      background-color: var(--semi-color-primary-hover);
-      box-shadow: 0 8px 22px rgba(0, 100, 250, 0.28);
-    }
-
-    .semi-btn-primary:active {
-      background-color: var(--semi-color-primary-active);
-      transform: scale(0.98);
-    }
-
-    .semi-btn-ghost {
-      background-color: var(--semi-color-fill-0);
-      color: var(--semi-color-text-0);
-      border: 1px solid var(--semi-color-border);
-      border-radius: 8px;
-      transition: background-color 0.2s ease, border-color 0.2s ease;
-    }
-
-    .semi-btn-ghost:hover {
-      background-color: var(--semi-color-fill-1);
-      border-color: var(--semi-color-border-strong);
-    }
-
-    .semi-input {
-      background-color: var(--semi-color-fill-0);
-      border: 1px solid var(--semi-color-border);
-      color: var(--semi-color-text-0);
-      border-radius: 8px;
-      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .semi-input:hover {
-      background-color: var(--semi-color-fill-1);
-    }
-
-    .semi-input:focus {
-      outline: none;
-      background-color: var(--semi-color-bg-1);
-      border-color: var(--semi-color-primary);
-      box-shadow: 0 0 0 3px var(--semi-color-primary-light);
-    }
-
-    /* 滚动渐入 */
-    .reveal {
-      opacity: 0;
-      transform: translateY(20px);
-      transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .reveal.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* 浅色模式空间纵深背景 & 桌面端左侧文案区防遮罩渐隐 */
-    html[data-theme="light"] #portal {
-      background: radial-gradient(circle at 72% 42%, rgba(0, 100, 250, 0.09) 0%, rgba(166, 71, 255, 0.05) 34%, #F4F6FA 74%);
-    }
-    html[data-theme="dark"] #portal {
-      background: radial-gradient(circle at 72% 42%, rgba(84, 169, 255, 0.08) 0%, rgba(195, 117, 255, 0.04) 36%, #16161A 76%);
-    }
-    @media (min-width: 1024px) {
-      #three-logo-cloud {
-        mask-image: linear-gradient(to right, transparent 0%, transparent 32%, rgba(0,0,0,0.45) 44%, #000 54%, #000 100%);
-        -webkit-mask-image: linear-gradient(to right, transparent 0%, transparent 32%, rgba(0,0,0,0.45) 44%, #000 54%, #000 100%);
-      }
-    }
-
-    /* models.dev 厂商 SVG Logo 在深浅色模式下的高对比度渲染 */
-    .provider-orb-logo {
-      transition: filter 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
-    }
-    html[data-theme="dark"] .provider-orb-logo {
-      background: rgba(35, 36, 41, 0.88) !important;
-      border-color: rgba(84, 169, 255, 0.38) !important;
-      box-shadow: 0 0 20px rgba(84, 169, 255, 0.22), inset 0 0 10px rgba(84, 169, 255, 0.08);
-    }
-    html[data-theme="light"] .provider-orb-logo {
-      background: rgba(255, 255, 255, 0.92) !important;
-      border-color: rgba(0, 100, 250, 0.28) !important;
-      box-shadow: 0 6px 18px rgba(0, 100, 250, 0.14);
-    }
-    html[data-theme="dark"] .provider-orb-logo img {
-      filter: invert(1) brightness(1.35) drop-shadow(0 0 8px rgba(84, 169, 255, 0.65));
-    }
-    html[data-theme="light"] .provider-orb-logo img {
-      filter: brightness(0.1) drop-shadow(0 2px 6px rgba(0, 100, 250, 0.25));
-    }
-
-    /* 跑马灯 */
-    @keyframes marqueeScroll {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-
-    .marquee-track {
-      display: flex;
-      width: max-content;
-      animation: marqueeScroll 34s linear infinite;
-    }
-
-    .marquee-wrap:hover .marquee-track {
-      animation-play-state: paused;
-    }
-
-    /* =========================================================
-       导航菜单
-       ========================================================= */
-    .nav-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 10px;
-      border-radius: 8px;
-      font-size: 12.5px;
-      font-weight: 500;
-      line-height: 1;
-      color: var(--semi-color-text-1);
-      text-decoration: none;
-      white-space: nowrap;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .nav-link:hover {
-      background-color: var(--semi-color-fill-0);
-      color: var(--semi-color-text-0);
-    }
-
-    .nav-link.is-active {
-      color: var(--semi-color-primary);
-      background-color: var(--semi-color-primary-light);
-    }
-
-    .mob-link {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--semi-color-text-1);
-      text-decoration: none;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .mob-link:hover,
-    .mob-link:active {
-      background-color: var(--semi-color-fill-0);
-      color: var(--semi-color-text-0);
-    }
-
-    /* =========================================================
-       登录模态框
-       ========================================================= */
-    body.modal-open {
-      overflow: hidden;
-    }
-
-    #auth-modal.is-open,
-    #invoice-modal.is-open {
-      display: block;
-    }
-
-    @keyframes modalIn {
-      from { opacity: 0; transform: translateY(14px) scale(0.97); }
-      to   { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    @keyframes modalFade {
-      from { opacity: 0; }
-      to   { opacity: 1; }
-    }
-
-    .auth-card {
-      animation: modalIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-
-    /* 登录卡片用不透明底色，避免流光边框透过玻璃卡片形成亮带 */
-    #auth-modal .beam-inner {
-      background: var(--semi-color-bg-1);
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-
-    #auth-backdrop {
-      animation: modalFade 0.24s ease both;
-    }
-
-    .auth-label {
-      display: block;
-      font-size: 11.5px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      margin-bottom: 6px;
-      color: var(--semi-color-text-2);
-    }
-
-    .auth-input {
-      width: 100%;
-      height: 42px;
-      padding: 0 12px;
-      font-size: 13.5px;
-      line-height: 1.2;
-    }
-
-    .auth-field {
-      position: relative;
-    }
-
-    .auth-field .auth-input {
-      padding-right: 42px;
-    }
-
-    .auth-eye {
-      position: absolute;
-      right: 6px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 30px;
-      height: 30px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 6px;
-      color: var(--semi-color-text-3);
-      cursor: pointer;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .auth-eye:hover {
-      background-color: var(--semi-color-fill-1);
-      color: var(--semi-color-text-1);
-    }
-
-    .auth-submit {
-      width: 100%;
-      height: 42px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .auth-submit:disabled {
-      opacity: 0.72;
-      cursor: not-allowed;
-    }
-
-    .auth-alert {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      padding: 9px 11px;
-      border-radius: 9px;
-      font-size: 12px;
-      line-height: 1.5;
-      border: 1px solid transparent;
-    }
-
-    .auth-alert[data-kind="error"] {
-      color: #E5484D;
-      background: rgba(229, 72, 77, 0.10);
-      border-color: rgba(229, 72, 77, 0.28);
-    }
-
-    .auth-alert[data-kind="info"] {
-      color: var(--semi-color-text-1);
-      background: var(--semi-color-fill-0);
-      border-color: var(--semi-color-border);
-    }
-
-    @keyframes spinCircle {
-      to { transform: rotate(360deg); }
-    }
-
-    .spinner {
-      width: 14px;
-      height: 14px;
-      border-radius: 9999px;
-      border: 2px solid rgba(255, 255, 255, 0.4);
-      border-top-color: #fff;
-      animation: spinCircle 0.7s linear infinite;
-    }
-
-    #auth-turnstile:empty {
-      display: none;
-    }
-
-    /* =========================================================
-       企业开票弹窗
-       ========================================================= */
-    .qr-box {
-      position: relative;
-      width: 172px;
-      height: 172px;
-      margin: 0 auto;
-      border-radius: 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      border: 1.5px dashed var(--semi-color-border-strong);
-      background: var(--semi-color-fill-0);
-      color: var(--semi-color-text-3);
-      font-size: 11px;
-      letter-spacing: 0.02em;
-      overflow: hidden;
-    }
-
-    .qr-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-    }
-
-    .invoice-steps {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: grid;
-      gap: 9px;
-    }
-
-    .invoice-steps li {
-      display: flex;
-      gap: 9px;
-      font-size: 12px;
-      line-height: 1.6;
-      color: var(--semi-color-text-1);
-    }
-
-    .invoice-steps .step-no {
-      flex: 0 0 18px;
-      width: 18px;
-      height: 18px;
-      margin-top: 1px;
-      border-radius: 9999px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--semi-color-primary);
-      background: var(--semi-color-primary-light);
-    }
-
-    /* 模态框内滚动条 */
-    #auth-modal ::-webkit-scrollbar { width: 6px; }
-    #auth-modal ::-webkit-scrollbar-thumb {
-      background: var(--semi-color-fill-2);
-      border-radius: 9999px;
-    }
-  </style>
+  <title>LeeFun AI - 企业级多模型 AI 中转站，稳定高并发接口分发平台</title>
+  <meta name="description" content="LeeFun AI 企业级 AI 中转站，一个 API Key 统一接入 GPT、Claude、Gemini、DeepSeek 等 30+ 主流大模型，支持企业专线并发、智能容灾与按量透明计费。" />
+  <link rel="icon" type="image/png" href="./assets/brand-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
-<body class="antialiased selection:bg-blue-500/20">
-
-  <!-- 顶部导航栏 -->
-  <header id="site-header" class="sticky top-0 inset-x-0 z-40 border-b transition-colors duration-300" style="background: var(--glass-nav); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-color: var(--semi-color-border);">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-      <a href="#portal" class="flex items-center gap-2.5 shrink-0 group">
-        <div class="w-9 h-9 rounded-lg flex items-center justify-center overflow-hidden transition-transform duration-300 group-hover:scale-105" style="background: var(--semi-color-fill-0); border: 1px solid var(--semi-color-border);">
-          <img
-            id="brand-logo"
-            src="https://fde.leefun.top/assets/brand/favicon-48.png"
-            alt="Logo"
-            class="w-7 h-7 object-contain"
-            onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='block';"
-          />
-          <svg id="logo-fallback" style="display:none;" class="w-6 h-6" viewBox="0 0 48 48" fill="none">
-            <defs>
-              <linearGradient id="lfGrad" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#00D2FF" />
-                <stop offset="100%" stop-color="#0064FA" />
-              </linearGradient>
-            </defs>
-            <path d="M12 10C12 8.89543 12.8954 8 14 8H19C20.1046 8 21 8.89543 21 10V31H35C36.6569 31 38 32.3431 38 34V38C38 39.1046 37.1046 40 36 40H14C12.8954 40 12 39.1046 12 38V10Z" fill="url(#lfGrad)"/>
-          </svg>
-        </div>
-        <div class="flex items-center gap-2">
-          <span id="brand-name" class="font-bold text-lg tracking-tight">LeeFun-AI</span>
-          <span id="brand-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium" style="background: var(--semi-color-primary-light); color: var(--semi-color-primary);">企业网关</span>
-        </div>
+<body>
+  <!-- Sticky Liquid-Glass Floating Header -->
+  <header class="site-header">
+    <div class="container-shell">
+      <a href="#top" aria-label="LeeFun AI 首页" class="liquid-glass header-brand">
+        <img src="./assets/brand-logo.png" alt="LeeFun AI" width="24" height="24" />
+        <span class="font-heading header-brand-text">LeeFun AI</span>
       </a>
 
-      <!-- 主菜单（桌面端）：内容由 SITE_CONFIG.nav 渲染 -->
-      <nav id="site-nav" class="hidden lg:flex items-center gap-0.5" aria-label="主导航"></nav>
+      <nav aria-label="Main" class="liquid-glass header-nav">
+        <a href="#top" class="nav-link is-active" data-i18n="nav.home">首页</a>
+        <a href="#capabilities" class="nav-link" data-i18n="nav.capabilities">中转能力</a>
+        <a href="#pricing" class="nav-link" data-i18n="nav.pricing">计费方案</a>
+        <a href="#quickstart" class="nav-link" data-i18n="nav.docs">接入文档</a>
+        <a href="https://aiapi.leefun.top/docs" target="_blank" rel="noopener" class="nav-link" data-i18n="nav.apidocs">API 文档</a>
+        <button type="button" class="nav-link" data-invoice-open data-i18n="nav.invoice">企业开票</button>
+      </nav>
 
-      <!-- 状态胶囊（超宽屏保留） -->
-      <div class="hidden 2xl:flex items-center gap-2 px-3 py-1 rounded-full text-xs border" style="background: var(--semi-color-fill-0); border-color: var(--semi-color-border); color: var(--semi-color-text-2);">
-        <span class="status-dot"></span>
-        <span>国内多线 BGP 算力调度 · 全链路合规直连</span>
-      </div>
+      <div class="liquid-glass header-controls">
+        <a href="/login" class="header-cta" data-i18n="nav.login">登录</a>
 
-      <div class="flex items-center gap-2">
-        <button id="auth-btn" type="button" class="inline-flex h-9 px-3.5 rounded-lg items-center gap-1.5 text-xs font-semibold semi-btn-primary cursor-pointer">
-          <i id="auth-icon-login" data-lucide="log-in" class="w-3.5 h-3.5"></i>
-          <i id="auth-icon-console" data-lucide="gauge" class="w-3.5 h-3.5 hidden"></i>
-          <span id="auth-label">登录</span>
+        <button id="theme-toggle" type="button" class="icon-btn" aria-label="Switch theme">
+          <svg id="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="20" height="14" x="2" y="3" rx="2"></rect>
+            <line x1="8" x2="16" y1="21" y2="21"></line>
+            <line x1="12" x2="12" y1="17" y2="21"></line>
+          </svg>
         </button>
 
-        <button id="theme-toggle" type="button" aria-label="切换浅色或深色模式" class="h-9 px-3 rounded-lg flex items-center gap-1.5 text-xs font-medium semi-btn-ghost cursor-pointer" title="切换浅色 / 深色模式">
-          <i id="icon-sun" data-lucide="sun" class="w-3.5 h-3.5 hidden"></i>
-          <i id="icon-moon" data-lucide="moon" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">主题</span>
+        <button id="lang-toggle" type="button" class="lang-btn" aria-expanded="false" aria-haspopup="listbox">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m5 8 6 6"></path>
+            <path d="m4 14 6-6 2-3"></path>
+            <path d="M2 5h12"></path>
+            <path d="M7 2h1"></path>
+            <path d="m22 22-5-10-5 10"></path>
+            <path d="M14 18h6"></path>
+          </svg>
+          <span id="lang-current">简体中文</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m6 9 6 6 6-6"></path>
+          </svg>
         </button>
 
-        <button id="mobile-menu-btn" type="button" aria-label="打开菜单" aria-expanded="false" class="lg:hidden h-9 w-9 rounded-lg flex items-center justify-center semi-btn-ghost cursor-pointer">
-          <i id="mobile-menu-icon" data-lucide="menu" class="w-4 h-4"></i>
-          <i id="mobile-close-icon" data-lucide="x" class="w-4 h-4 hidden"></i>
-        </button>
-      </div>
-    </div>
+        <div id="lang-dropdown" class="lang-dropdown" role="listbox" aria-label="选择语言">
+          <button type="button" class="lang-option" data-lang="en">
+            <span>English</span>
+            <span class="lang-check" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="lang-option is-selected" data-lang="zh">
+            <span>简体中文</span>
+            <span class="lang-check" aria-hidden="true">✓</span>
+          </button>
+        </div>
 
-    <!-- 移动端下拉菜单 -->
-    <div id="mobile-menu" class="lg:hidden hidden border-t" style="border-color: var(--semi-color-border);">
-      <!-- 移动端菜单：内容由 SITE_CONFIG.nav 渲染 -->
-      <nav id="site-nav-mobile" class="px-4 py-3 grid gap-1" aria-label="移动端导航"></nav>
-      <div class="px-4 pb-4 flex items-center gap-2 text-[11px]" style="color: var(--semi-color-text-3);">
-        <span class="status-dot"></span>
-        <span>国内多线 BGP 算力调度 · 全链路合规直连</span>
+        <button id="mobile-menu-btn" type="button" class="icon-btn mobile-menu-btn" aria-label="打开菜单" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="6" y2="6"></line>
+            <line x1="4" x2="20" y1="12" y2="12"></line>
+            <line x1="4" x2="20" y1="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- =========================================================
-       首屏：Three.js 3D 沉浸式多模态枢纽 + TokenGo 风格流光登录门户
-       ========================================================= -->
-  <section id="portal" class="relative min-h-[calc(100vh-4rem)] lg:h-[calc(100vh-4rem)] pt-10 pb-8 flex items-center overflow-hidden">
-    <!-- Three.js 3D WebGL 渲染层 -->
-    <canvas id="three-bg"></canvas>
-    <!-- 3D 空间同步投影的 AI 模型节点标签 -->
-    <div id="three-labels" class="absolute inset-0 pointer-events-none z-[1] overflow-hidden hidden lg:block">
-      <div id="label-video" class="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium border backdrop-blur-md transition-opacity duration-200 whitespace-nowrap" style="background: var(--glass-card); border-color: var(--semi-color-primary); color: var(--semi-color-text-0);">
-        ● 视频 · Seedance / MiniMax H3
-      </div>
-      <div id="label-image" class="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium border backdrop-blur-md transition-opacity duration-200 whitespace-nowrap" style="background: var(--glass-card); border-color: var(--semi-color-ai-purple); color: var(--semi-color-text-0);">
-        ● 图像 · 即梦 / 通义万相
-      </div>
-      <div id="label-vector" class="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium border backdrop-blur-md transition-opacity duration-200 whitespace-nowrap" style="background: var(--glass-card); border-color: var(--semi-color-success); color: var(--semi-color-text-0);">
-        ● 向量 · Embedding / Rerank
-      </div>
-      <div id="label-llm" class="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full text-[11px] font-mono font-medium border backdrop-blur-md transition-opacity duration-200 whitespace-nowrap" style="background: var(--glass-card); border-color: var(--semi-color-secondary); color: var(--semi-color-text-0);">
-        ● 推理 · DeepSeek / 通义千问
-      </div>
-    </div>
-    <!-- 3D 空间环绕的国内外厂商 Logo（来自 models.dev，纯图标无文字） -->
-    <div id="three-logo-cloud" class="hidden lg:block absolute inset-0 pointer-events-none z-[1] overflow-hidden"></div>
+  <div id="mobile-drawer" class="liquid-glass mobile-drawer">
+    <a href="#top" class="nav-link is-active" data-i18n="nav.home">首页</a>
+    <a href="#capabilities" class="nav-link" data-i18n="nav.capabilities">中转能力</a>
+    <a href="#pricing" class="nav-link" data-i18n="nav.pricing">计费方案</a>
+    <a href="#quickstart" class="nav-link" data-i18n="nav.docs">接入文档</a>
+    <a href="https://aiapi.leefun.top/docs" target="_blank" rel="noopener" class="nav-link" data-i18n="nav.apidocs">API 文档</a>
+    <button type="button" class="nav-link" data-invoice-open data-i18n="nav.invoice">企业开票</button>
+    <a href="/login" class="nav-link nav-link-cta" data-i18n="nav.login">登录</a>
+  </div>
 
-    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-      <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+  <main id="top">
+    <!-- Section 1: Gargantua Hero -->
+    <section id="hero-section" class="hero-section">
+      <div class="hero-backdrop-glow" aria-hidden="true"></div>
+      <div id="gargantua-stage" class="hero-canvas-stage" aria-hidden="true">
+        <canvas id="gargantua-canvas"></canvas>
+      </div>
+      <div class="hero-scrim-mobile" aria-hidden="true"></div>
+      <div class="hero-scrim-desktop" aria-hidden="true"></div>
 
-        <!-- 左侧：企业级定位与 3D 模态交互控制器 -->
-        <div class="lg:col-span-7 space-y-5">
-          <div class="space-y-3">
-            <h1 class="text-4xl sm:text-5xl lg:text-[52px] font-bold tracking-tight leading-[1.12]">
-              全栈国产大模型<br />
-              <span class="brand-gradient-text">企业级统一网关</span>
-            </h1>
-
-            <p class="text-sm sm:text-base leading-relaxed max-w-xl" style="color: var(--semi-color-text-2);">
-              统一纳管 <strong style="color: var(--semi-color-text-0);">视频生成、图像创作、向量检索与大语言模型</strong>，提供异步任务回调、多租户隔离与高可用容灾路由。
-            </p>
+      <div class="container-shell">
+        <div class="hero-content">
+          <div class="hero-eyebrow">
+            <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+            <span data-i18n="hero.eyebrow">企业级 AI 模型中转与加速网络</span>
           </div>
 
-          <!-- 交互式模态选择器（联动 3D Three.js 核心） -->
-          <div class="space-y-3">
-            <div class="flex flex-wrap gap-2" id="modality-tabs">
-              <button type="button" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer" data-mod="video" style="background: var(--semi-color-primary); color: #fff;">
-                <i data-lucide="clapperboard" class="w-3.5 h-3.5"></i>
-                <span>视频生成</span>
-              </button>
-              <button type="button" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 semi-btn-ghost cursor-pointer" data-mod="image">
-                <i data-lucide="image" class="w-3.5 h-3.5"></i>
-                <span>图像创作</span>
-              </button>
-              <button type="button" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 semi-btn-ghost cursor-pointer" data-mod="vector">
-                <i data-lucide="network" class="w-3.5 h-3.5"></i>
-                <span>向量化与检索</span>
-              </button>
-              <button type="button" class="mod-btn px-3.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 semi-btn-ghost cursor-pointer" data-mod="llm">
-                <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
-                <span>对话与推理</span>
-              </button>
-            </div>
+          <h1 class="font-heading hero-title">
+            <span data-i18n="hero.title1">一线直连</span><br />
+            <span data-i18n="hero.title2">万模汇聚</span>
+          </h1>
 
-            <!-- 动态模态业务详情卡 -->
-            <div class="rounded-2xl p-5 border transition-all duration-300" style="background: var(--glass-card); border-color: var(--semi-color-border); backdrop-filter: blur(18px);">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <span id="mod-title" class="text-base font-bold" style="color: var(--semi-color-text-0);">视频生成异步调度引擎</span>
-                <span id="mod-badge" class="text-[11px] px-2.5 py-0.5 rounded-full font-medium" style="background: var(--semi-color-primary-light); color: var(--semi-color-primary);">异步队列 · Webhook 回调</span>
-              </div>
-              <p id="mod-desc" class="text-xs sm:text-sm leading-relaxed mb-3.5" style="color: var(--semi-color-text-2);">
-                深度适配 Seedance、MiniMax H3（海螺视频）等国产视频大模型，内置长耗时任务队列、状态轮询与结果回调机制，轻松支撑批量短视频生产。
-              </p>
-              <div id="mod-tags" class="flex flex-wrap gap-2 text-[11px] font-mono"></div>
-            </div>
+          <p class="hero-subtitle">
+            <span data-i18n="hero.sub1">无需海外信用卡，一个 Key 畅调 GPT、Claude、Gemini 与 DeepSeek。</span><br />
+            <span data-i18n="hero.sub2">LeeFun AI 企业专线中转，高并发不限速，按量透明计费。</span>
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#quickstart" class="btn-hero-primary">
+              <span data-i18n="hero.ctaPrimary">立即获取 API Key</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14"></path>
+                <path d="m12 5 7 7-7 7"></path>
+              </svg>
+            </a>
+            <a href="#pricing" class="btn-hero-secondary" data-i18n="hero.ctaSecondary">查看计费方案</a>
           </div>
 
-          <!-- 企业级网关底座能力微条（单屏内完整呈现核心架构价值） -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
-            <div class="px-3 py-2.5 rounded-xl border" style="background: var(--glass-card); border-color: var(--semi-color-border); backdrop-filter: blur(12px);">
-              <div class="flex items-center gap-1.5 text-xs font-semibold" style="color: var(--semi-color-text-0);">
-                <i data-lucide="key-round" class="w-3.5 h-3.5" style="color: var(--semi-color-primary);"></i>
-                <span>多租户隔离</span>
-              </div>
-              <div class="text-[11px] mt-0.5" style="color: var(--semi-color-text-2);">独立令牌与配额</div>
+          <div class="hero-star-links">
+            <a href="#capabilities" class="hero-star-link">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+              <span data-i18n="hero.trust1">100% OpenAI / Claude 协议兼容</span>
+            </a>
+            <a href="#pricing" class="hero-star-link">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+              <span data-i18n="hero.trust2">支付宝 / 微信 / 企业对公发票</span>
+            </a>
+          </div>
+
+          <div class="hero-stats">
+            <div class="hero-stat-item">
+              <span class="font-heading hero-stat-value">99.95%</span>
+              <span class="hero-stat-label" data-i18n="hero.statSla">SLA 专线可用性</span>
             </div>
-            <div class="px-3 py-2.5 rounded-xl border" style="background: var(--glass-card); border-color: var(--semi-color-border); backdrop-filter: blur(12px);">
-              <div class="flex items-center gap-1.5 text-xs font-semibold" style="color: var(--semi-color-text-0);">
-                <i data-lucide="git-branch" class="w-3.5 h-3.5" style="color: var(--semi-color-secondary);"></i>
-                <span>权重容灾</span>
-              </div>
-              <div class="text-[11px] mt-0.5" style="color: var(--semi-color-text-2);">异常自动切换渠道</div>
+            <div class="hero-stat-item">
+              <span class="font-heading hero-stat-value">30+</span>
+              <span class="hero-stat-label" data-i18n="hero.statProviders">主流模型厂商</span>
             </div>
-            <div class="px-3 py-2.5 rounded-xl border" style="background: var(--glass-card); border-color: var(--semi-color-border); backdrop-filter: blur(12px);">
-              <div class="flex items-center gap-1.5 text-xs font-semibold" style="color: var(--semi-color-text-0);">
-                <i data-lucide="workflow" class="w-3.5 h-3.5" style="color: var(--semi-color-ai-purple);"></i>
-                <span>异步任务</span>
-              </div>
-              <div class="text-[11px] mt-0.5" style="color: var(--semi-color-text-2);">视频状态轮询回调</div>
+            <div class="hero-stat-item">
+              <span class="font-heading hero-stat-value">&lt; 180ms</span>
+              <span class="hero-stat-label" data-i18n="hero.statLatency">中转首字延迟</span>
             </div>
-            <div class="px-3 py-2.5 rounded-xl border" style="background: var(--glass-card); border-color: var(--semi-color-border); backdrop-filter: blur(12px);">
-              <div class="flex items-center gap-1.5 text-xs font-semibold" style="color: var(--semi-color-text-0);">
-                <i data-lucide="shield-check" class="w-3.5 h-3.5" style="color: var(--semi-color-success);"></i>
-                <span>国内合规</span>
+          </div>
+        </div>
+      </div>
+
+      <span class="hero-inspiration-caption" data-i18n="hero.caption">LeeFun AI · 高可用智能算力中转枢纽</span>
+    </section>
+
+    <!-- Section 2: Product Demo -->
+    <section id="demo" class="page-section container-shell reveal-block">
+      <div class="section-header">
+        <div class="section-badge-wrap">
+          <span class="section-badge-spin" aria-hidden="true"></span>
+          <span class="section-badge-inner" data-i18n="demo.badge">控制台演示</span>
+        </div>
+        <h2 class="font-heading section-title" data-i18n="demo.title">看 LeeFun AI 如何运转</h2>
+        <p class="section-subtitle" data-i18n="demo.subtitle">
+          企业级通道池调度、实时健康熔断、按 Token 精准计费与日志审计——点击左下角按钮体验实时控制台视图。
+        </p>
+      </div>
+
+      <div id="demo-frame" class="demo-frame">
+        <div class="leefun-poster demo-poster">
+          <div class="leefun-orbit-stage" aria-hidden="true">
+            <div class="leefun-orbit-ring-outer"></div>
+            <div class="leefun-orbit-ring"></div>
+            <div class="leefun-hub-orb">
+              <img src="./assets/brand-logo.png" alt="LeeFun AI" width="38" height="38" />
+            </div>
+            <span class="leefun-orbit-chip" style="top:10%;left:14%;">OpenAI · GPT-5.5</span>
+            <span class="leefun-orbit-chip" style="top:6%;right:14%;">Anthropic · Claude</span>
+            <span class="leefun-orbit-chip" style="bottom:14%;left:8%;">Google · Gemini</span>
+            <span class="leefun-orbit-chip" style="bottom:8%;right:12%;">DeepSeek · V4</span>
+            <span class="leefun-orbit-chip" style="top:46%;left:-2%;">Meta · Llama 4</span>
+            <span class="leefun-orbit-chip" style="top:46%;right:-2%;">Qwen · 3.5</span>
+          </div>
+          <div class="leefun-poster-eyebrow">LEEFUN AI RELAY</div>
+          <h3 class="font-heading leefun-poster-title" data-i18n="demo.posterTitle">一个中转站，直连全球顶尖模型</h3>
+          <p class="leefun-poster-sub" data-i18n="demo.posterSub">多线路高速专线 · 自动故障切换 · 按量透明计费</p>
+        </div>
+
+        <!-- Interactive Live Console View when user clicks Play -->
+        <div class="demo-console" aria-live="polite">
+          <div class="demo-console-top">
+            <div style="display:flex;align-items:center;gap:0.6rem;">
+              <img src="./assets/brand-logo.png" alt="" width="20" height="20" />
+              <span class="font-heading" style="font-size:0.9rem;">LeeFun AI 商业控制台 · 实时状态</span>
+            </div>
+            <div class="demo-console-tabs">
+              <button type="button" class="demo-tab is-active" data-demo-tab="routes">加权调度池</button>
+              <button type="button" class="demo-tab" data-demo-tab="models">模型与倍率</button>
+              <button type="button" class="demo-tab" data-demo-tab="billing">账单与额度</button>
+            </div>
+          </div>
+          <div id="demo-console-body" class="demo-console-grid">
+            <div class="demo-metric-card">
+              <span style="font-size:0.75rem;color:#a1a1aa;">24 小时中转请求</span>
+              <strong class="font-heading" style="font-size:1.6rem;color:#fff;">3,482,190</strong>
+              <span style="font-size:0.72rem;color:#34d399;">成功率 99.97%</span>
+            </div>
+            <div class="demo-metric-card">
+              <span style="font-size:0.75rem;color:#a1a1aa;">专线平均首字延迟</span>
+              <strong class="font-heading" style="font-size:1.6rem;color:#fff;">172 ms</strong>
+              <span style="font-size:0.72rem;color:#38bdf8;">智能健康检测 + 毫秒级切换</span>
+            </div>
+            <div class="demo-metric-card">
+              <span style="font-size:0.75rem;color:#a1a1aa;">本月企业客户节省</span>
+              <strong class="font-heading" style="font-size:1.6rem;color:#fff;">¥48,920</strong>
+              <span style="font-size:0.72rem;color:#2dd4bf;">Prompt Cache 命中率 38.6%</span>
+            </div>
+            <div class="demo-console-table">
+              <div style="display:flex;justify-content:space-between;color:#a1a1aa;font-size:0.74rem;margin-bottom:0.2rem;">
+                <span>多路并发中转节点</span>
+                <span>统一端点 api.leefun.top/v1</span>
               </div>
-              <div class="text-[11px] mt-0.5" style="color: var(--semi-color-text-2);">全链路日志与审计</div>
+              <div class="demo-row">
+                <span class="font-mono">gpt-5.5</span>
+                <span>US-East 企业专线池 (20 路)</span>
+                <span class="font-mono">168ms</span>
+                <span class="demo-pill-ok">● 在线</span>
+              </div>
+              <div class="demo-row">
+                <span class="font-mono">claude-opus-4-8</span>
+                <span>Vertex + Bedrock 混合通道</span>
+                <span class="font-mono">215ms</span>
+                <span class="demo-pill-ok">● 在线</span>
+              </div>
+              <div class="demo-row">
+                <span class="font-mono">deepseek-v4-pro</span>
+                <span>国内高速 BGP 专线节点</span>
+                <span class="font-mono">124ms</span>
+                <span class="demo-pill-ok">● 在线</span>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- 右侧：留白展示 Three.js 3D 核心，底部悬浮极简网关端点条 -->
-        <div class="lg:col-span-5 flex flex-col justify-end lg:min-h-[460px]">
-          <div class="beam-shell mt-auto">
-            <div class="beam-inner p-5 sm:p-6 space-y-4">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <span class="status-dot"></span>
-                  <span class="text-xs font-semibold tracking-wide" style="color: var(--semi-color-text-0);">统一网关接入端点</span>
-                </div>
-                <span class="text-[11px] font-mono px-2 py-0.5 rounded" style="background: var(--semi-color-primary-light); color: var(--semi-color-primary);">REST / SSE / Async</span>
-              </div>
+        <button id="demo-play-btn" type="button" class="demo-play-btn" aria-label="播放演示">
+          <svg id="demo-play-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+        </button>
+      </div>
+    </section>
 
-              <div class="rounded-lg p-3 border flex items-center justify-between gap-2" style="background: var(--semi-color-fill-0); border-color: var(--semi-color-border);">
-                <code class="text-xs sm:text-sm font-mono truncate" style="color: var(--semi-color-primary);">https://aiapi.leefun.top/v1</code>
-                <button type="button" id="copy-base-url" class="semi-btn-ghost px-3 py-1 text-xs font-medium shrink-0 cursor-pointer">复制</button>
-              </div>
+    <!-- Section 3: Ecosystem Marquee -->
+    <section class="marquee-section reveal-block">
+      <h2 class="marquee-heading" data-i18n="marquee.title">填上 Base URL 与 Key，即刻接入主流 AI 客户端与开发框架</h2>
+      <div class="marquee-viewport">
+        <div id="marquee-track" class="marquee-track"></div>
+      </div>
+    </section>
 
-              <div class="grid grid-cols-2 gap-2 text-[11px] font-mono" style="color: var(--semi-color-text-1);">
-                <button type="button" class="copy-ep text-left px-2.5 py-1.5 rounded-md border truncate hover:opacity-80 transition-opacity cursor-pointer" data-ep="/v1/videos/generations" style="background: var(--semi-color-fill-0); border-color: var(--semi-color-border);">/v1/videos/generations</button>
-                <button type="button" class="copy-ep text-left px-2.5 py-1.5 rounded-md border truncate hover:opacity-80 transition-opacity cursor-pointer" data-ep="/v1/images/generations" style="background: var(--semi-color-fill-0); border-color: var(--semi-color-border);">/v1/images/generations</button>
-                <button type="button" class="copy-ep text-left px-2.5 py-1.5 rounded-md border truncate hover:opacity-80 transition-opacity cursor-pointer" data-ep="/v1/embeddings" style="background: var(--semi-color-fill-0); border-color: var(--semi-color-border);">/v1/embeddings</button>
-                <button type="button" class="copy-ep text-left px-2.5 py-1.5 rounded-md border truncate hover:opacity-80 transition-opacity cursor-pointer" data-ep="/v1/chat/completions" style="background: var(--semi-color-fill-0); border-color: var(--semi-color-border);">/v1/chat/completions</button>
+    <!-- Section 4: Business Guarantees -->
+    <section class="page-section container-shell reveal-block">
+      <div class="section-header">
+        <div class="section-badge-wrap">
+          <span class="section-badge-spin" aria-hidden="true"></span>
+          <span class="section-badge-inner" data-i18n="partners.badge">服务保障</span>
+        </div>
+        <h2 class="font-heading section-title" data-i18n="partners.title">专为生产业务打造的中转基础设施</h2>
+        <p class="section-subtitle" data-i18n="partners.subtitle">
+          从个人开发者工具到高并发企业级 AI 应用，LeeFun AI 提供稳定、合规、省心的算力分发体验。
+        </p>
+      </div>
+
+      <div class="partners-box">
+        <div id="partners-grid" class="partners-grid"></div>
+      </div>
+    </section>
+
+    <!-- Section 5: Enterprise Capabilities Bento Grid -->
+    <section id="capabilities" class="page-section container-shell reveal-block">
+      <div class="section-header">
+        <div class="section-badge-wrap">
+          <span class="section-badge-spin" aria-hidden="true"></span>
+          <span class="section-badge-inner" data-i18n="bento.badge">核心能力</span>
+        </div>
+        <h2 class="font-heading section-title" data-i18n="bento.title">企业级 AI 中转能力</h2>
+        <p class="section-subtitle" data-i18n="bento.subtitle">
+          无需折腾多平台账号与海外卡，LeeFun AI 为你的所有应用提供统一端点、高并发池与精细化额度管理。
+        </p>
+      </div>
+
+      <div class="bento-grid">
+        <!-- Bento Card 1 -->
+        <article class="bento-card bento-col-1">
+          <div class="bento-preview">
+            <div class="api-mini-card">
+              <div style="font-size:0.9rem;font-weight:600;margin-bottom:0.25rem;" data-i18n="bento.c1.innerTitle">一套端点覆盖全部模型</div>
+              <div style="font-size:0.75rem;color:var(--muted-foreground);line-height:1.45;margin-bottom:0.75rem;" data-i18n="bento.c1.innerDesc">
+                100% 兼容 OpenAI / Claude 协议，替换一行配置即刻上线。
+              </div>
+              <label for="api-endpoint-demo" style="display:block;font-size:0.72rem;font-weight:500;" data-i18n="bento.c1.label">中转接口地址 (Base URL)</label>
+              <div class="api-input-row">
+                <input id="api-endpoint-demo" type="text" readonly value="https://api.leefun.top/v1" class="api-mini-input" />
+                <button id="copy-endpoint-btn" type="button" class="api-copy-btn">复制</button>
               </div>
             </div>
           </div>
-        </div>
+          <div class="bento-body">
+            <svg class="bento-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path>
+            </svg>
+            <h3 class="font-heading bento-title" data-i18n="bento.c1.title">统一 API 接入</h3>
+            <p class="bento-desc" data-i18n="bento.c1.desc">一个 API Key 统一调度 30+ 厂商，无需维护多套 SDK。</p>
+          </div>
+        </article>
 
-      </div>
-    </div>
-  </section>
+        <!-- Bento Card 2 -->
+        <article class="bento-card bento-col-2">
+          <div class="bento-preview">
+            <div class="command-box">
+              <input id="model-search-input" type="text" class="command-search" placeholder="搜索模型（如 claude、gpt、deepseek）…" aria-label="搜索模型" />
+              <div id="model-search-list" class="command-list">
+                <div class="command-item">gpt-5.5</div>
+                <div class="command-item">claude-opus-4-8</div>
+                <div class="command-item">gemini-3.1-pro</div>
+                <div class="command-item">deepseek-v4-pro</div>
+                <div class="command-item">llama-4-maverick</div>
+                <div class="command-item">mistral-large-3</div>
+              </div>
+            </div>
+          </div>
+          <div class="bento-body">
+            <svg class="bento-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <h3 class="font-heading bento-title" data-i18n="bento.c2.title">百款前沿模型秒切</h3>
+            <p class="bento-desc" data-i18n="bento.c2.desc">同步官方最新旗舰模型与国产高性价比模型，随选随用。</p>
+          </div>
+        </article>
 
-  <!-- =========================================================
-       登录 / 两步验证模态框
-       ========================================================= -->
-  <div id="auth-modal" class="fixed inset-0 z-[70] hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-    <!-- 遮罩 -->
-    <div id="auth-backdrop" class="absolute inset-0" style="background: rgba(6, 8, 12, 0.58); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);"></div>
+        <!-- Bento Card 3 -->
+        <article class="bento-card bento-col-2">
+          <div class="bento-preview">
+            <div class="network-diagram">
+              <svg class="network-svg" viewBox="0 0 680 240" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#14e0b8" />
+                    <stop offset="50%" stop-color="#0ea5e9" />
+                    <stop offset="100%" stop-color="#38bdf8" />
+                  </linearGradient>
+                </defs>
+                <!-- Left User -> Hub -->
+                <path d="M 185 120 L 340 120" stroke="rgba(161,161,170,0.22)" stroke-width="1.5" fill="none" />
+                <path d="M 185 120 L 340 120" stroke="url(#beam-grad)" stroke-width="2" fill="none" class="beam-pulse" />
+                <!-- Hub -> 5 Providers -->
+                <path d="M 340 120 C 440 120, 460 28, 560 28" stroke="rgba(161,161,170,0.22)" stroke-width="1.5" fill="none" />
+                <path d="M 340 120 C 440 120, 460 74, 560 74" stroke="rgba(161,161,170,0.22)" stroke-width="1.5" fill="none" />
+                <path d="M 340 120 L 560 120" stroke="rgba(161,161,170,0.22)" stroke-width="1.5" fill="none" />
+                <path d="M 340 120 C 440 120, 460 166, 560 166" stroke="rgba(161,161,170,0.22)" stroke-width="1.5" fill="none" />
+                <path d="M 340 120 C 440 120, 460 212, 560 212" stroke="rgba(161,161,170,0.22)" stroke-width="1.5" fill="none" />
 
-    <div class="absolute inset-0 overflow-y-auto overscroll-contain">
-      <div class="min-h-full flex items-center justify-center p-4">
-        <div class="beam-shell auth-card w-full max-w-[400px] my-auto">
-        <div class="beam-inner p-6 sm:p-7">
+                <path d="M 340 120 C 440 120, 460 28, 560 28" stroke="url(#beam-grad)" stroke-width="2" fill="none" class="beam-pulse delay-1" />
+                <path d="M 340 120 C 440 120, 460 74, 560 74" stroke="url(#beam-grad)" stroke-width="2" fill="none" class="beam-pulse delay-2" />
+                <path d="M 340 120 L 560 120" stroke="url(#beam-grad)" stroke-width="2" fill="none" class="beam-pulse delay-3" />
+                <path d="M 340 120 C 440 120, 460 166, 560 166" stroke="url(#beam-grad)" stroke-width="2" fill="none" class="beam-pulse delay-4" />
+                <path d="M 340 120 C 440 120, 460 212, 560 212" stroke="url(#beam-grad)" stroke-width="2" fill="none" class="beam-pulse delay-2" />
+              </svg>
 
-          <!-- 标题区 -->
-          <div class="flex items-start justify-between gap-3 mb-5">
-            <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 overflow-hidden" style="background: var(--semi-color-fill-0); border: 1px solid var(--semi-color-border);">
-                <svg class="w-5 h-5" viewBox="0 0 48 48" fill="none">
-                  <defs>
-                    <linearGradient id="lfGradModal" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
-                      <stop offset="0%" stop-color="#00D2FF" />
-                      <stop offset="100%" stop-color="#0064FA" />
-                    </linearGradient>
-                  </defs>
-                  <path d="M12 10C12 8.89543 12.8954 8 14 8H19C20.1046 8 21 8.89543 21 10V31H35C36.6569 31 38 32.3431 38 34V38C38 39.1046 37.1046 40 36 40H14C12.8954 40 12 39.1046 12 38V10Z" fill="url(#lfGradModal)"/>
+              <!-- User Node -->
+              <div class="network-node" style="left:calc(27% - 1.35rem);top:calc(50% - 1.35rem);width:2.7rem;height:2.7rem;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
                 </svg>
               </div>
-              <div>
-                <h2 id="auth-title" class="text-base font-bold leading-tight" style="color: var(--semi-color-text-0);">登录 LeeFun-AI</h2>
-                <p id="auth-subtitle" class="text-[11.5px] mt-0.5" style="color: var(--semi-color-text-2);">网关账号 · 令牌与配额控制台</p>
+
+              <!-- Central LeeFun AI Hub Node -->
+              <div class="network-node" style="left:calc(50% - 2rem);top:calc(50% - 2rem);width:4rem;height:4rem;box-shadow:0 0 32px rgba(20,224,184,0.28);border-color:rgba(20,224,184,0.35);">
+                <img src="./assets/brand-logo.png" alt="LeeFun AI Hub" width="32" height="32" />
               </div>
-            </div>
-            <button id="auth-close" type="button" aria-label="关闭登录窗口" class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 semi-btn-ghost cursor-pointer">
-              <i data-lucide="x" class="w-4 h-4"></i>
-            </button>
-          </div>
 
-          <!-- 提示区 -->
-          <div id="auth-alert" class="auth-alert mb-4 hidden" data-kind="error"></div>
-
-          <!-- 第一步：账号密码 -->
-          <form id="auth-form" class="space-y-3.5" novalidate>
-            <div>
-              <label class="auth-label" for="auth-username">用户名</label>
-              <input id="auth-username" name="username" type="text" class="semi-input auth-input" placeholder="请输入网关账号" autocomplete="username" spellcheck="false" />
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <label class="auth-label mb-0" for="auth-password">密码</label>
-                <a id="auth-forgot" href="/forgot-password" class="text-[11px] hover:underline" style="color: var(--semi-color-primary);">忘记密码？</a>
+              <!-- 5 Provider Nodes -->
+              <div class="network-node" style="left:calc(82% - 1.25rem);top:calc(12% - 1.25rem);width:2.5rem;height:2.5rem;" title="OpenAI">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M12 3a4.5 4.5 0 0 1 3.9 2.25l3.1 5.37a4.5 4.5 0 0 1-2.25 6.19l-3.1 1.79a4.5 4.5 0 0 1-4.5 0l-3.1-1.79A4.5 4.5 0 0 1 3.8 10.62L6.9 5.25A4.5 4.5 0 0 1 12 3Z"></path>
+                  <circle cx="12" cy="12" r="2.2"></circle>
+                </svg>
               </div>
-              <div class="auth-field">
-                <input id="auth-password" name="password" type="password" class="semi-input auth-input" placeholder="请输入登录密码" autocomplete="current-password" />
-                <button id="auth-eye" type="button" aria-label="显示密码" class="auth-eye">
-                  <i id="auth-eye-show" data-lucide="eye" class="w-4 h-4"></i>
-                  <i id="auth-eye-hide" data-lucide="eye-off" class="w-4 h-4 hidden"></i>
-                </button>
+              <div class="network-node" style="left:calc(82% - 1.25rem);top:calc(31% - 1.25rem);width:2.5rem;height:2.5rem;" title="Anthropic">
+                <span style="font-size:0.78rem;font-weight:700;letter-spacing:-0.04em;">A\</span>
               </div>
-            </div>
-
-            <!-- Cloudflare Turnstile 挂载点（后台开启时自动渲染） -->
-            <div id="auth-turnstile" class="flex justify-center"></div>
-
-            <button id="auth-submit" type="submit" class="semi-btn-primary auth-submit">
-              <span id="auth-submit-label">登录</span>
-              <span id="auth-submit-spinner" class="spinner hidden"></span>
-            </button>
-          </form>
-
-          <!-- 第二步：两步验证 -->
-          <form id="auth-2fa-form" class="space-y-3.5 hidden" novalidate>
-            <p class="text-xs leading-relaxed" style="color: var(--semi-color-text-2);">
-              该账号已开启<b style="color: var(--semi-color-text-0);">两步验证</b>，请输入验证器 App 中的 6 位动态验证码。
-            </p>
-            <div>
-              <label class="auth-label" for="auth-2fa-code">动态验证码</label>
-              <input id="auth-2fa-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="semi-input auth-input text-center font-mono" style="letter-spacing: 0.55em; font-size: 17px; padding-left: 0.55em; text-indent: 0.55em;" placeholder="000000" />
-            </div>
-            <button id="auth-2fa-submit" type="submit" class="semi-btn-primary auth-submit">
-              <span id="auth-2fa-label">验证并登录</span>
-              <span id="auth-2fa-spinner" class="spinner hidden"></span>
-            </button>
-            <button id="auth-2fa-back" type="button" class="semi-btn-ghost auth-submit" style="height: 38px;">
-              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span>返回重新登录</span>
-            </button>
-          </form>
-
-          <!-- 底部辅助入口 -->
-          <div class="mt-5 pt-4 border-t space-y-2.5" style="border-color: var(--semi-color-border);">
-            <div class="flex items-center justify-center gap-1.5 text-[11.5px]" style="color: var(--semi-color-text-2);">
-              <span>还没有账号？</span>
-              <a id="auth-register" href="/register" class="font-semibold hover:underline" style="color: var(--semi-color-primary);">立即注册</a>
-            </div>
-            <div class="flex items-center justify-center gap-3 text-[11px]" style="color: var(--semi-color-text-3);">
-              <a id="auth-passkey-login" href="/login" class="hover:underline">通行密钥 / 第三方登录</a>
-              <span style="opacity: 0.4;">·</span>
-              <a id="auth-terms" href="/about" class="hover:underline">服务条款</a>
-            </div>
-            <div class="flex items-start gap-1.5 pt-1 text-[10.5px] leading-relaxed" style="color: var(--semi-color-text-3);">
-              <i data-lucide="shield-check" class="w-3 h-3 mt-[1px] shrink-0"></i>
-              <span>登录凭据经本域网关直接校验，密码以 RSA-OAEP 加密传输，不经过任何第三方中转。</span>
+              <div class="network-node" style="left:calc(82% - 1.25rem);top:calc(50% - 1.25rem);width:2.5rem;height:2.5rem;" title="Gemini">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="#38bdf8">
+                  <path d="M12 2c.4 5 4 8.6 9 9-5 .4-8.6 4-9 9-.4-5-4-8.6-9-9 5-.4 8.6-4 9-9Z"></path>
+                </svg>
+              </div>
+              <div class="network-node" style="left:calc(82% - 1.25rem);top:calc(69% - 1.25rem);width:2.5rem;height:2.5rem;" title="DeepSeek">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="#14e0b8">
+                  <path d="M19 10c-1.5-3.5-5-5-8.5-4.5C7 6 4.5 9 4.5 12.5S7 18.5 11 18.5c3.5 0 6.5-2 8-5.5l-2.5-.5c-1 2-2.8 3-5.5 3-2.5 0-4-1.5-4-3.5S8.5 8.5 11 8.5c2.2 0 4 .9 5 2.5l3-1Z"></path>
+                </svg>
+              </div>
+              <div class="network-node" style="left:calc(82% - 1.25rem);top:calc(88% - 1.25rem);width:2.5rem;height:2.5rem;" title="Qwen / Llama">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M18 8c-2 0-3.5 2-6 5-2.5-3-4-5-6-5a4 4 0 0 0 0 8c2 0 3.5-2 6-5 2.5 3 4 5 6 5a4 4 0 0 0 0-8Z"></path>
+                </svg>
+              </div>
             </div>
           </div>
+          <div class="bento-body">
+            <svg class="bento-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line>
+              <line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line>
+            </svg>
+            <h3 class="font-heading bento-title" data-i18n="bento.c3.title">多路并发与智能容灾</h3>
+            <p class="bento-desc" data-i18n="bento.c3.desc">企业账号池负载均衡，单路限流或抖动时毫秒级自动切流。</p>
+          </div>
+        </article>
 
-        </div>
+        <!-- Bento Card 4 -->
+        <article class="bento-card bento-col-1">
+          <div class="bento-preview">
+            <div class="calendar-widget">
+              <div class="cal-head">
+                <button id="cal-prev" type="button" class="cal-nav-btn" aria-label="Previous Month">‹</button>
+                <span id="cal-month-label">December 2026</span>
+                <button id="cal-next" type="button" class="cal-nav-btn" aria-label="Next Month">›</button>
+              </div>
+              <div id="cal-grid" class="cal-grid"></div>
+              <div id="cal-usage-readout" style="margin-top:0.55rem;padding-top:0.45rem;border-top:1px solid var(--border);font-size:0.7rem;color:var(--muted-foreground);display:flex;justify-content:space-between;">
+                <span>12月5日用量</span>
+                <strong style="color:var(--foreground);">4.2M · ¥38.60</strong>
+              </div>
+            </div>
+          </div>
+          <div class="bento-body">
+            <svg class="bento-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path>
+            </svg>
+            <h3 class="font-heading bento-title" data-i18n="bento.c4.title">透明用量与账单明细</h3>
+            <p class="bento-desc" data-i18n="bento.c4.desc">每次请求精确到 Token 计数，实时查看消耗与成本。</p>
+          </div>
+        </article>
       </div>
+    </section>
+
+    <!-- Section 6: 3-Step Onboarding Process -->
+    <section id="quickstart" class="page-section container-shell reveal-block">
+      <div class="section-header">
+        <div class="section-badge-wrap">
+          <span class="section-badge-spin" aria-hidden="true"></span>
+          <span class="section-badge-inner" data-i18n="steps.badge">接入流程</span>
+        </div>
+        <h2 class="font-heading section-title" data-i18n="steps.title">三步开启 LeeFun AI 中转</h2>
+        <p class="section-subtitle" data-i18n="steps.subtitle">无需自建服务器与维护渠道，注册即可获得企业级多模型调用能力。</p>
+      </div>
+
+      <div class="steps-grid">
+        <article class="step-card">
+          <div class="step-top">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="20" height="14" x="2" y="5" rx="2"></rect>
+              <line x1="2" x2="22" y1="10" y2="10"></line>
+            </svg>
+            <span class="step-number">1</span>
+          </div>
+          <h3 class="font-heading step-title" data-i18n="steps.s1.title">注册与按量充值</h3>
+          <p class="step-desc" data-i18n="steps.s1.desc">支持微信、支付宝及企业对公打款，无月租门槛，额度永不过期。</p>
+        </article>
+
+        <article class="step-card">
+          <div class="step-top">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="7.5" cy="15.5" r="5.5"></circle>
+              <path d="m21 2-9.6 9.6"></path>
+              <path d="m15.5 7.5 3 3L22 7l-3-3"></path>
+            </svg>
+            <span class="step-number">2</span>
+          </div>
+          <h3 class="font-heading step-title" data-i18n="steps.s2.title">创建 API 令牌</h3>
+          <p class="step-desc" data-i18n="steps.s2.desc">一键生成多业务隔离 Key，可独立限制可用模型、额度与 IP 白名单。</p>
+        </article>
+
+        <article class="step-card">
+          <div class="step-top">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+            <span class="step-number">3</span>
+          </div>
+          <h3 class="font-heading step-title" data-i18n="steps.s3.title">替换 Base URL 即用</h3>
+          <p class="step-desc" data-i18n="steps.s3.desc">将请求地址改为 api.leefun.top/v1，无缝适配 Cherry Studio、Cline 及业务代码。</p>
+        </article>
+      </div>
+
+      <!-- Quickstart SDK Code Snippet -->
+      <div class="quickstart-box">
+        <div class="quickstart-head">
+          <div class="demo-console-tabs">
+            <button type="button" class="demo-tab is-active" data-code-tab="curl">cURL</button>
+            <button type="button" class="demo-tab" data-code-tab="python">Python (OpenAI SDK)</button>
+            <button type="button" class="demo-tab" data-code-tab="node">Node.js</button>
+          </div>
+          <button id="copy-code-btn" type="button" class="api-copy-btn">复制代码</button>
+        </div>
+        <pre id="quickstart-code" class="quickstart-code">curl https://api.leefun.top/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer sk-leefun-your-api-key" \
+  -d '{
+    "model": "claude-opus-4-8",
+    "messages": [{"role": "user", "content": "你好，介绍一下 LeeFun AI 中转站"}]
+  }'</pre>
+      </div>
+    </section>
+
+    <!-- Section 7: Commercial Plans / Pricing -->
+    <section id="pricing" class="page-section container-shell reveal-block">
+      <div class="section-header">
+        <div class="section-badge-wrap">
+          <span class="section-badge-spin" aria-hidden="true"></span>
+          <span class="section-badge-inner" data-i18n="pricing.badge">计费方案</span>
+        </div>
+        <h2 class="font-heading section-title" data-i18n="pricing.title">透明按量计费，灵活适配个人与企业</h2>
+        <p class="section-subtitle" data-i18n="pricing.subtitle">无隐藏加价与强制包月，按实际 Token 消耗计费；团队与企业大客户享受阶梯折扣与独享专线。</p>
+      </div>
+
+      <div class="pricing-grid">
+        <article class="pricing-card">
+          <span class="pricing-badge" data-i18n="pricing.p1.badge">个人 / 开发者</span>
+          <div>
+            <h3 class="font-heading step-title" data-i18n="pricing.p1.title">按量随心充</h3>
+            <div class="font-heading pricing-price">¥10 <span style="font-size:0.85rem;font-weight:400;color:var(--muted-foreground);">起充 · 永不过期</span></div>
+          </div>
+          <ul class="pricing-list">
+            <li><span class="pricing-check">✓</span><span>全站 100+ 主流模型全开放</span></li>
+            <li><span class="pricing-check">✓</span><span>标准高并发池（最高 120 RPM）</span></li>
+            <li><span class="pricing-check">✓</span><span>适配 Cherry Studio / Cline / Cursor</span></li>
+            <li><span class="pricing-check">✓</span><span>微信 / 支付宝即时到账</span></li>
+          </ul>
+          <a href="#quickstart" class="pricing-cta" data-i18n="pricing.p1.cta">立即充值体验</a>
+        </article>
+
+        <article class="pricing-card is-featured">
+          <span class="pricing-badge" data-i18n="pricing.p2.badge">最受欢迎 · 团队版</span>
+          <div>
+            <h3 class="font-heading step-title" data-i18n="pricing.p2.title">商业高并发专线</h3>
+            <div class="font-heading pricing-price">官方倍率 <span style="font-size:0.85rem;font-weight:400;color:var(--muted-foreground);">阶梯 7.5 折起</span></div>
+          </div>
+          <ul class="pricing-list">
+            <li><span class="pricing-check">✓</span><span>独立企业高速路由通道，低至 120ms</span></li>
+            <li><span class="pricing-check">✓</span><span>多成员分组 & 子 Key 配额分账管理</span></li>
+            <li><span class="pricing-check">✓</span><span>99.95% SLA 保障 + 自动熔断切换</span></li>
+            <li><span class="pricing-check">✓</span><span>支持企业对公打款与增值税专票</span></li>
+          </ul>
+          <a href="#quickstart" class="pricing-cta" data-i18n="pricing.p2.cta">开通团队控制台</a>
+        </article>
+
+        <article class="pricing-card">
+          <span class="pricing-badge" data-i18n="pricing.p3.badge">政企 / 大客户</span>
+          <div>
+            <h3 class="font-heading step-title" data-i18n="pricing.p3.title">独享资源池与定制</h3>
+            <div class="font-heading pricing-price">按需定制 <span style="font-size:0.85rem;font-weight:400;color:var(--muted-foreground);">1v1 技术对接</span></div>
+          </div>
+          <ul class="pricing-list">
+            <li><span class="pricing-check">✓</span><span>独享上游并发配额与专属出口 IP</span></li>
+            <li><span class="pricing-check">✓</span><span>请求内容零留存隐私合规承诺</span></li>
+            <li><span class="pricing-check">✓</span><span>支持私有 VPC 接入与定制模型路由</span></li>
+            <li><span class="pricing-check">✓</span><span>7×24 专属技术群响应支持</span></li>
+          </ul>
+          <a href="https://fde.leefun.top/" target="_blank" rel="noopener" class="pricing-cta" data-i18n="pricing.p3.cta">联系商务顾问</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 8: Final CTA Banner -->
+    <section class="page-section container-shell reveal-block">
+      <div class="cta-banner">
+        <div class="cta-lamp-left" aria-hidden="true"></div>
+        <div class="cta-lamp-right" aria-hidden="true"></div>
+        <div class="cta-lamp-glow" aria-hidden="true"></div>
+
+        <h2 class="font-heading cta-title" data-i18n="cta.title">开启稳定高效的 AI 智算中转</h2>
+        <p class="cta-subtitle" data-i18n="cta.subtitle">
+          一个 Key 连接全球顶尖大模型，告别封号与跨境支付烦恼，让你的 AI 业务全天候稳定运行。
+        </p>
+        <a href="#quickstart" class="btn-cta-blue">
+          <span data-i18n="cta.button">获取 API Key 开始接入</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14"></path>
+            <path d="m12 5 7 7-7 7"></path>
+          </svg>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Section 9: Footer + Decorative Outlined LEEFUN AI Wordmark -->
+  <footer class="site-footer">
+    <div class="footer-top-pill" aria-hidden="true"></div>
+
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand-row">
+          <img src="./assets/brand-logo.png" alt="LeeFun AI" width="28" height="28" />
+          <span class="font-heading" style="font-size:1.125rem;">LeeFun AI</span>
+        </div>
+        <p class="footer-tagline" data-i18n="footer.tagline">企业级多模型 AI 中转站与智能算力分发平台。</p>
+        <p class="footer-tagline">
+          <span data-i18n="footer.builtBy">由</span>
+          <a href="https://fde.leefun.top/" target="_blank" rel="noopener" style="text-decoration:underline;text-underline-offset:3px;">栗方科技 · LeeFun AI</a>
+          <span data-i18n="footer.builtSuffix">提供运营服务</span>
+        </p>
+      </div>
+
+      <div>
+        <h3 class="footer-col-title" data-i18n="footer.aboutTitle">产品与服务</h3>
+        <ul class="footer-links">
+          <li><a href="#demo" data-i18n="footer.aboutDetail">控制台演示</a></li>
+          <li><a href="#capabilities" data-i18n="footer.aboutCap">中转核心能力</a></li>
+          <li><a href="#pricing" data-i18n="footer.aboutPricing">透明计费方案</a></li>
+          <li><a href="#quickstart" data-i18n="footer.aboutQuick">三步快速接入</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="footer-col-title" data-i18n="footer.docsTitle">接入指南</h3>
+        <ul class="footer-links">
+          <li><a href="#quickstart" data-i18n="footer.docsQuickstart">OpenAI 协议替换</a></li>
+          <li><a href="#capabilities" data-i18n="footer.docsModels">可用模型清单</a></li>
+          <li><a href="#pricing" data-i18n="footer.docsInvoice">企业发票与对公</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="footer-col-title" data-i18n="footer.ecoTitle">官方生态</h3>
+        <ul class="footer-links">
+          <li>
+            <a href="https://fde.leefun.top/" target="_blank" rel="noopener">
+              栗方科技 FDE
+              <span class="footer-eco-desc" data-i18n="footer.ecoFde">现场部署工程师 · 让 AI 真正用进企业</span>
+            </a>
+          </li>
+          <li>
+            <a href="#capabilities">
+              LeeFun Relay API
+              <span class="footer-eco-desc" data-i18n="footer.ecoRelay">统一多模型中转接口 api.leefun.top/v1</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span data-i18n="footer.copyright">© 2026 LeeFun AI (栗方科技). 保留所有权利。</span>
+    </div>
+
+    <div id="footer-wordmark" class="footer-wordmark-wrap" aria-hidden="true">
+      <svg class="footer-wordmark-svg" viewBox="0 0 360 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wordmarkGradient" gradientUnits="userSpaceOnUse" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#14e0b8" />
+            <stop offset="50%" stop-color="#00d2ff" />
+            <stop offset="100%" stop-color="#0284c7" />
+          </linearGradient>
+          <radialGradient id="wordmarkMaskGrad" gradientUnits="userSpaceOnUse" cx="180" cy="50" r="75">
+            <stop offset="0%" stop-color="white" stop-opacity="0.95" />
+            <stop offset="100%" stop-color="black" stop-opacity="0" />
+          </radialGradient>
+          <mask id="wordmarkRevealMask">
+            <rect x="0" y="0" width="360" height="100" fill="url(#wordmarkMaskGrad)" />
+          </mask>
+        </defs>
+        <text
+          x="50%"
+          y="54%"
+          text-anchor="middle"
+          dominant-baseline="middle"
+          fill="transparent"
+          stroke="currentColor"
+          stroke-opacity="0.18"
+          stroke-width="0.35"
+          style="font-family: Helvetica, Arial, sans-serif; font-size: 56px; font-weight: 700; letter-spacing: 0.03em;"
+        >LEEFUN AI</text>
+        <text
+          id="wordmark-hover-text"
+          x="50%"
+          y="54%"
+          text-anchor="middle"
+          dominant-baseline="middle"
+          fill="transparent"
+          stroke="url(#wordmarkGradient)"
+          stroke-width="0.65"
+          mask="url(#wordmarkRevealMask)"
+          opacity="0"
+          style="font-family: Helvetica, Arial, sans-serif; font-size: 56px; font-weight: 700; letter-spacing: 0.03em; transition: opacity 0.25s ease;"
+        >LEEFUN AI</text>
+      </svg>
+    </div>
+  </footer>
+
+  <!-- Floating Back to Top -->
+  <button id="back-to-top" type="button" class="back-to-top" aria-label="回到顶部">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m18 15-6-6-6 6"></path>
+    </svg>
+  </button>
+
+  <!-- 企业开票弹窗（沿用站点原菜单的开票说明） -->
+  <div id="invoice-modal" class="invoice-modal" role="dialog" aria-modal="true" aria-labelledby="invoice-title" hidden>
+    <div class="invoice-backdrop" data-invoice-close></div>
+    <div class="invoice-panel liquid-glass" role="document">
+      <div class="invoice-head">
+        <div>
+          <h2 id="invoice-title" class="font-heading invoice-title" data-i18n="invoice.title">企业开票</h2>
+          <p class="invoice-subtitle" data-i18n="invoice.subtitle">微信扫码，提交开票信息</p>
+        </div>
+        <button type="button" class="icon-btn" aria-label="关闭" data-invoice-close>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="invoice-body">
+        <div class="invoice-qr" id="invoice-qr">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="5" height="5" x="3" y="3" rx="1"></rect>
+            <rect width="5" height="5" x="16" y="3" rx="1"></rect>
+            <rect width="5" height="5" x="3" y="16" rx="1"></rect>
+            <path d="M21 16h-3a2 2 0 0 0-2 2v3"></path>
+            <path d="M21 21v.01"></path>
+          </svg>
+          <span data-i18n="invoice.qrHint">开票二维码待配置</span>
+        </div>
+
+        <ol class="invoice-steps">
+          <li><span class="step-no">1</span><span data-i18n="invoice.step1">扫码添加企业开票专员的企业微信，验证备注填「开票 + 订单号」</span></li>
+          <li><span class="step-no">2</span><span data-i18n="invoice.step2">提供：发票抬头、纳税人识别号、开户行及账号、注册地址与电话</span></li>
+          <li><span class="step-no">3</span><span data-i18n="invoice.step3">支持增值税普通发票 / 专用发票，电子发票发送至你预留的邮箱</span></li>
+          <li><span class="step-no">4</span><span data-i18n="invoice.step4">提交后 1–3 个工作日开具，开票金额以实际到账金额为准</span></li>
+        </ol>
+
+        <p class="invoice-note" data-i18n="invoice.note">需要合同用印、对公转账或纸质专票，请在添加后直接说明。</p>
       </div>
     </div>
   </div>
 
-  <!-- =========================================================
-       企业开票弹窗（微信二维码占位）
-       ========================================================= -->
-  <div id="invoice-modal" class="fixed inset-0 z-[70] hidden" role="dialog" aria-modal="true" aria-labelledby="invoice-title">
-    <div id="invoice-backdrop" class="absolute inset-0" style="background: rgba(6, 8, 12, 0.58); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);"></div>
-
-    <div class="absolute inset-0 overflow-y-auto overscroll-contain">
-      <div class="min-h-full flex items-center justify-center p-4">
-        <div class="auth-card w-full max-w-[420px] my-auto rounded-2xl overflow-hidden" style="background: var(--semi-color-bg-1); border: 1px solid var(--semi-color-border); box-shadow: var(--shadow-elevated);">
-          <div class="p-6 sm:p-7">
-
-            <div class="flex items-start justify-between gap-3 mb-4">
-              <div>
-                <h2 id="invoice-title" class="text-base font-bold leading-tight" style="color: var(--semi-color-text-0);">企业开票</h2>
-                <p id="invoice-subtitle" class="text-[11.5px] mt-1" style="color: var(--semi-color-text-2);">微信扫码，提交开票信息</p>
-              </div>
-              <button id="invoice-close" type="button" aria-label="关闭开票窗口" class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 semi-btn-ghost cursor-pointer">
-                <i data-lucide="x" class="w-4 h-4"></i>
-              </button>
-            </div>
-
-            <!-- 二维码 -->
-            <div class="mb-4">
-              <div id="invoice-qr" class="qr-box">
-                <i data-lucide="qr-code" class="w-8 h-8" style="color: var(--semi-color-text-3);"></i>
-                <span>微信二维码占位</span>
-              </div>
-              <p class="text-center text-[11px] mt-2.5" style="color: var(--semi-color-text-3);">
-                扫码添加企业微信，备注「开票 + 订单号」
-              </p>
-            </div>
-
-            <!-- 说明 -->
-            <ul id="invoice-steps" class="invoice-steps mb-4"></ul>
-
-            <div class="flex items-start gap-1.5 pt-3 border-t text-[11px] leading-relaxed" style="border-color: var(--semi-color-border); color: var(--semi-color-text-3);">
-              <i data-lucide="info" class="w-3.5 h-3.5 mt-[1px] shrink-0"></i>
-              <span id="invoice-note">需要合同用印、对公转账或纸质专票，请在添加后直接说明。</span>
-            </div>
-
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 全局轻提示 -->
-  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
+  <script src="./assets/logos-data.js"></script>
+  <script src="./app.js"></script>
   <script>
-    // =========================================================
-    // 0. 站点配置：改这一个对象就能换站点名 / Logo / 菜单 / 文档地址
-    // =========================================================
-    const SITE_CONFIG = {
-      // 站点信息
-      siteName: "LeeFun-AI",
-      badge: "企业网关",                                  // 留空则不显示小标签
-      logo: "https://fde.leefun.top/assets/brand/favicon-48.png",
-      favicon: "https://fde.leefun.top/assets/brand/favicon-48.png",
-      title: "LeeFun-AI · 企业级国产多模态大模型网关",
-
-      // 菜单：href 以 http(s) 开头 → 新标签页打开；# 开头 → 页内锚点；/ 开头 → 本站路由；
-      //      action: "invoice" → 点开「企业开票」弹窗
-      nav: [
-        { label: "首页", href: "#portal", icon: "layout-grid" },
-        { label: "API 文档", href: "https://aiapi.leefun.top/docs", icon: "book-open" },
-        { label: "企业开票", action: "invoice", icon: "receipt-text" }
-      ],
-
-      // 企业开票弹窗
-      invoice: {
-        enabled: true,
-        qr: "",                                  // 二维码图片地址；留空则显示占位框
-        title: "企业开票",
-        subtitle: "微信扫码，提交开票信息",
-        steps: [
-          "扫码添加企业开票专员的企业微信，验证备注填「开票 + 订单号」",
-          "提供：发票抬头、纳税人识别号、开户行及账号、注册地址与电话",
-          "支持增值税普通发票 / 专用发票，电子发票发送至你预留的邮箱",
-          "提交后 1–3 个工作日开具，开票金额以实际到账金额为准"
-        ],
-        note: "需要合同用印、对公转账或纸质专票，请在添加后直接说明。"
-      },
-
-      // 登录相关
-      loginRedirect: "/dashboard/overview",              // 登录成功后自动跳这里（控制台）
-      registerUrl: "/register",
-      forgotUrl: "/forgot-password",
-      termsUrl: "/about"
-    };
-
-    // =========================================================
-    // 1. Toast & 剪贴板
-    // =========================================================
-    function showToast(msg, type = "info") {
-      const box = document.getElementById("toast-container");
-      const el = document.createElement("div");
-      const colors = {
-        info: "var(--semi-color-primary)",
-        success: "var(--semi-color-success)",
-        warning: "var(--semi-color-warning)"
-      };
-      el.className = "pointer-events-auto px-4 py-2.5 rounded-lg text-xs font-medium shadow-lg border flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0";
-      el.style.background = "var(--semi-color-bg-2)";
-      el.style.borderColor = "var(--semi-color-border-strong)";
-      el.style.color = "var(--semi-color-text-0)";
-      el.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background:${colors[type] || colors.info};"></span><span>${msg}</span>`;
-      box.appendChild(el);
-      requestAnimationFrame(() => el.classList.remove("translate-y-2", "opacity-0"));
-      setTimeout(() => {
-        el.classList.add("translate-y-2", "opacity-0");
-        setTimeout(() => el.remove(), 300);
-      }, 2400);
-    }
-
-    function copyString(text, label) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(`已复制 ${label}`, "success")).catch(() => fallbackCopy(text, label));
-      } else {
-        fallbackCopy(text, label);
-      }
-    }
-
-    function fallbackCopy(text, label) {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand("copy");
-        showToast(`已复制 ${label}`, "success");
-      } catch (e) {
-        showToast("复制失败，请手动复制", "warning");
-      }
-      document.body.removeChild(ta);
-    }
-
-    // =========================================================
-    // 2. 浅色 / 深色模式切换（同步更新 Three.js 材质）
-    // =========================================================
-    const htmlEl = document.documentElement;
-    const sunIcon = document.getElementById("icon-sun");
-    const moonIcon = document.getElementById("icon-moon");
-    let threeThemeUpdater = null;
-
-    function setTheme(theme) {
-      htmlEl.setAttribute("data-theme", theme);
-      if (theme === "dark") {
-        sunIcon.classList.remove("hidden");
-        moonIcon.classList.add("hidden");
-      } else {
-        sunIcon.classList.add("hidden");
-        moonIcon.classList.remove("hidden");
-      }
-      try { localStorage.setItem("leefun_theme", theme); } catch (e) {}
-      if (threeThemeUpdater) threeThemeUpdater(theme);
-    }
-
-    (function initTheme() {
-      let saved = null;
-      try { saved = localStorage.getItem("leefun_theme"); } catch (e) {}
-      setTheme(saved === "light" || saved === "dark" ? saved : "dark");
-    })();
-
-    document.getElementById("theme-toggle").addEventListener("click", () => {
-      const next = htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      setTheme(next);
-      showToast(next === "dark" ? "已切换为深色模式" : "已切换为浅色模式", "info");
-    });
-
-    // =========================================================
-    // 3. 模态能力切换（联动 3D Three.js 核心）
-    // =========================================================
-    const MODALITY_DATA = {
-      video: {
-        title: "视频生成异步调度引擎",
-        badge: "异步队列 · Webhook 回调",
-        desc: "深度适配 Seedance、MiniMax H3（海螺视频）等国产视频大模型，内置长耗时任务队列、状态轮询与结果回调机制，轻松支撑批量短视频生产。",
-        tags: ["Seedance", "MiniMax H3", "海螺视频", "可灵 Kling"],
-        spinBoost: 0.012,
-        ringTilt: 0.35
-      },
-      image: {
-        title: "图像生成与视觉编辑网关",
-        badge: "高并发 · 多尺寸生图",
-        desc: "聚合即梦生图、通义万相、混元生图等国产视觉模型，支持文生图、图生图与局部重绘，满足电商与营销物料自动化生产。",
-        tags: ["即梦生图", "通义万相 Wanx", "混元生图"],
-        spinBoost: 0.009,
-        ringTilt: 0.85
-      },
-      vector: {
-        title: "向量化与语义重排底座",
-        badge: "RAG 检索 · 高维索引",
-        desc: "统一封装通义 Embedding、智谱 Embedding-3 与 BGE 重排模型，为企业知识库、智能客服与文档语义检索提供稳定低延迟支撑。",
-        tags: ["text-embedding-v3", "embedding-3", "bge-m3", "bge-reranker"],
-        spinBoost: 0.007,
-        ringTilt: 1.35
-      },
-      llm: {
-        title: "全栈大语言与深度推理引擎",
-        badge: "流式 SSE · 渠道容灾",
-        desc: "汇聚 DeepSeek、通义千问、智谱 GLM-4、Kimi、豆包等国内主流对话与推理模型，支持多渠道权重路由与毫秒级故障切换。",
-        tags: ["DeepSeek 深度推理", "Qwen-Max", "GLM-4-Plus", "Kimi / 豆包"],
-        spinBoost: 0.010,
-        ringTilt: 0.55
-      }
-    };
-
-    let targetRingTilt = MODALITY_DATA.video.ringTilt;
-    let currentSpinBoost = MODALITY_DATA.video.spinBoost;
-    let activeModKey = "video";
-
-    function renderModality(key) {
-      activeModKey = key;
-      const data = MODALITY_DATA[key];
-      document.getElementById("mod-title").textContent = data.title;
-      document.getElementById("mod-badge").textContent = data.badge;
-      document.getElementById("mod-desc").textContent = data.desc;
-      document.getElementById("mod-tags").innerHTML = data.tags
-        .map((t) => `<span class="px-2.5 py-1 rounded-md" style="background: var(--semi-color-fill-0); color: var(--semi-color-text-1);">${t}</span>`)
-        .join("");
-      targetRingTilt = data.ringTilt;
-      currentSpinBoost = data.spinBoost;
-    }
-    renderModality("video");
-
-    document.querySelectorAll(".mod-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".mod-btn").forEach((b) => {
-          b.style.background = "var(--semi-color-fill-0)";
-          b.style.color = "var(--semi-color-text-0)";
-          b.style.border = "1px solid var(--semi-color-border)";
-        });
-        btn.style.background = "var(--semi-color-primary)";
-        btn.style.color = "#FFFFFF";
-        btn.style.border = "1px solid transparent";
-        renderModality(btn.dataset.mod);
-      });
-    });
-
-    // =========================================================
-    // 4. 统一网关端点复制交互
-    // =========================================================
-    document.getElementById("copy-base-url").addEventListener("click", () => {
-      copyString("https://aiapi.leefun.top/v1", "网关 Base URL");
-    });
-
-    // =========================================================
-    // 5. 接口端点快捷复制
-    // =========================================================
-    document.querySelectorAll(".copy-ep").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        copyString("https://aiapi.leefun.top" + btn.dataset.ep, btn.dataset.ep);
-      });
-    });
-
-    // =========================================================
-    // 6. Three.js GLSL 流体光球 + 粒子星系 + AI 多模态路由流（兼顾极致美感与 AI 业务表达）
-    // =========================================================
-    (function initThreeScene() {
-      if (!window.THREE) return;
-      const canvas = document.getElementById("three-bg");
-      const section = document.getElementById("portal");
-
-      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-      const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-      camera.position.set(0, 0, 10.8);
-
-      const coreGroup = new THREE.Group();
-      scene.add(coreGroup);
-
-      // 1) 上一版广受好评的 GLSL 流体噪波光球（Fresnel 边缘发光 + 动态波纹）
-      const sphereVertexShader = `
-        uniform float uTime;
-        uniform float uFreq;
-        uniform float uAmp;
-        varying vec3 vNormal;
-        varying vec3 vViewPos;
-        varying float vNoise;
-
-        float waveNoise(vec3 p, float t) {
-          float n = sin(p.x * uFreq + t * 1.1) * cos(p.y * uFreq - t * 0.9) * sin(p.z * uFreq + t * 0.7);
-          n += 0.5 * sin(p.x * uFreq * 2.1 - t * 1.6) * cos(p.z * uFreq * 1.9 + t * 1.3);
-          return n;
-        }
-
-        void main() {
-          float n = waveNoise(position, uTime);
-          vNoise = n;
-          vec3 displaced = position + normal * (n * uAmp);
-          vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
-          vViewPos = -mvPosition.xyz;
-          vNormal = normalize(normalMatrix * normal);
-          gl_Position = projectionMatrix * mvPosition;
-        }
-      `;
-
-      const sphereFragmentShader = `
-        uniform vec3 uColorA;
-        uniform vec3 uColorB;
-        uniform vec3 uColorC;
-        uniform float uOpacity;
-        varying vec3 vNormal;
-        varying vec3 vViewPos;
-        varying float vNoise;
-
-        void main() {
-          vec3 normal = normalize(vNormal);
-          vec3 viewDir = normalize(vViewPos);
-          float fresnel = pow(1.0 - max(dot(normal, viewDir), 0.0), 2.4);
-          float mixVal = clamp(vNoise * 0.5 + 0.5, 0.0, 1.0);
-          vec3 baseCol = mix(uColorA, uColorB, mixVal);
-          vec3 finalCol = mix(baseCol, uColorC, fresnel);
-          float alpha = clamp((0.18 + fresnel * 0.82) * uOpacity, 0.0, 1.0);
-          gl_FragColor = vec4(finalCol, alpha);
-        }
-      `;
-
-      const sphereUniforms = {
-        uTime: { value: 0 },
-        uFreq: { value: 1.55 },
-        uAmp: { value: 0.24 },
-        uColorA: { value: new THREE.Color(0x0064fa) },
-        uColorB: { value: new THREE.Color(0x0095ee) },
-        uColorC: { value: new THREE.Color(0xc375ff) },
-        uOpacity: { value: 0.92 }
-      };
-
-      const fluidGeo = new THREE.IcosahedronGeometry(2.15, 36);
-      const fluidMat = new THREE.ShaderMaterial({
-        vertexShader: sphereVertexShader,
-        fragmentShader: sphereFragmentShader,
-        uniforms: sphereUniforms,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      });
-      const fluidMesh = new THREE.Mesh(fluidGeo, fluidMat);
-      coreGroup.add(fluidMesh);
-
-      // 双层极细呼吸轨道环
-      const ringGeo1 = new THREE.TorusGeometry(3.05, 0.013, 16, 140);
-      const ringMat1 = new THREE.MeshBasicMaterial({ color: 0x54a9ff, transparent: true, opacity: 0.42 });
-      const ring1 = new THREE.Mesh(ringGeo1, ringMat1);
-      ring1.rotation.set(1.15, 0.35, 0);
-      coreGroup.add(ring1);
-
-      const ringGeo2 = new THREE.TorusGeometry(3.55, 0.010, 16, 140);
-      const ringMat2 = new THREE.MeshBasicMaterial({ color: 0xc375ff, transparent: true, opacity: 0.30 });
-      const ring2 = new THREE.Mesh(ringGeo2, ringMat2);
-      ring2.rotation.set(-0.85, 0.75, 0);
-      coreGroup.add(ring2);
-
-      // 2) 来自 models.dev 的国内外厂商 Logo 3D 轨道星云（纯 Logo，不显示文字名称）
-      const PROVIDER_SLUGS = [
-        "deepseek", "alibaba", "zhipuai", "moonshotai", "minimax",
-        "tencent", "stepfun", "xiaomi", "meituan", "bytedance-seed",
-        "openai", "anthropic", "google", "xai", "mistral", "meta", "nvidia", "cohere"
-      ];
-      const logoCloudEl = document.getElementById("three-logo-cloud");
-      const logoOrbitGroup = new THREE.Group();
-      logoOrbitGroup.rotation.x = 0.28;
-      logoOrbitGroup.rotation.z = -0.14;
-      coreGroup.add(logoOrbitGroup);
-
-      const logoNodes = PROVIDER_SLUGS.map((slug, i) => {
-        const arm = (i % 3) * ((Math.PI * 2) / 3);
-        const radius = 3.45 + (i % 4) * 1.08 + (i % 2) * 0.45;
-        const angle = arm + (i / PROVIDER_SLUGS.length) * Math.PI * 2 * 1.65;
-        const yOffset = ((i % 5) - 2) * 1.25;
-
-        const anchor = new THREE.Object3D();
-        anchor.position.set(Math.cos(angle) * radius, yOffset, Math.sin(angle) * radius);
-        logoOrbitGroup.add(anchor);
-
-        const el = document.createElement("div");
-        el.className = "provider-orb-logo absolute -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-2xl flex items-center justify-center border backdrop-blur-md";
-        el.innerHTML = `<img src="https://models.dev/logos/${slug}.svg" alt="" class="w-8 h-8 object-contain" onerror="this.parentElement.style.display='none';" />`;
-        logoCloudEl.appendChild(el);
-
-        return { anchor, el, phase: i * 0.7, baseY: yOffset };
-      });
-
-      // 3) 叠加 AI 多模态路由光束 + 柔和光晕卫星节点 + 3D 投影业务标签
-      const aiClusterGroup = new THREE.Group();
-      coreGroup.add(aiClusterGroup);
-
-      const modalities = [
-        { key: "video",  labelId: "label-video",  pos: new THREE.Vector3(-2.6,  2.15,  1.1), colorDark: 0x54a9ff, colorLight: 0x0064fa },
-        { key: "image",  labelId: "label-image",  pos: new THREE.Vector3( 2.8,  1.75, -0.6), colorDark: 0xc375ff, colorLight: 0xa647ff },
-        { key: "vector", labelId: "label-vector", pos: new THREE.Vector3(-2.3, -1.95, -0.7), colorDark: 0x5dc264, colorLight: 0x3bb346 },
-        { key: "llm",    labelId: "label-llm",    pos: new THREE.Vector3( 2.6, -1.55,  1.3), colorDark: 0x40b4f3, colorLight: 0x0095ee }
-      ];
-
-      const routeObjects = [];
-      const packetsPerRoute = 16;
-      const totalPackets = modalities.length * packetsPerRoute;
-      const packetPositions = new Float32Array(totalPackets * 3);
-      const packetColors = new Float32Array(totalPackets * 3);
-      const packetSizes = new Float32Array(totalPackets);
-
-      modalities.forEach((mod) => {
-        const anchor = new THREE.Object3D();
-        anchor.position.copy(mod.pos);
-        aiClusterGroup.add(anchor);
-
-        const mid1 = mod.pos.clone().multiplyScalar(0.35).add(new THREE.Vector3(0, 0.65, 0.35));
-        const mid2 = mod.pos.clone().multiplyScalar(0.70).add(new THREE.Vector3(0, -0.4, -0.25));
-        const curve = new THREE.CubicBezierCurve3(new THREE.Vector3(0, 0, 0), mid1, mid2, mod.pos.clone());
-        const curveGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(48));
-        const curveMat = new THREE.LineBasicMaterial({
-          color: mod.colorDark,
-          transparent: true,
-          opacity: 0.45
-        });
-        aiClusterGroup.add(new THREE.Line(curveGeo, curveMat));
-
-        routeObjects.push({
-          mod,
-          anchor,
-          curve,
-          curveMat,
-          offsets: Array.from({ length: packetsPerRoute }, (_, k) => k / packetsPerRoute)
-        });
-      });
-
-      const packetGeo = new THREE.BufferGeometry();
-      packetGeo.setAttribute("position", new THREE.BufferAttribute(packetPositions, 3));
-      packetGeo.setAttribute("aColor", new THREE.BufferAttribute(packetColors, 3));
-      packetGeo.setAttribute("aSize", new THREE.BufferAttribute(packetSizes, 1));
-
-      const packetMat = new THREE.ShaderMaterial({
-        uniforms: { uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) } },
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        vertexShader: `
-          uniform float uPixelRatio;
-          attribute vec3 aColor;
-          attribute float aSize;
-          varying vec3 vColor;
-          void main() {
-            vColor = aColor;
-            vec4 mv = modelViewMatrix * vec4(position, 1.0);
-            gl_PointSize = aSize * uPixelRatio * (1.0 / -mv.z);
-            gl_Position = projectionMatrix * mv;
-          }
-        `,
-        fragmentShader: `
-          varying vec3 vColor;
-          void main() {
-            float d = distance(gl_PointCoord, vec2(0.5));
-            if (d > 0.5) discard;
-            float glow = pow(1.0 - d * 2.0, 1.8);
-            gl_FragColor = vec4(vColor, glow);
-          }
-        `
-      });
-      aiClusterGroup.add(new THREE.Points(packetGeo, packetMat));
-
-      // 主题联动
-      threeThemeUpdater = function (theme) {
-        const isDark = theme === "dark";
-        fluidMat.blending = isDark ? THREE.AdditiveBlending : THREE.NormalBlending;
-        packetMat.blending = isDark ? THREE.AdditiveBlending : THREE.NormalBlending;
-        fluidMat.needsUpdate = true;
-        packetMat.needsUpdate = true;
-
-        sphereUniforms.uColorA.value.setHex(isDark ? 0x0064fa : 0x0052d9);
-        sphereUniforms.uColorB.value.setHex(isDark ? 0x40b4f3 : 0x0088e8);
-        sphereUniforms.uColorC.value.setHex(isDark ? 0xc375ff : 0x8a3ffc);
-        sphereUniforms.uOpacity.value = isDark ? 0.92 : 0.84;
-
-        ringMat1.color.setHex(isDark ? 0x54a9ff : 0x0064fa);
-        ringMat1.opacity = isDark ? 0.42 : 0.24;
-        ringMat2.color.setHex(isDark ? 0xc375ff : 0xa647ff);
-        ringMat2.opacity = isDark ? 0.30 : 0.18;
-
-        routeObjects.forEach((r) => {
-          r.curveMat.color.setHex(isDark ? r.mod.colorDark : r.mod.colorLight);
-        });
-      };
-      threeThemeUpdater(htmlEl.getAttribute("data-theme") || "dark");
-
-      function handleResize() {
-        const w = section.clientWidth;
-        const h = section.clientHeight;
-        renderer.setSize(w, h);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        coreGroup.position.x = w >= 1024 ? 2.45 : 0;
-        coreGroup.position.y = w >= 1024 ? 0.58 : -0.35;
-        const s = w >= 1024 ? 1.0 : 0.78;
-        coreGroup.scale.set(s, s, s);
-      }
-      window.addEventListener("resize", handleResize);
-      handleResize();
-
-      let mouseX = 0, mouseY = 0;
-      window.addEventListener("mousemove", (e) => {
-        mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
-        mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
-      });
-
-      const projVec = new THREE.Vector3();
-      const tmpColor = new THREE.Color();
-      const clock = new THREE.Clock();
-
-      function animate() {
-        requestAnimationFrame(animate);
-        const t = clock.getElapsedTime();
-        const isDark = htmlEl.getAttribute("data-theme") === "dark";
-        sphereUniforms.uTime.value = t;
-
-        const targetAmp = 0.18 + currentSpinBoost * 8.0;
-        sphereUniforms.uAmp.value += (targetAmp - sphereUniforms.uAmp.value) * 0.04;
-
-        fluidMesh.rotation.y = t * 0.14;
-        logoOrbitGroup.rotation.y = t * 0.08;
-        aiClusterGroup.rotation.y = t * 0.11;
-        ring1.rotation.z = t * 0.12;
-        ring1.rotation.x += (targetRingTilt - ring1.rotation.x) * 0.02;
-        ring2.rotation.z = -t * 0.09;
-
-        const posArr = packetGeo.attributes.position.array;
-        const colArr = packetGeo.attributes.aColor.array;
-        const sizeArr = packetGeo.attributes.aSize.array;
-        const w = section.clientWidth;
-        const h = section.clientHeight;
-
-        routeObjects.forEach((r, rIdx) => {
-          const isActive = r.mod.key === activeModKey;
-          const speed = isActive ? 0.50 : 0.22;
-          tmpColor.setHex(isDark ? r.mod.colorDark : r.mod.colorLight);
-          r.curveMat.opacity = isActive ? (isDark ? 0.72 : 0.52) : (isDark ? 0.20 : 0.14);
-
-          for (let k = 0; k < packetsPerRoute; k++) {
-            const idx = rIdx * packetsPerRoute + k;
-            const u = (r.offsets[k] + t * speed) % 1.0;
-            const pt = r.curve.getPoint(u);
-            posArr[idx * 3] = pt.x;
-            posArr[idx * 3 + 1] = pt.y;
-            posArr[idx * 3 + 2] = pt.z;
-            colArr[idx * 3] = tmpColor.r;
-            colArr[idx * 3 + 1] = tmpColor.g;
-            colArr[idx * 3 + 2] = tmpColor.b;
-            sizeArr[idx] = isActive ? 28.0 : 14.0;
-          }
-
-          const labelEl = document.getElementById(r.mod.labelId);
-          if (labelEl && w >= 1024) {
-            r.anchor.getWorldPosition(projVec);
-            projVec.project(camera);
-            const sx = (projVec.x * 0.5 + 0.5) * w;
-            const sy = (-projVec.y * 0.5 + 0.5) * h;
-            labelEl.style.left = sx + "px";
-            labelEl.style.top = sy + "px";
-            labelEl.style.opacity = isActive ? "1" : "0.68";
-            labelEl.style.transform = `translate(-50%, -50%) scale(${isActive ? 1.06 : 0.94})`;
-          }
-        });
-
-        packetGeo.attributes.position.needsUpdate = true;
-        packetGeo.attributes.aColor.needsUpdate = true;
-        packetGeo.attributes.aSize.needsUpdate = true;
-
-        logoNodes.forEach((ln) => {
-          ln.anchor.position.y = ln.baseY + Math.sin(t * 0.9 + ln.phase) * 0.16;
-          ln.anchor.getWorldPosition(projVec);
-          projVec.project(camera);
-          if (projVec.z > 1) {
-            ln.el.style.opacity = "0";
-            return;
-          }
-          const sx = (projVec.x * 0.5 + 0.5) * w;
-          const sy = (-projVec.y * 0.5 + 0.5) * h;
-          const depthScale = Math.max(0.95, Math.min(1.38, (1.0 - projVec.z) * 1.85));
-          ln.el.style.left = sx + "px";
-          ln.el.style.top = sy + "px";
-          const leftFade = w >= 1024 ? Math.max(0, Math.min(1, (sx - w * 0.34) / (w * 0.14))) : 1;
-          const baseOp = Math.max(0.65, Math.min(1.0, (1.0 - projVec.z) * 1.45));
-          ln.el.style.opacity = String((baseOp * leftFade).toFixed(2));
-          ln.el.style.transform = `translate(-50%, -50%) scale(${depthScale.toFixed(2)})`;
-        });
-
-        camera.position.x += (mouseX * 0.85 - camera.position.x) * 0.04;
-        camera.position.y += (-mouseY * 0.55 - camera.position.y) * 0.04;
-        camera.lookAt(0, 0, 0);
-
-        renderer.render(scene, camera);
-      }
-      animate();
-    })();
-
-    // =========================================================
-    // 7. 站点配置渲染（站点名 / Logo / 菜单 / 文档入口）
-    // =========================================================
-    function isExternalUrl(url) {
-      return /^https?:\/\//i.test(url || "");
-    }
-
-    function renderSite() {
-      const c = SITE_CONFIG;
-      if (c.title) document.title = c.title;
-
-      const nameEl = document.getElementById("brand-name");
-      if (nameEl && c.siteName) nameEl.textContent = c.siteName;
-
-      const badge = document.getElementById("brand-badge");
-      if (badge) {
-        if (c.badge) badge.textContent = c.badge;
-        else badge.classList.add("hidden");
-      }
-
-      const logo = document.getElementById("brand-logo");
-      if (logo && c.logo) logo.src = c.logo;
-
-      const favicon = document.getElementById("brand-favicon");
-      if (favicon && c.favicon) favicon.href = c.favicon;
-
-      const desktopNav = document.getElementById("site-nav");
-      const mobileNav = document.getElementById("site-nav-mobile");
-      if (desktopNav) desktopNav.innerHTML = "";
-      if (mobileNav) mobileNav.innerHTML = "";
-
-      (c.nav || []).forEach((item, index) => {
-        const external = isExternalUrl(item.href);
-        const isAction = !!item.action;
-
-        if (desktopNav) {
-          const el = document.createElement(isAction ? "button" : "a");
-          if (isAction) el.type = "button";
-          else el.href = item.href;
-          el.className = "nav-link" + (!isAction && index === 0 && item.href === "#portal" ? " is-active" : "");
-          if (external) { el.target = "_blank"; el.rel = "noopener"; }
-          el.innerHTML = '<i data-lucide="' + (item.icon || "dot") + '" class="w-3.5 h-3.5"></i><span></span>';
-          el.querySelector("span").textContent = item.label;
-          if (item.action === "invoice") el.addEventListener("click", openInvoiceModal);
-          desktopNav.appendChild(el);
-        }
-
-        if (mobileNav) {
-          const el = document.createElement(isAction ? "button" : "a");
-          if (isAction) el.type = "button";
-          else el.href = item.href;
-          el.className = "mob-link w-full text-left";
-          if (external) { el.target = "_blank"; el.rel = "noopener"; }
-          el.innerHTML =
-            '<span class="flex items-center gap-2"><i data-lucide="' + (item.icon || "dot") + '" class="w-4 h-4"></i><span></span></span>' +
-            '<i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50"></i>';
-          el.querySelector("span > span").textContent = item.label;
-          if (item.action === "invoice") {
-            el.addEventListener("click", () => {
-              const panel = document.getElementById("mobile-menu");
-              if (panel) panel.classList.add("hidden");
-              openInvoiceModal();
-            });
-          }
-          mobileNav.appendChild(el);
-        }
-      });
-
-      // 开票弹窗内容
-      const inv = c.invoice || {};
-      const setText = (id, text) => {
-        const el = document.getElementById(id);
-        if (el && text) el.textContent = text;
-      };
-      setText("invoice-title", inv.title);
-      setText("invoice-subtitle", inv.subtitle);
-      setText("invoice-note", inv.note);
-
-      const stepsEl = document.getElementById("invoice-steps");
-      if (stepsEl) {
-        stepsEl.innerHTML = "";
-        (inv.steps || []).forEach((text, i) => {
-          const li = document.createElement("li");
-          li.innerHTML = '<span class="step-no"></span><span></span>';
-          li.querySelector(".step-no").textContent = String(i + 1);
-          li.querySelector("span:last-child").textContent = text;
-          stepsEl.appendChild(li);
-        });
-      }
-
-      const qrEl = document.getElementById("invoice-qr");
-      if (qrEl) {
-        if (inv.qr) {
-          qrEl.innerHTML = "";
-          const img = document.createElement("img");
-          img.src = inv.qr;
-          img.alt = "企业开票微信二维码";
-          qrEl.appendChild(img);
-        }
-      }
-
-      const setHref = (id, url) => {
-        const el = document.getElementById(id);
-        if (el && url) el.href = url;
-      };
-      setHref("auth-register", c.registerUrl);
-      setHref("auth-forgot", c.forgotUrl);
-      setHref("auth-passkey-login", "/login");
-      setHref("auth-terms", c.termsUrl);
-
-      // =========================================================
-    // 9. 企业开票弹窗
-    // =========================================================
-    function openInvoiceModal() {
-      const modal = document.getElementById("invoice-modal");
+    // 企业开票弹窗：桌面 / 移动端菜单都可触发，Esc 与遮罩可关闭
+    (function () {
+      var modal = document.getElementById('invoice-modal');
       if (!modal) return;
-      modal.classList.add("is-open");
-      document.body.classList.add("modal-open");
-      const btn = document.getElementById("invoice-close");
-      if (btn) setTimeout(() => btn.focus(), 90);
-    }
+      var openers = document.querySelectorAll('[data-invoice-open]');
+      var closers = modal.querySelectorAll('[data-invoice-close]');
 
-    function closeInvoiceModal() {
-      const modal = document.getElementById("invoice-modal");
-      if (!modal || !modal.classList.contains("is-open")) return;
-      modal.classList.remove("is-open");
-      const authOpen = document.getElementById("auth-modal").classList.contains("is-open");
-      if (!authOpen) document.body.classList.remove("modal-open");
-    }
+      function open() {
+        modal.hidden = false;
+        document.documentElement.style.overflow = 'hidden';
+        requestAnimationFrame(function () { modal.classList.add('is-open'); });
+        var drawer = document.getElementById('mobile-drawer');
+        if (drawer) drawer.classList.remove('is-open');
+      }
+      function close() {
+        modal.classList.remove('is-open');
+        document.documentElement.style.overflow = '';
+        setTimeout(function () { modal.hidden = true; }, 200);
+      }
 
-    (function initInvoiceUI() {
-      const modal = document.getElementById("invoice-modal");
-      if (!modal) return;
-      const closeBtn = document.getElementById("invoice-close");
-      const backdrop = document.getElementById("invoice-backdrop");
-      if (closeBtn) closeBtn.addEventListener("click", closeInvoiceModal);
-      if (backdrop) backdrop.addEventListener("click", closeInvoiceModal);
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && modal.classList.contains("is-open")) closeInvoiceModal();
-      });
+      openers.forEach(function (el) { el.addEventListener('click', function (e) { e.preventDefault(); open(); }); });
+      closers.forEach(function (el) { el.addEventListener('click', close); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) close(); });
     })();
-
-    if (window.lucide) window.lucide.createIcons();
-    }
-
-    renderSite();
-
-    // =========================================================
-    // 8. 顶部菜单（移动端抽屉）
-    // =========================================================
-    (function initNav() {
-      const btn = document.getElementById("mobile-menu-btn");
-      const panel = document.getElementById("mobile-menu");
-      const iconMenu = document.getElementById("mobile-menu-icon");
-      const iconClose = document.getElementById("mobile-close-icon");
-      if (!btn || !panel) return;
-
-      function setOpen(open) {
-        panel.classList.toggle("hidden", !open);
-        if (iconMenu) iconMenu.classList.toggle("hidden", open);
-        if (iconClose) iconClose.classList.toggle("hidden", !open);
-        btn.setAttribute("aria-expanded", open ? "true" : "false");
-        btn.setAttribute("aria-label", open ? "关闭菜单" : "打开菜单");
-      }
-
-      btn.addEventListener("click", () => setOpen(panel.classList.contains("hidden")));
-      // 菜单项是动态渲染的，用事件委托收口
-      panel.addEventListener("click", (e) => {
-        if (e.target.closest("a")) setOpen(false);
-      });
-      window.addEventListener("resize", () => { if (window.innerWidth >= 1024) setOpen(false); });
-    })();
-
-    // =========================================================
-    // 8. 登录模态框：对接 New API 登录接口
-    //    POST /api/user/login?turnstile=...      账号密码
-    //    POST /api/user/login/2fa                两步验证
-    //    成功后同源下发 HttpOnly refresh cookie，
-    //    原站 /dashboard/* 会自行用它换发 access_token。
-    // =========================================================
-    const LF_AUTH = {
-      status: null,
-      statusLoaded: false,
-      flowToken: "",
-      turnstileToken: "",
-      widgetId: null,
-      turnstileRequested: false,
-      busy: false,
-      lastFocus: null
-    };
-
-    const AM = (id) => document.getElementById(id);
-
-    function authAlert(message, kind = "error") {
-      const box = AM("auth-alert");
-      if (!box) return;
-      if (!message) { box.classList.add("hidden"); box.innerHTML = ""; return; }
-      box.setAttribute("data-kind", kind);
-      box.innerHTML =
-        '<svg class="w-3.5 h-3.5 shrink-0 mt-[1px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>' +
-        '<span>' + message + "</span>";
-      box.classList.remove("hidden");
-    }
-
-    function authSetStep(step) {
-      AM("auth-form").classList.toggle("hidden", step !== "login");
-      AM("auth-2fa-form").classList.toggle("hidden", step !== "2fa");
-      AM("auth-title").textContent = step === "2fa" ? "两步验证" : "登录 " + SITE_CONFIG.siteName;
-      AM("auth-subtitle").textContent = step === "2fa"
-        ? "该账号已开启动态口令保护"
-        : "网关账号 · 令牌与配额控制台";
-      hideAlertReset();
-      if (step === "2fa") {
-        const code = AM("auth-2fa-code");
-        code.value = "";
-        setTimeout(() => code.focus(), 60);
-      }
-    }
-
-    function hideAlertReset() { authAlert("", "info"); }
-
-    function authBusy(kind, busy) {
-      LF_AUTH.busy = busy;
-      const btn = kind === "2fa" ? AM("auth-2fa-submit") : AM("auth-submit");
-      const spinner = kind === "2fa" ? AM("auth-2fa-spinner") : AM("auth-submit-spinner");
-      const label = kind === "2fa" ? AM("auth-2fa-label") : AM("auth-submit-label");
-      if (!btn) return;
-      btn.disabled = busy;
-      if (spinner) spinner.classList.toggle("hidden", !busy);
-      if (label) label.textContent = busy ? "正在验证…" : (kind === "2fa" ? "验证并登录" : "登录");
-    }
-
-    function openAuthModal() {
-      const modal = AM("auth-modal");
-      if (!modal) return;
-      LF_AUTH.lastFocus = document.activeElement;
-      modal.classList.add("is-open");
-      document.body.classList.add("modal-open");
-      authSetStep("login");
-      authAlert("", "info");
-      setTimeout(() => { const el = AM("auth-username"); if (el) el.focus(); }, 120);
-      bootstrapAuth(true);
-    }
-
-    function closeAuthModal() {
-      const modal = AM("auth-modal");
-      if (!modal || !modal.classList.contains("is-open")) return;
-      modal.classList.remove("is-open");
-      document.body.classList.remove("modal-open");
-      if (LF_AUTH.lastFocus && typeof LF_AUTH.lastFocus.focus === "function") {
-        LF_AUTH.lastFocus.focus();
-      }
-    }
-
-    // ---------- 网关状态（决定是否启用 Turnstile / 密码加密） ----------
-    async function fetchAuthStatus() {
-      if (LF_AUTH.statusLoaded) return LF_AUTH.status;
-      LF_AUTH.statusLoaded = true;
-      try {
-        const res = await fetch("/api/status", { cache: "no-store", credentials: "same-origin" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const json = await res.json();
-        LF_AUTH.status = (json && json.data) || null;
-      } catch (e) {
-        LF_AUTH.status = null;
-      }
-      return LF_AUTH.status;
-    }
-
-    function mountTurnstile() {
-      const st = LF_AUTH.status;
-      if (!st || !st.turnstile_check || !st.turnstile_site_key) return;
-      if (!window.turnstile || LF_AUTH.widgetId !== null) return;
-      const box = AM("auth-turnstile");
-      if (!box) return;
-      try {
-        LF_AUTH.widgetId = window.turnstile.render(box, {
-          sitekey: st.turnstile_site_key,
-          theme: document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light",
-          language: "zh-cn",
-          callback: (token) => { LF_AUTH.turnstileToken = token; },
-          "expired-callback": () => { LF_AUTH.turnstileToken = ""; },
-          "error-callback": () => { LF_AUTH.turnstileToken = ""; }
-        });
-      } catch (e) {
-        authAlert("人机验证组件初始化失败，请刷新页面后重试。", "error");
-      }
-    }
-
-    function loadTurnstile() {
-      if (window.turnstile) { mountTurnstile(); return; }
-      if (LF_AUTH.turnstileRequested) return;
-      LF_AUTH.turnstileRequested = true;
-      window.__lfTurnstileReady = () => mountTurnstile();
-      const s = document.createElement("script");
-      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__lfTurnstileReady";
-      s.async = true;
-      s.defer = true;
-      s.onerror = () => authAlert("人机验证脚本加载失败，请检查网络或广告拦截插件。", "error");
-      document.head.appendChild(s);
-    }
-
-    async function bootstrapAuth(withTurnstile) {
-      const st = await fetchAuthStatus();
-      if (st && withTurnstile && st.turnstile_check) loadTurnstile();
-      syncAuthButton();
-    }
-
-    function hasSessionHint() {
-      return document.cookie.split("; ").some((c) => c.indexOf("new_api_has_session=") === 0);
-    }
-
-    function syncAuthButton() {
-      const loggedIn = hasSessionHint();
-      const label = AM("auth-label");
-      if (label) label.textContent = loggedIn ? "控制台" : "登录";
-      const iLogin = AM("auth-icon-login");
-      const iConsole = AM("auth-icon-console");
-      if (iLogin) iLogin.classList.toggle("hidden", loggedIn);
-      if (iConsole) iConsole.classList.toggle("hidden", !loggedIn);
-      AM("auth-btn") && AM("auth-btn").setAttribute("data-mode", loggedIn ? "console" : "login");
-    }
-
-    // ---------- 密码加密（后台开启 PASSWORD_LOGIN_ENCRYPTION 时必须） ----------
-    function pemToArrayBuffer(pem) {
-      const body = pem.replace(/-----BEGIN [^-]+-----/g, "").replace(/-----END [^-]+-----/g, "").replace(/\s+/g, "");
-      const bin = atob(body);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return bytes.buffer;
-    }
-
-    function bufferToBase64(buf) {
-      const bytes = new Uint8Array(buf);
-      let str = "";
-      for (let i = 0; i < bytes.length; i++) str += String.fromCharCode(bytes[i]);
-      return btoa(str);
-    }
-
-    async function encryptPassword(password) {
-      if (!window.crypto || !window.crypto.subtle) {
-        throw new Error("当前页面非 HTTPS 环境，浏览器已禁用加密接口");
-      }
-      const keyRes = await fetch("/api/user/login/encryption-key", { cache: "no-store" });
-      const keyJson = await keyRes.json();
-      const key = keyJson && keyJson.data;
-      if (!key || !key.kid || !key.public_key) throw new Error("服务端加密公钥不可用");
-      const cryptoKey = await window.crypto.subtle.importKey(
-        "spki",
-        pemToArrayBuffer(key.public_key),
-        { name: "RSA-OAEP", hash: "SHA-256" },
-        false,
-        ["encrypt"]
-      );
-      const payload = new TextEncoder().encode(password);
-      const limit = (cryptoKey.algorithm.modulusLength / 8) - 66;
-      if (payload.length > limit) throw new Error("密码过长，请缩短后重试");
-      const cipher = await window.crypto.subtle.encrypt({ name: "RSA-OAEP" }, cryptoKey, payload);
-      return { password_encrypted: bufferToBase64(cipher), encryption_key_id: key.key_id || key.kid };
-    }
-
-    // ---------- 登录流程 ----------
-    function finishAuthLogin() {
-      let target = SITE_CONFIG.loginRedirect || "/dashboard/overview";
-      try {
-        const redirect = new URLSearchParams(location.search).get("redirect");
-        if (redirect && redirect.startsWith("/")) target = redirect;
-      } catch (e) {}
-      showToast("登录成功，正在进入控制台…", "success");
-      setTimeout(() => { window.location.href = target; }, 380);
-    }
-
-    async function submitLogin(event) {
-      if (event) event.preventDefault();
-      if (LF_AUTH.busy) return;
-
-      const username = (AM("auth-username").value || "").trim();
-      const password = AM("auth-password").value || "";
-      if (!username) { authAlert("请输入用户名。"); AM("auth-username").focus(); return; }
-      if (!password) { authAlert("请输入登录密码。"); AM("auth-password").focus(); return; }
-
-      const st = await fetchAuthStatus();
-      if (st && st.password_login_enabled === false) {
-        authAlert('管理员已关闭密码登录，请使用<a href="/login" style="text-decoration:underline;">通行密钥 / 第三方登录</a>。');
-        return;
-      }
-      if (st && st.turnstile_check && !LF_AUTH.turnstileToken) {
-        authAlert("请先完成人机验证。");
-        return;
-      }
-
-      const body = { username: username };
-      if (st && st.password_login_encryption_enabled) {
-        try {
-          Object.assign(body, await encryptPassword(password));
-        } catch (e) {
-          authAlert("密码加密失败：" + (e && e.message ? e.message : "未知错误"));
-          return;
-        }
-      } else {
-        body.password = password;
-      }
-
-      let query = "";
-      if (st && st.turnstile_check) {
-        query = "?turnstile=" + encodeURIComponent(LF_AUTH.turnstileToken || "");
-      }
-
-      authBusy("login", true);
-      try {
-        const res = await fetch("/api/user/login" + query, {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body)
-        });
-        const json = await res.json().catch(() => ({}));
-        const data = json && json.data;
-
-        if (data && data.require_verification) {
-          LF_AUTH.flowToken = data.flow_token || "";
-          const methods = (data.methods || []).map((m) => m && m.method);
-          if (methods.length && methods.indexOf("2fa") === -1) {
-            authAlert('该账号需使用<a href="/login" style="text-decoration:underline;">通行密钥</a>完成验证，请前往标准登录页。');
-            return;
-          }
-          authSetStep("2fa");
-          return;
-        }
-
-        if (json && json.success) { finishAuthLogin(); return; }
-
-        if (LF_AUTH.widgetId !== null && window.turnstile) {
-          try { window.turnstile.reset(LF_AUTH.widgetId); } catch (e) {}
-          LF_AUTH.turnstileToken = "";
-        }
-        authAlert((json && json.message) ? json.message : "登录失败，请检查用户名与密码。");
-      } catch (e) {
-        authAlert("无法连接网关：" + (e && e.message ? e.message : "网络异常"));
-      } finally {
-        authBusy("login", false);
-      }
-    }
-
-    async function submitTwoFactor(event) {
-      if (event) event.preventDefault();
-      if (LF_AUTH.busy) return;
-      const code = (AM("auth-2fa-code").value || "").replace(/\s/g, "");
-      if (!/^\d{6}$/.test(code)) { authAlert("请输入 6 位动态验证码。"); return; }
-      if (!LF_AUTH.flowToken) { authAlert("验证会话已失效，请返回重新登录。"); return; }
-
-      authBusy("2fa", true);
-      try {
-        const res = await fetch("/api/user/login/2fa", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ flow_token: LF_AUTH.flowToken, code: code })
-        });
-        const json = await res.json().catch(() => ({}));
-        if (json && json.success) { finishAuthLogin(); return; }
-        authAlert((json && json.message) ? json.message : "验证码错误或已过期。");
-      } catch (e) {
-        authAlert("无法连接网关：" + (e && e.message ? e.message : "网络异常"));
-      } finally {
-        authBusy("2fa", false);
-      }
-    }
-
-    // ---------- 事件绑定 ----------
-    (function initAuthUI() {
-      const modal = AM("auth-modal");
-      if (!modal) return;
-
-      AM("auth-btn").addEventListener("click", () => {
-        if (AM("auth-btn").getAttribute("data-mode") === "console") {
-          window.location.href = SITE_CONFIG.loginRedirect || "/dashboard/overview";
-          return;
-        }
-        openAuthModal();
-      });
-      AM("auth-close").addEventListener("click", closeAuthModal);
-      AM("auth-backdrop").addEventListener("click", closeAuthModal);
-      AM("auth-form").addEventListener("submit", submitLogin);
-      AM("auth-2fa-form").addEventListener("submit", submitTwoFactor);
-      AM("auth-2fa-back").addEventListener("click", () => { LF_AUTH.flowToken = ""; authSetStep("login"); });
-
-      AM("auth-eye").addEventListener("click", () => {
-        const input = AM("auth-password");
-        const show = input.type === "password";
-        input.type = show ? "text" : "password";
-        AM("auth-eye-show").classList.toggle("hidden", show);
-        AM("auth-eye-hide").classList.toggle("hidden", !show);
-        AM("auth-eye").setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
-        input.focus();
-      });
-
-      AM("auth-2fa-code").addEventListener("input", (e) => {
-        e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6);
-        if (e.target.value.length === 6) submitTwoFactor();
-      });
-
-      document.addEventListener("keydown", (e) => {
-        if (!modal.classList.contains("is-open")) return;
-        if (e.key === "Escape") { closeAuthModal(); return; }
-        if (e.key === "Tab") {
-          const focusables = modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])');
-          const list = Array.prototype.filter.call(focusables, (el) => el.offsetParent !== null);
-          if (!list.length) return;
-          const first = list[0];
-          const last = list[list.length - 1];
-          if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-          else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        }
-      });
-
-      // 支持 /?login=1 直接唤起登录框
-      try {
-        if (new URLSearchParams(location.search).get("login") === "1") openAuthModal();
-      } catch (e) {}
-
-      syncAuthButton();
-      bootstrapAuth(false);
-    })();
-
-    if (window.lucide) window.lucide.createIcons();
   </script>
 </body>
 </html>
