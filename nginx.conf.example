@@ -27,6 +27,12 @@ server {
         proxy_read_timeout 60s;
     }
 
+    # ---- 站点首页（web/home.html）交给 pay-hub 直出 ----
+    # 首页的样式/脚本/图片统一在 /site/ 下（不与 New API 前端的 /assets/ 抢路径），
+    # 所以除了根路径，还要把 /site/ 转给 pay-hub。
+    location = / { proxy_pass http://payhub; }
+    location /site/ { proxy_pass http://payhub; }
+
     # ---- 其余全部给 New API ----
     location / {
         proxy_pass http://127.0.0.1:3000;

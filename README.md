@@ -217,8 +217,15 @@ pay-hub/
 ├── oauth.go         # OAuth2 转换层（authorize / token / userinfo）
 ├── wx.go            # 公众号事件、扫码轮询、微信内授权、JSAPI 补单
 ├── admin.go         # 后台 API
-└── web/             # cashier.html / login.html / admin.html / qrcode.js（本地，不走 CDN）
+└── web/             # home.html（站点首页 + app.js/styles.css/assets）、cashier.html、login.html、admin.html、qrcode.js
 ```
+
+### 站点首页
+
+- `/` 与 `/home` 都出 `web/home.html`；优先读 `STORE_DIR/home.html`，改首页不用重新编译。
+- 首页样式/脚本/图片由 pay-hub 内嵌直出，统一挂在 `/site/` 下（`/site/styles.css`、`/site/app.js`、`/site/assets/*`），Nginx 需把 `/` 和 `/site/` 一并反代（见 `nginx.conf.example`）。放在 `/site/` 而不是 `/assets/`，是为了不和 New API 前端自己的 `/assets/` 冲突。
+- 旧版首页保留在 `web/home.legacy.html`，需要回退时把它复制成 `web/home.html` 即可。
+- 原始运维速查页移到 `/_info`。
 
 ---
 

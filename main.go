@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"html/template"
+	"io/fs"
 	"log"
 	"net"
 	"net/http"
@@ -11,7 +12,7 @@ import (
 	"time"
 )
 
-//go:embed web/*.html web/qrcode.js
+//go:embed web/*.html web/qrcode.js web/site
 var webFS embed.FS
 
 func main() {
@@ -56,6 +57,18 @@ func main() {
 		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		_, _ = w.Write(raw)
+	})
+
+	// 站点首页的静态资源（样式 / 脚本 / 图片）统一挂在 /site/ 下，
+	// 避免与 New API 前端的 /assets/ 抢路径。
+	siteFS, err := fs.Sub(webFS, "web/site")
+	if err != nil {
+		log.Fatalf("内嵌静态资源不可用: %v", err)
+	}
+	siteHandler := http.StripPrefix("/site/", http.FileServer(http.FS(siteFS)))
+	mux.HandleFunc("/site/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+		siteHandler.ServeHTTP(w, r)
 	})
 
 	// 易支付协议
@@ -126,11 +139,16 @@ func main() {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_, _ = w.Write([]byte(`{"ok":true,"service":"pay-hub","alipay":` + boolStr(app.ali.Enabled()) + `,"wechat":` + boolStr(app.wx.Enabled()) + `,"mp":` + boolStr(app.mp.Enabled()) + `,"mock":` + boolStr(cfg.Mock) + `}`))
 	})
+	// 站点根路径直接出首页（Nginx 只需 location = / 反代过来）
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/" {
 			http.NotFound(w, r)
 			return
 		}
+		app.handleHome(w, r)
+	})
+	// 运维速查页（内部入口链接），放在 /_info，避免占用根路径
+	mux.HandleFunc("/_info", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte(`<!doctype html><meta charset="utf-8"><title>pay-hub</title>
 <body style="font:15px/1.7 -apple-system,system-ui;max-width:640px;margin:12vh auto;padding:0 20px;color:#1b1f24">
