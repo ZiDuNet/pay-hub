@@ -1,0 +1,19 @@
+services:
+  pay-hub:
+    build: .
+    image: zidunet/pay-hub:latest
+    container_name: pay-hub
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      # 只监听本机回环，外部流量一律走 Nginx（微信回调必须 443）
+      - "127.0.0.1:9219:9219"
+    volumes:
+      - ./data:/data
+      - ./secrets:/secrets:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

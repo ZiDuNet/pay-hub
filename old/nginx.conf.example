@@ -1,0 +1,74 @@
+# LeeFun 前端 + New API 后端 的网关配置示例
+#
+# 分工：
+#   /                     → pay-hub（站点首页 + 前端 SPA + 静态资源）
+#   /static/              → pay-hub
+#   /paylogin/ /notify/ /oauth/ /wx/ /bff/ → pay-hub（支付、公众号登录、我们自己的业务接口）
+#   /api/                 → New API（控制面接口，内网转发）
+#
+# 关键点：
+#   1. 前端域名只承载页面与 /api 控制面；模型调用（/v1 等）走后端域名 ai.leefun.top，与本域名无关
+#   2. 同一域名同一端口，所以前端调 /api 是同源请求，Cookie 与 Origin 校验都正常
+#   3. 后端域名 ai.leefun.top 直接指向 New API（含它自带的 Web），不在本文件范围内
+
+upstream payhub { server 127.0.0.1:9219; keepalive 16; }
+upstream newapi { server 127.0.0.1:3000; keepalive 16; }
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name aiapi.leefun.top;
+
+    client_max_body_size 20m;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # ---------- New API：控制台接口 ----------
+    location /api/ {
+        proxy_pass http://newapi;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+    }
+
+    # ---------- pay-hub：支付 / 公众号登录 / 自有业务接口 ----------
+    location /paylogin/ { proxy_pass http://payhub; proxy_set_header Host $host;
+                          proxy_set_header X-Real-IP $remote_addr;
+                          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                          proxy_set_header X-Forwarded-Proto $scheme; }
+
+    # 以后我们自己的业务接口（工单、发票、运营）
+    location /bff/ { proxy_pass http://payhub; proxy_set_header Host $host;
+                     proxy_set_header X-Forwarded-Proto $scheme; }
+
+    # ---------- pay-hub：站点首页 + 前端 ----------
+    location / {
+        proxy_pass http://payhub;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+# 运维后台（New API 官方 UI）：只给内网或单独子域，不对公网开放
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ops.aiapi.leefun.top;
+
+    allow 10.0.0.0/8;
+    allow 127.0.0.1;
+    deny all;
+
+    location / {
+        proxy_pass http://newapi;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

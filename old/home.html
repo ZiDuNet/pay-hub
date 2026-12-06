@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeeFun AI - 企业级多模型 AI 中转站，稳定高并发接口分发平台</title>
+  <meta name="description" content="LeeFun AI 企业级 AI 中转站，一个 API Key 统一接入 GPT、Claude、Gemini、DeepSeek 等 30+ 主流大模型，支持企业专线并发、智能容灾与按量透明计费。" />
+  <link rel="icon" type="image/png" href="./site/assets/brand-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./site/styles.css?v=4" />
+</head>
+<body>
+  <!-- Sticky Liquid-Glass Floating Header -->
+  <header class="site-header">
+    <div class="container-shell">
+      <a href="#top" aria-label="LeeFun AI 首页" class="liquid-glass header-brand">
+        <img src="./site/assets/brand-logo.png" alt="LeeFun AI" width="24" height="24" />
+        <span class="font-heading header-brand-text">LeeFun AI</span>
+      </a>
+
+      <nav aria-label="Main" class="liquid-glass header-nav">
+        <a href="#top" class="nav-link is-active" data-i18n="nav.home">首页</a>
+        <a href="#capabilities" class="nav-link" data-i18n="nav.capabilities">中转能力</a>
+        <a href="#pricing" class="nav-link" data-i18n="nav.pricing">计费方案</a>
+        <a href="#quickstart" class="nav-link" data-i18n="nav.docs">接入文档</a>
+        <a href="https://aiapi.leefun.top/docs" target="_blank" rel="noopener" class="nav-link" data-i18n="nav.apidocs">API 文档</a>
+        <button type="button" class="nav-link" data-invoice-open data-i18n="nav.invoice">企业开票</button>
+      </nav>
+
+      <div class="liquid-glass header-controls">
+        <button type="button" class="header-cta" data-login-open data-i18n="nav.login">登录</button>
+
+        <button id="theme-toggle" type="button" class="icon-btn" aria-label="Switch theme">
+          <svg id="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="20" height="14" x="2" y="3" rx="2"></rect>
+            <line x1="8" x2="16" y1="21" y2="21"></line>
+            <line x1="12" x2="12" y1="17" y2="21"></line>
+          </svg>
+        </button>
+
+        <button id="lang-toggle" type="button" class="lang-btn" aria-expanded="false" aria-haspopup="listbox">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m5 8 6 6"></path>
+            <path d="m4 14 6-6 2-3"></path>
+            <path d="M2 5h12"></path>
+            <path d="M7 2h1"></path>
+            <path d="m22 22-5-10-5 10"></path>
+            <path d="M14 18h6"></path>
+          </svg>
+          <span id="lang-current">简体中文</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m6 9 6 6 6-6"></path>
+          </svg>
+        </button>
+
+        <div id="lang-dropdown" class="lang-dropdown" role="listbox" aria-label="选择语言">
+          <button type="button" class="lang-option" data-lang="en">
+            <span>English</span>
+            <span class="lang-check" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="lang-option is-selected" data-lang="zh">
+            <span>简体中文</span>
+            <span class="lang-check" aria-hidden="true">✓</span>
+          </button>
+        </div>
+
+        <button id="mobile-menu-btn" type="button" class="icon-btn mobile-menu-btn" aria-label="打开菜单" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="6" y2="6"></line>
+            <line x1="4" x2="20" y1="12" y2="12"></line>
+            <line x1="4" x2="20" y1="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="mobile-drawer" class="liquid-glass mobile-drawer">
+    <a href="#top" class="nav-link is-active" data-i18n="nav.home">首页</a>
+    <a href="#capabilities" class="nav-link" data-i18n="nav.capabilities">中转能力</a>
+    <a href="#pricing" class="nav-link" data-i18n="nav.pricing">计费方案</a>
+    <a href="#quickstart" class="nav-link" data-i18n="nav.docs">接入文档</a>
+    <a href="https://aiapi.leefun.top/docs" target="_blank" rel="noopener" class="nav-link" data-i18n="nav.apidocs">API 文档</a>
+    <button type="button" class="nav-link" data-invoice-open data-i18n="nav.invoice">企业开票</button>
+    <button type="button" class="nav-link nav-link-cta" data-login-open data-i18n="nav.login">登录</button>
+  </div>
+
+  <main id="top">
+    <!-- Section 1: Gargantua Hero -->
+    <section id="hero-section" class="hero-section">
+      <div class="hero-backdrop-glow" aria-hidden="true"></div>
+      <div id="gargantua-stage" class="hero-canvas-stage" aria-hidden="true">
+        <canvas id="gargantua-canvas"></canvas>
+      </div>
+      <div class="hero-scrim-mobile" aria-hidden="true"></div>
+      <div class="hero-scrim-desktop" aria-hidden="true"></div>
+
+      <div class="container-shell">
+        <div class="hero-content">
+          <div class="hero-eyebrow">
+            <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+            <span data-i18n="hero.eyebrow">企业级 AI 模型中转与加速网络</span>
+          </div>
+
+          <h1 class="font-heading hero-title">
+            <span data-i18n="hero.title1">一线直连</span><br />
+            <span data-i18n="hero.title2">万模汇聚</span>
+          </h1>
+
+          <p class="hero-subtitle">
+            <span data-i18n="hero.sub1">无需海外信用卡，一个 Key 畅调 GPT、Claude、Gemini 与 DeepSeek。</span><br />
+            <span data-i18n="hero.sub2">LeeFun AI 企业专线中转，高并发不限速，按量透明计费。</span>
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="#quickstart" class="btn-hero-primary" data-auth-cta data-auth-in="/dashboard/overview">
+              <span data-i18n="hero.ctaPrimary">立即获取 API Key</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14"></path>
+                <path d="m12 5 7 7-7 7"></path>
+              </svg>
+            </a>
+            <a href="#pricing" class="btn-hero-secondary" data-auth-cta data-auth-in="/pricing" data-i18n="hero.ctaSecondary">查看计费方案</a>
+          </div>
+
+          <div class="hero-star-links">
+            <a href="#capabilities" class="hero-star-link">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+              <span data-i18n="hero.trust1">100% OpenAI / Claude 协议兼容</span>
+            </a>
+            <a href="#pricing" class="hero-star-link">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+              <span data-i18n="hero.trust2">支付宝 / 微信 / 企业对公发票</span>
+            </a>
+          </div>
+
+          <div class="hero-stats">
+            <div class="hero-stat-item">
+              <span class="font-heading hero-stat-value">99.95%</span>
+              <span class="hero-stat-label" data-i18n="hero.statSla">SLA 专线可用性</span>
+            </div>
+            <div class="hero-stat-item">
+              <span class="font-heading hero-stat-value">30+</span>
+              <span class="hero-stat-label" data-i18n="hero.statProviders">主流模型厂商</span>
+            </div>
+            <div class="hero-stat-item">
+              <span class="font-heading hero-stat-value">&lt; 180ms</span>
+              <span class="hero-stat-label" data-i18n="hero.statLatency">中转首字延迟</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <span class="hero-inspiration-caption" data-i18n="hero.caption">LeeFun AI · 高可用智能算力中转枢纽</span>
+    </section>
+
+    <!-- Section 2: Product Demo -->
+    <section id="demo" class="page-section container-shell reveal-block">
+      <div class="section-header">
+        <div class="section-badge-wrap">
+          <span class="section-badge-spin" aria-hidden="true"></span>
+          <span class="section-badge-inner" data-i18n="demo.badge">控制台演示</span>
+        </div>
+        <h2 class="font-heading section-title" data-i18n="demo.title">看 LeeFun AI 如何运转</h2>
+        <p class="section-subtitle" data-i18n="demo.subtitle">
+          企业级通道池调度、实时健康熔断、按 Token 精准计费与日志审计——点击左下角按钮体验实时控制台视图。
+        </p>
+      </div>
+
+      <div id="demo-frame" class="demo-frame">
+        <div class="leefun-poster demo-poster">
+          <div class="leefun-orbit-stage" aria-hidden="true">
+            <div class="leefun-orbit-ring-outer"></div>
+            <div class="leefun-orbit-ring"></div>
+            <div class="leefun-hub-orb">
+              <img src="./site/assets/brand-logo.png" alt="LeeFun AI" width="38" height="38" />
+            </div>
+            <span class="leefun-orbit-chip" style="top:10%;left:14%;">OpenAI · GPT-5.5</span>
+            <span class="leefun-orbit-chip" style="top:6%;right:14%;">Anthropic · Claude</span>
+            <span class="leefun-orbit-chip" style="bottom:14%;left:8%;">Google · Gemini</span>
+            <span class="leefun-orbit-chip" style="bottom:8%;right:12%;">DeepSeek · V4</span>
+            <span class="leefun-orbit-chip" style="top:46%;left:-2%;">Meta · Llama 4</span>
+            <span class="leefun-orbit-chip" style="top:46%;right:-2%;">Qwen · 3.5</span>
+          </div>
+          <div class="leefun-poster-eyebrow">LEEFUN AI RELAY</div>
+          <h3 class="font-heading leefun-poster-title" data-i18n="demo.posterTitle">一个中转站，直连全球顶尖模型</h3>
+          <p class="leefun-poster-sub" data-i18n="demo.posterSub">多线路高速专线 · 自动故障切换 · 按量透明计费</p>
+        </div>
+
+        <!-- Interactive Live Console View when user clicks Play -->
+        <div class="demo-console" aria-live="polite">
+          <div class="demo-console-top">
+            <div style="display:flex;align-items:center;gap:0.6rem;">
+              <img src="./site/assets/brand-logo.png" alt="" width="20" height="20" />
+              <span class="font-heading" style="font-size:0.9rem;">LeeFun AI 商业控制台 · 实时状态</span>
+            </div>
+            <div class="demo-console-tabs">
+              <button type="button" class="demo-tab is-active" data-demo-tab="routes">加权调度池</button>
+              <button type="button" class="demo-tab" data-demo-tab="models">模型与倍率</button>
+              <button type="button" class="demo-tab" data-demo-tab="billing">账单与额度</button>
+            </div>
+          </div>
+          <div id="demo-console-body" class="demo-console-grid">
+            <div class="demo-metric-card">
+              <span style="font-size:0.75rem;color:#a1a1aa;">24 小时中转请求</span>
+              <strong class="font-heading" style="font-size:1.6rem;color:#fff;">3,482,190</strong>
+              <span style="font-size:0.72rem;color:#34d399;">成功率 99.97%</span>
+            </div>
+            <div class="demo-metric-card">
+              <span style="font-size:0.75rem;color:#a1a1aa;">专线平均首字延迟</span>
+              <strong class="font-heading" style="font-size:1.6rem;color:#fff;">172 ms</strong>
+              <span style="font-size:0.72rem;color:#38bdf8;">智能健康检测 + 毫秒级切换</span>
+            </div>
+            <div class="demo-metric-card">
+              <span style="font-size:0.75rem;color:#a1a1aa;">本月企业客户节省</span>
+              <strong class="font-heading" style="font-size:1.6rem;color:#fff;">¥48,920</strong>
+              <span style="font-size:0.72rem;color:#2dd4bf;">Prompt Cache 命中率 38.6%</span>
+            </div>
+            <div class="demo-console-table">
+              <div style="display:flex;justify-content:space-between;color:#a1a1aa;font-size:0.74rem;margin-bottom:0.2rem;">
+                <span>多路并发中转节点</span>
+                <span>统一端点 api.leefun.top/v1</span>
+              </div>
+              <div class="demo-row">
+                <span class="font-mono">gpt-5.5</span>
+                <span>US-East 企业专线池 (20 路)</span>
+                <span class="font-mono">168ms</span>
+                <span class="demo-pill-ok">● 在线</span>
+              </div>
+              <div class="demo-row">
+                <span class="font-mono">claude-opus-4-8</span>
+                <span>Vertex + Bedrock 混合通道</span>
+                <span class="font-mono">215ms</span>
+                <span class="demo-pill-ok">● 在线</span>
+              </div>
+              <div class="demo-row">
+                <span class="font-mono">deepseek-v4-pro</span>
+                <span>国内高速 BGP 专线节点</span>
+                <span class="font-mono">124ms</span>
+                <span class="demo-pill-ok">● 在线</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="demo-play-btn" type="button" class="demo-play-btn" aria-label="播放演示">
+          <svg id="demo-play-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Section 3: Ecosystem Marquee -->
+    <section class="marquee-section reveal-block">
+      <h2 class="marquee-heading" data-i18n="marquee.title">填上 Base URL 与 Key，即刻接入主流 AI 客户端与开发框架</h2>
+      <div class="marquee-viewport">
+        <div id="marquee-track" class="marquee-track"></div>
+      </div>
+    </section>
+
+    <!-- Section 4: Business Guarantees -->
+    <section class="page-section container-shell reveal-block">
+      <div class="section-header">
+        <div class="section-badge-wrap">
+          <span class="section-badge-spin" aria-hidden="true"></span>
+          <span class="section-badge-inner" data-i18n="partners.badge">服务保障</span>
+        </div>
+        <h2 class="font-heading section-title" data-i18n="partners.title">专为生产业务打造的中转基础设施</h2>
+        <p class="section-subtitle" data-i18n="partners.subtitle">
+          从个人开发者工具到高并发企业级 AI 应用，LeeFun AI 提供稳定、合规、省心的算力分发体验。
+        </p>
+      </div>
+
+      <div class="partners-box">
+        <div id="partners-grid" class="partners-grid"></div>
+      </div>
+    </section>
+
+    <!-- Section 5: Enterprise Capabilities Bento Grid -->
+    <section id="capabilities" class="page-section container-shell reveal-block">
+      <div class="section-header">
+        <div class="section-badge-wrap">
+          <span class="section-badge-spin" aria-hidden="true"></span>
+          <span class="section-badge-inner" data-i18n="bento.badge">核心能力</span>
+        </div>
+        <h2 class="font-heading section-title" data-i18n="bento.title">企业级 AI 中转能力</h2>
+        <p class="section-subtitle" data-i18n="bento.subtitle">
+          无需折腾多平台账号与海外卡，LeeFun AI 为你的所有应用提供统一端点、高并发池与精细化额度管理。
+        </p>
+      </div>
+
+      <div class="bento-grid">
+        <!-- Bento Card 1 -->
+        <article class="bento-card bento-col-1">
+          <div class="bento-preview">
+            <div class="api-mini-card">
+              <div style="font-size:0.9rem;font-weight:600;margin-bottom:0.25rem;" data-i18n="bento.c1.innerTitle">一套端点覆盖全部模型</div>
+              <div style="font-size:0.75rem;color:var(--muted-foreground);line-height:1.45;margin-bottom:0.75rem;" data-i18n="bento.c1.innerDesc">
+                100% 兼容 OpenAI / Claude 协议，替换一行配置即刻上线。
+              </div>
+              <label for="api-endpoint-demo" style="display:block;font-size:0.72rem;font-weight:500;" data-i18n="bento.c1.label">中转接口地址 (Base URL)</label>
+              <div class="api-input-row">
+                <input id="api-endpoint-demo" type="text" readonly value="https://api.leefun.top/v1" class="api-mini-input" />
+                <button id="copy-endpoint-btn" type="button" class="api-copy-btn">复制</button>
+              </div>
+            </div>
+          </div>
+          <div class="bento-body">
+            <svg class="bento-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path>
+            </svg>
+            <h3 class="font-heading bento-title" data-i18n="bento.c1.title">统一 API 接入</h3>
+            <p class="bento-desc" data-i18n="bento.c1.desc">一个 API Key 统一调度 30+ 厂商，无需维护多套 SDK。</p>
+          </div>
+        </article>
+
+        <!-- Bento Card 2 -->
+        <article class="bento-card bento-col-2">
+          <div class="bento-preview">
+            <div class="command-box">
+              <input id="model-search-input" type="text" class="command-search" placeholder="搜索模型（如 claude、gpt、deepseek）…" aria-label="搜索模型" />
+              <div id="model-search-list" class="command-list">
+                <div class="command-item">gpt-5.5</div>
+                <div class="command-item">claude-opus-4-8</div>
+                <div class="command-item">gemini-3.1-pro</div>
+                <div class="command-item">deepseek-v4-pro</div>
+                <div class="command-item">llama-4-maverick</div>
+                <div class="command-item">mistral-large-3</div>
+              </div>
+            </div>
+          </div>
+          <div class="bento-body">
+            <svg class="bento-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <h3 class="font-heading bento-title" data-i18n="bento.c2.title">百款前沿模型秒切</h3>
+            <p class="bento-desc" data-i18n="bento.c2.desc">同步官方最新旗舰模型与国产高性价比模型，随选随用。</p>
+          </div>
+        </article>
+
+        <!-- Bento Card 3 -->
+        <article class="bento-card bento-col-2">
+          <div class="bento-preview">
+            <div class="network-diagram">
+              <svg class="network-svg" viewBox="0 0 680 240" preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="beam-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#14e0b8" />
+                    <stop offset="50%" stop-color="#0ea5e9" />
+                    <stop offset="100%" stop-color="#38bdf8" />
+                  </linearGradient>
+                </defs>
+                <!-- Left User -> Hub -->
+                <path d="M 185 120 L 340 120" stroke="rgba(161,161,170,0.22)" stroke-width="1.5" fill="none" />
+                <path d="M 185 120 L 340 120" stroke="url(#beam-grad)" stroke-width="2" fill="none" class="beam-pulse" />
+                <!-- Hub -> 5 Providers -->
+                <path d="M 340 120 C 440 120, 460 28, 560 28" stroke="rgba(161,161,170,0.22)" stroke-width="1.5" fill="none" />
+                <path d="M 340 120 C 440 120, 460 74, 560 74" stroke="rgba(161,161,170,0.22)" stroke-width="1.5" fill="none" />
+                <path d="M 340 120 L 560 120" stroke="rgba(161,161,170,0.22)" stroke-width="1.5" fill="none" />
+                <path d="M 340 120 C 440 120, 460 166, 560 166" stroke="rgba(161,161,170,0.22)" stroke-width="1.5" fill="none" />
+                <path d="M 340 120 C 440 120, 460 212, 560 212" stroke="rgba(161,161,170,0.22)" stroke-width="1.5" fill="none" />
+
+                <path d="M 340 120 C 440 120, 460 28, 560 28" stroke="url(#beam-grad)" stroke-width="2" fill="none" class="beam-pulse delay-1" />
+                <path d="M 340 120 C 440 120, 460 74, 560 74" stroke="url(#beam-grad)" stroke-width="2" fill="none" class="beam-pulse delay-2" />
+                <path d="M 340 120 L 560 120" stroke="url(#beam-grad)" stroke-width="2" fill="none" class="beam-pulse delay-3" />
+                <path d="M 340 120 C 440 120, 460 166, 560 166" stroke="url(#beam-grad)" stroke-width="2" fill="none" class="beam-pulse delay-4" />
+                <path d="M 340 120 C 440 120, 460 212, 560 212" stroke="url(#beam-grad)" stroke-width="2" fill="none" class="beam-pulse delay-2" />
+              </svg>
+
+              <!-- User Node -->
+              <div class="network-node" style="left:calc(27% - 1.35rem);top:calc(50% - 1.35rem);width:2.7rem;height:2.7rem;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </div>
+
+              <!-- Central LeeFun AI Hub Node -->
+              <div class="network-node" style="left:calc(50% - 2rem);top:calc(50% - 2rem);width:4rem;height:4rem;box-shadow:0 0 32px rgba(20,224,184,0.28);border-color:rgba(20,224,184,0.35);">
+                <img src="./site/assets/brand-logo.png" alt="LeeFun AI Hub" width="32" height="32" />
+              </div>
+
+              <!-- 5 Provider Nodes -->
+              <div class="network-node" style="left:calc(82% - 1.25rem);top:calc(12% - 1.25rem);width:2.5rem;height:2.5rem;" title="OpenAI">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M12 3a4.5 4.5 0 0 1 3.9 2.25l3.1 5.37a4.5 4.5 0 0 1-2.25 6.19l-3.1 1.79a4.5 4.5 0 0 1-4.5 0l-3.1-1.79A4.5 4.5 0 0 1 3.8 10.62L6.9 5.25A4.5 4.5 0 0 1 12 3Z"></path>
+                  <circle cx="12" cy="12" r="2.2"></circle>
+                </svg>
+              </div>
+              <div class="network-node" style="left:calc(82% - 1.25rem);top:calc(31% - 1.25rem);width:2.5rem;height:2.5rem;" title="Anthropic">
+                <span style="font-size:0.78rem;font-weight:700;letter-spacing:-0.04em;">A\</span>
+              </div>
+              <div class="network-node" style="left:calc(82% - 1.25rem);top:calc(50% - 1.25rem);width:2.5rem;height:2.5rem;" title="Gemini">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="#38bdf8">
+                  <path d="M12 2c.4 5 4 8.6 9 9-5 .4-8.6 4-9 9-.4-5-4-8.6-9-9 5-.4 8.6-4 9-9Z"></path>
+                </svg>
+              </div>
+              <div class="network-node" style="left:calc(82% - 1.25rem);top:calc(69% - 1.25rem);width:2.5rem;height:2.5rem;" title="DeepSeek">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="#14e0b8">
+                  <path d="M19 10c-1.5-3.5-5-5-8.5-4.5C7 6 4.5 9 4.5 12.5S7 18.5 11 18.5c3.5 0 6.5-2 8-5.5l-2.5-.5c-1 2-2.8 3-5.5 3-2.5 0-4-1.5-4-3.5S8.5 8.5 11 8.5c2.2 0 4 .9 5 2.5l3-1Z"></path>
+                </svg>
+              </div>
+              <div class="network-node" style="left:calc(82% - 1.25rem);top:calc(88% - 1.25rem);width:2.5rem;height:2.5rem;" title="Qwen / Llama">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M18 8c-2 0-3.5 2-6 5-2.5-3-4-5-6-5a4 4 0 0 0 0 8c2 0 3.5-2 6-5 2.5 3 4 5 6 5a4 4 0 0 0 0-8Z"></path>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="bento-body">
+            <svg class="bento-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3"></circle>
+              <circle cx="6" cy="12" r="3"></circle>
+              <circle cx="18" cy="19" r="3"></circle>
+              <line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line>
+              <line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line>
+            </svg>
+            <h3 class="font-heading bento-title" data-i18n="bento.c3.title">多路并发与智能容灾</h3>
+            <p class="bento-desc" data-i18n="bento.c3.desc">企业账号池负载均衡，单路限流或抖动时毫秒级自动切流。</p>
+          </div>
+        </article>
+
+        <!-- Bento Card 4 -->
+        <article class="bento-card bento-col-1">
+          <div class="bento-preview">
+            <div class="calendar-widget">
+              <div class="cal-head">
+                <button id="cal-prev" type="button" class="cal-nav-btn" aria-label="Previous Month">‹</button>
+                <span id="cal-month-label">December 2026</span>
+                <button id="cal-next" type="button" class="cal-nav-btn" aria-label="Next Month">›</button>
+              </div>
+              <div id="cal-grid" class="cal-grid"></div>
+              <div id="cal-usage-readout" style="margin-top:0.55rem;padding-top:0.45rem;border-top:1px solid var(--border);font-size:0.7rem;color:var(--muted-foreground);display:flex;justify-content:space-between;">
+                <span>12月5日用量</span>
+                <strong style="color:var(--foreground);">4.2M · ¥38.60</strong>
+              </div>
+            </div>
+          </div>
+          <div class="bento-body">
+            <svg class="bento-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path>
+            </svg>
+            <h3 class="font-heading bento-title" data-i18n="bento.c4.title">透明用量与账单明细</h3>
+            <p class="bento-desc" data-i18n="bento.c4.desc">每次请求精确到 Token 计数，实时查看消耗与成本。</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 6: 3-Step Onboarding Process -->
+    <section id="quickstart" class="page-section container-shell reveal-block">
+      <div class="section-header">
+        <div class="section-badge-wrap">
+          <span class="section-badge-spin" aria-hidden="true"></span>
+          <span class="section-badge-inner" data-i18n="steps.badge">接入流程</span>
+        </div>
+        <h2 class="font-heading section-title" data-i18n="steps.title">三步开启 LeeFun AI 中转</h2>
+        <p class="section-subtitle" data-i18n="steps.subtitle">无需自建服务器与维护渠道，注册即可获得企业级多模型调用能力。</p>
+      </div>
+
+      <div class="steps-grid">
+        <article class="step-card">
+          <div class="step-top">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="20" height="14" x="2" y="5" rx="2"></rect>
+              <line x1="2" x2="22" y1="10" y2="10"></line>
+            </svg>
+            <span class="step-number">1</span>
+          </div>
+          <h3 class="font-heading step-title" data-i18n="steps.s1.title">注册与按量充值</h3>
+          <p class="step-desc" data-i18n="steps.s1.desc">支持微信、支付宝及企业对公打款，无月租门槛，额度永不过期。</p>
+        </article>
+
+        <article class="step-card">
+          <div class="step-top">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="7.5" cy="15.5" r="5.5"></circle>
+              <path d="m21 2-9.6 9.6"></path>
+              <path d="m15.5 7.5 3 3L22 7l-3-3"></path>
+            </svg>
+            <span class="step-number">2</span>
+          </div>
+          <h3 class="font-heading step-title" data-i18n="steps.s2.title">创建 API 令牌</h3>
+          <p class="step-desc" data-i18n="steps.s2.desc">一键生成多业务隔离 Key，可独立限制可用模型、额度与 IP 白名单。</p>
+        </article>
+
+        <article class="step-card">
+          <div class="step-top">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+            <span class="step-number">3</span>
+          </div>
+          <h3 class="font-heading step-title" data-i18n="steps.s3.title">替换 Base URL 即用</h3>
+          <p class="step-desc" data-i18n="steps.s3.desc">将请求地址改为 api.leefun.top/v1，无缝适配 Cherry Studio、Cline 及业务代码。</p>
+        </article>
+      </div>
+
+      <!-- Quickstart SDK Code Snippet -->
+      <div class="quickstart-box">
+        <div class="quickstart-head">
+          <div class="demo-console-tabs">
+            <button type="button" class="demo-tab is-active" data-code-tab="curl">cURL</button>
+            <button type="button" class="demo-tab" data-code-tab="python">Python (OpenAI SDK)</button>
+            <button type="button" class="demo-tab" data-code-tab="node">Node.js</button>
+          </div>
+          <button id="copy-code-btn" type="button" class="api-copy-btn">复制代码</button>
+        </div>
+        <pre id="quickstart-code" class="quickstart-code">curl https://api.leefun.top/v1/chat/completions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer sk-leefun-your-api-key" \
+  -d '{
+    "model": "claude-opus-4-8",
+    "messages": [{"role": "user", "content": "你好，介绍一下 LeeFun AI 中转站"}]
+  }'</pre>
+      </div>
+    </section>
+
+    <!-- Section 7: Commercial Plans / Pricing -->
+    <section id="pricing" class="page-section container-shell reveal-block">
+      <div class="section-header">
+        <div class="section-badge-wrap">
+          <span class="section-badge-spin" aria-hidden="true"></span>
+          <span class="section-badge-inner" data-i18n="pricing.badge">计费方案</span>
+        </div>
+        <h2 class="font-heading section-title" data-i18n="pricing.title">透明按量计费，灵活适配个人与企业</h2>
+        <p class="section-subtitle" data-i18n="pricing.subtitle">无隐藏加价与强制包月，按实际 Token 消耗计费；团队与企业大客户享受阶梯折扣与独享专线。</p>
+      </div>
+
+      <div class="pricing-grid">
+        <article class="pricing-card">
+          <span class="pricing-badge" data-i18n="pricing.p1.badge">个人 / 开发者</span>
+          <div>
+            <h3 class="font-heading step-title" data-i18n="pricing.p1.title">按量随心充</h3>
+            <div class="font-heading pricing-price">¥10 <span style="font-size:0.85rem;font-weight:400;color:var(--muted-foreground);">起充 · 永不过期</span></div>
+          </div>
+          <ul class="pricing-list">
+            <li><span class="pricing-check">✓</span><span>全站 100+ 主流模型全开放</span></li>
+            <li><span class="pricing-check">✓</span><span>标准高并发池（最高 120 RPM）</span></li>
+            <li><span class="pricing-check">✓</span><span>适配 Cherry Studio / Cline / Cursor</span></li>
+            <li><span class="pricing-check">✓</span><span>微信 / 支付宝即时到账</span></li>
+          </ul>
+          <a href="#quickstart" class="pricing-cta" data-i18n="pricing.p1.cta">立即充值体验</a>
+        </article>
+
+        <article class="pricing-card is-featured">
+          <span class="pricing-badge" data-i18n="pricing.p2.badge">最受欢迎 · 团队版</span>
+          <div>
+            <h3 class="font-heading step-title" data-i18n="pricing.p2.title">商业高并发专线</h3>
+            <div class="font-heading pricing-price">官方倍率 <span style="font-size:0.85rem;font-weight:400;color:var(--muted-foreground);">阶梯 7.5 折起</span></div>
+          </div>
+          <ul class="pricing-list">
+            <li><span class="pricing-check">✓</span><span>独立企业高速路由通道，低至 120ms</span></li>
+            <li><span class="pricing-check">✓</span><span>多成员分组 & 子 Key 配额分账管理</span></li>
+            <li><span class="pricing-check">✓</span><span>99.95% SLA 保障 + 自动熔断切换</span></li>
+            <li><span class="pricing-check">✓</span><span>支持企业对公打款与增值税专票</span></li>
+          </ul>
+          <a href="#quickstart" class="pricing-cta" data-i18n="pricing.p2.cta">开通团队控制台</a>
+        </article>
+
+        <article class="pricing-card">
+          <span class="pricing-badge" data-i18n="pricing.p3.badge">政企 / 大客户</span>
+          <div>
+            <h3 class="font-heading step-title" data-i18n="pricing.p3.title">独享资源池与定制</h3>
+            <div class="font-heading pricing-price">按需定制 <span style="font-size:0.85rem;font-weight:400;color:var(--muted-foreground);">1v1 技术对接</span></div>
+          </div>
+          <ul class="pricing-list">
+            <li><span class="pricing-check">✓</span><span>独享上游并发配额与专属出口 IP</span></li>
+            <li><span class="pricing-check">✓</span><span>请求内容零留存隐私合规承诺</span></li>
+            <li><span class="pricing-check">✓</span><span>支持私有 VPC 接入与定制模型路由</span></li>
+            <li><span class="pricing-check">✓</span><span>7×24 专属技术群响应支持</span></li>
+          </ul>
+          <a href="https://fde.leefun.top/" target="_blank" rel="noopener" class="pricing-cta" data-i18n="pricing.p3.cta">联系商务顾问</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 8: Final CTA Banner -->
+    <section class="page-section container-shell reveal-block">
+      <div class="cta-banner">
+        <div class="cta-lamp-left" aria-hidden="true"></div>
+        <div class="cta-lamp-right" aria-hidden="true"></div>
+        <div class="cta-lamp-glow" aria-hidden="true"></div>
+
+        <h2 class="font-heading cta-title" data-i18n="cta.title">开启稳定高效的 AI 智算中转</h2>
+        <p class="cta-subtitle" data-i18n="cta.subtitle">
+          一个 Key 连接全球顶尖大模型，告别封号与跨境支付烦恼，让你的 AI 业务全天候稳定运行。
+        </p>
+        <a href="#quickstart" class="btn-cta-blue">
+          <span data-i18n="cta.button">获取 API Key 开始接入</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14"></path>
+            <path d="m12 5 7 7-7 7"></path>
+          </svg>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Section 9: Footer + Decorative Outlined LEEFUN AI Wordmark -->
+  <footer class="site-footer">
+    <div class="footer-top-pill" aria-hidden="true"></div>
+
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand-row">
+          <img src="./site/assets/brand-logo.png" alt="LeeFun AI" width="28" height="28" />
+          <span class="font-heading" style="font-size:1.125rem;">LeeFun AI</span>
+        </div>
+        <p class="footer-tagline" data-i18n="footer.tagline">企业级多模型 AI 中转站与智能算力分发平台。</p>
+        <p class="footer-tagline">
+          <span data-i18n="footer.builtBy">由</span>
+          <a href="https://fde.leefun.top/" target="_blank" rel="noopener" style="text-decoration:underline;text-underline-offset:3px;">栗方科技 · LeeFun AI</a>
+          <span data-i18n="footer.builtSuffix">提供运营服务</span>
+        </p>
+      </div>
+
+      <div>
+        <h3 class="footer-col-title" data-i18n="footer.aboutTitle">产品与服务</h3>
+        <ul class="footer-links">
+          <li><a href="#demo" data-i18n="footer.aboutDetail">控制台演示</a></li>
+          <li><a href="#capabilities" data-i18n="footer.aboutCap">中转核心能力</a></li>
+          <li><a href="#pricing" data-i18n="footer.aboutPricing">透明计费方案</a></li>
+          <li><a href="#quickstart" data-i18n="footer.aboutQuick">三步快速接入</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="footer-col-title" data-i18n="footer.docsTitle">接入指南</h3>
+        <ul class="footer-links">
+          <li><a href="#quickstart" data-i18n="footer.docsQuickstart">OpenAI 协议替换</a></li>
+          <li><a href="#capabilities" data-i18n="footer.docsModels">可用模型清单</a></li>
+          <li><a href="#pricing" data-i18n="footer.docsInvoice">企业发票与对公</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 class="footer-col-title" data-i18n="footer.ecoTitle">官方生态</h3>
+        <ul class="footer-links">
+          <li>
+            <a href="https://fde.leefun.top/" target="_blank" rel="noopener">
+              栗方科技 FDE
+              <span class="footer-eco-desc" data-i18n="footer.ecoFde">现场部署工程师 · 让 AI 真正用进企业</span>
+            </a>
+          </li>
+          <li>
+            <a href="#capabilities">
+              LeeFun Relay API
+              <span class="footer-eco-desc" data-i18n="footer.ecoRelay">统一多模型中转接口 api.leefun.top/v1</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span data-i18n="footer.copyright">© 2026 LeeFun AI (栗方科技). 保留所有权利。</span>
+    </div>
+
+    <div id="footer-wordmark" class="footer-wordmark-wrap" aria-hidden="true">
+      <svg class="footer-wordmark-svg" viewBox="0 0 360 100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wordmarkGradient" gradientUnits="userSpaceOnUse" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#14e0b8" />
+            <stop offset="50%" stop-color="#00d2ff" />
+            <stop offset="100%" stop-color="#0284c7" />
+          </linearGradient>
+          <radialGradient id="wordmarkMaskGrad" gradientUnits="userSpaceOnUse" cx="180" cy="50" r="75">
+            <stop offset="0%" stop-color="white" stop-opacity="0.95" />
+            <stop offset="100%" stop-color="black" stop-opacity="0" />
+          </radialGradient>
+          <mask id="wordmarkRevealMask">
+            <rect x="0" y="0" width="360" height="100" fill="url(#wordmarkMaskGrad)" />
+          </mask>
+        </defs>
+        <text
+          x="50%"
+          y="54%"
+          text-anchor="middle"
+          dominant-baseline="middle"
+          fill="transparent"
+          stroke="currentColor"
+          stroke-opacity="0.18"
+          stroke-width="0.35"
+          style="font-family: Helvetica, Arial, sans-serif; font-size: 56px; font-weight: 700; letter-spacing: 0.03em;"
+        >LEEFUN AI</text>
+        <text
+          id="wordmark-hover-text"
+          x="50%"
+          y="54%"
+          text-anchor="middle"
+          dominant-baseline="middle"
+          fill="transparent"
+          stroke="url(#wordmarkGradient)"
+          stroke-width="0.65"
+          mask="url(#wordmarkRevealMask)"
+          opacity="0"
+          style="font-family: Helvetica, Arial, sans-serif; font-size: 56px; font-weight: 700; letter-spacing: 0.03em; transition: opacity 0.25s ease;"
+        >LEEFUN AI</text>
+      </svg>
+    </div>
+  </footer>
+
+  <!-- Floating Back to Top -->
+  <button id="back-to-top" type="button" class="back-to-top" aria-label="回到顶部">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m18 15-6-6-6 6"></path>
+    </svg>
+  </button>
+
+  <!-- 企业开票弹窗（沿用站点原菜单的开票说明） -->
+  <div id="invoice-modal" class="invoice-modal" role="dialog" aria-modal="true" aria-labelledby="invoice-title" hidden>
+    <div class="invoice-backdrop" data-invoice-close></div>
+    <div class="invoice-panel liquid-glass" role="document">
+      <div class="invoice-head">
+        <div>
+          <h2 id="invoice-title" class="font-heading invoice-title" data-i18n="invoice.title">企业开票</h2>
+          <p class="invoice-subtitle" data-i18n="invoice.subtitle">微信扫码，提交开票信息</p>
+        </div>
+        <button type="button" class="icon-btn" aria-label="关闭" data-invoice-close>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="invoice-body">
+        <div class="invoice-qr has-image" id="invoice-qr">
+          <img src="./site/assets/invoice-qr.png" alt="企业开票二维码：微信扫码添加开票专员" width="172" height="172" loading="lazy" />
+        </div>
+        <p class="invoice-qr-hint" data-i18n="invoice.qrHint">微信扫码添加开票专员，备注「开票 + 订单号」</p>
+
+        <ol class="invoice-steps">
+          <li><span class="step-no">1</span><span data-i18n="invoice.step1">添加后发送：订单号 + 发票抬头（个人或企业）</span></li>
+          <li><span class="step-no">2</span><span data-i18n="invoice.step2">企业专票再补：纳税人识别号、开户行及账号、注册地址与电话</span></li>
+          <li><span class="step-no">3</span><span data-i18n="invoice.step3">支持增值税普通发票 / 专用发票，电子发票发送至你预留的邮箱</span></li>
+          <li><span class="step-no">4</span><span data-i18n="invoice.step4">提交后 1–3 个工作日开具，开票金额以实际到账金额为准</span></li>
+        </ol>
+
+        <p class="invoice-note" data-i18n="invoice.note">需要合同用印、对公转账或纸质专票，请在添加后直接说明。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 登录弹窗（对接 New API /api/user/login） -->
+  <div id="login-modal" class="login-modal" role="dialog" aria-modal="true" aria-labelledby="login-title" hidden>
+    <div class="login-backdrop" data-login-close></div>
+    <div class="login-panel liquid-glass" role="document">
+      <div class="login-head">
+        <div>
+          <h2 id="login-title" class="font-heading login-title">登录 LeeFun AI</h2>
+          <p id="login-subtitle" class="login-subtitle">网关账号 · 令牌与配额控制台</p>
+        </div>
+        <button type="button" class="icon-btn" aria-label="关闭登录窗口" data-login-close>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div id="login-alert" class="login-alert" data-kind="error" hidden></div>
+
+      <form id="login-form" class="login-form" novalidate>
+        <div class="login-field">
+          <label class="login-label" for="login-username">用户名</label>
+          <input id="login-username" name="username" type="text" class="login-input" placeholder="请输入网关账号" autocomplete="username" spellcheck="false" />
+        </div>
+
+        <div class="login-field">
+          <div class="login-label-row">
+            <label class="login-label" for="login-password">密码</label>
+            <a id="login-forgot" href="/forgot-password" class="login-link">忘记密码？</a>
+          </div>
+          <div class="login-password-wrap">
+            <input id="login-password" name="password" type="password" class="login-input" placeholder="请输入登录密码" autocomplete="current-password" />
+            <button id="login-eye" type="button" class="login-eye" aria-label="显示密码">
+              <svg class="login-eye-show" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg class="login-eye-hide" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"></path><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"></path><path d="M6.61 6.61A13.5 13.5 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"></path><path d="m2 2 20 20"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="login-turnstile" class="login-turnstile"></div>
+
+        <button id="login-submit" type="submit" class="login-submit">
+          <span id="login-submit-label">登录</span>
+          <span id="login-submit-spinner" class="login-spinner" hidden></span>
+        </button>
+      </form>
+
+      <form id="login-2fa-form" class="login-form" novalidate hidden>
+        <div class="login-field">
+          <label class="login-label" for="login-2fa-code">动态验证码</label>
+          <input id="login-2fa-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="login-input login-input-code" placeholder="000000" />
+        </div>
+        <p class="login-hint">该账号已开启动态口令保护，请输入认证器中的 6 位验证码。</p>
+        <button id="login-2fa-submit" type="submit" class="login-submit">
+          <span id="login-2fa-label">验证并登录</span>
+          <span id="login-2fa-spinner" class="login-spinner" hidden></span>
+        </button>
+        <button id="login-2fa-back" type="button" class="login-back">返回重新登录</button>
+      </form>
+
+      <div class="login-foot">
+        <span>还没有账号？<a id="login-register" href="/register" class="login-link">立即注册</a></span>
+        <div class="login-foot-links">
+          <a id="login-passkey" href="/login" class="login-link">通行密钥 / 第三方登录</a>
+          <a id="login-terms" href="/about" class="login-link">服务条款</a>
+        </div>
+        <p class="login-security">登录凭据经本域网关直接校验，密码以 RSA-OAEP 加密传输，不经过任何第三方中转。</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="./site/assets/logos-data.js?v=3"></script>
+  <script src="./site/app.js?v=3"></script>
+  <script>
+    // 企业开票弹窗：桌面 / 移动端菜单都可触发，Esc 与遮罩可关闭
+    (function () {
+      var modal = document.getElementById('invoice-modal');
+      if (!modal) return;
+      var openers = document.querySelectorAll('[data-invoice-open]');
+      var closers = modal.querySelectorAll('[data-invoice-close]');
+
+      function open() {
+        modal.hidden = false;
+        document.documentElement.style.overflow = 'hidden';
+        requestAnimationFrame(function () { modal.classList.add('is-open'); });
+        var drawer = document.getElementById('mobile-drawer');
+        if (drawer) drawer.classList.remove('is-open');
+      }
+      function close() {
+        modal.classList.remove('is-open');
+        document.documentElement.style.overflow = '';
+        setTimeout(function () { modal.hidden = true; }, 200);
+      }
+
+      openers.forEach(function (el) { el.addEventListener('click', function (e) { e.preventDefault(); open(); }); });
+      closers.forEach(function (el) { el.addEventListener('click', close); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) close(); });
+    })();
+  </script>
+
+  <script>
+    // 登录弹窗：直接对接 New API 的 /api/user/login（账号密码 / 2FA / 密码加密 / Turnstile）
+    (function () {
+      var modal = document.getElementById('login-modal');
+      if (!modal) return;
+
+      var $ = function (id) { return document.getElementById(id); };
+      var state = { status: null, statusLoaded: false, flowToken: '', turnstileToken: '', widgetId: null, turnstileRequested: false, busy: false, lastFocus: null };
+
+      function lang() { return (document.documentElement.lang || 'zh-CN').indexOf('en') === 0 ? 'en' : 'zh'; }
+      function txt(zh, en) { return lang() === 'en' ? en : zh; }
+
+      function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+      function setAlert(message, kind, trusted) {
+        var box = $('login-alert');
+        if (!box) return;
+        if (!message) { box.hidden = true; box.innerHTML = ''; return; }
+        box.setAttribute('data-kind', kind || 'error');
+        box.innerHTML = '<span>' + (trusted ? message : esc(message)) + '</span>';
+        box.hidden = false;
+      }
+
+      function setStep(step) {
+        $('login-form').hidden = step !== 'login';
+        $('login-2fa-form').hidden = step !== '2fa';
+        $('login-title').textContent = step === '2fa' ? txt('两步验证', 'Two-factor verification') : txt('登录 LeeFun AI', 'Sign in to LeeFun AI');
+        $('login-subtitle').textContent = step === '2fa' ? txt('该账号已开启动态口令保护', 'This account is protected by a one-time code') : txt('网关账号 · 令牌与配额控制台', 'Gateway account · tokens & quota console');
+        setAlert('');
+        if (step === '2fa') {
+          var code = $('login-2fa-code');
+          code.value = '';
+          setTimeout(function () { code.focus(); }, 60);
+        }
+      }
+
+      function setBusy(kind, busy) {
+        state.busy = busy;
+        var btn = kind === '2fa' ? $('login-2fa-submit') : $('login-submit');
+        var spinner = kind === '2fa' ? $('login-2fa-spinner') : $('login-submit-spinner');
+        var label = kind === '2fa' ? $('login-2fa-label') : $('login-submit-label');
+        if (!btn) return;
+        btn.disabled = busy;
+        if (spinner) spinner.hidden = !busy;
+        if (label) label.textContent = busy ? txt('正在验证…', 'Verifying…') : (kind === '2fa' ? txt('验证并登录', 'Verify & sign in') : txt('登录', 'Sign in'));
+      }
+
+      function open() {
+        state.lastFocus = document.activeElement;
+        modal.hidden = false;
+        document.documentElement.style.overflow = 'hidden';
+        requestAnimationFrame(function () { modal.classList.add('is-open'); });
+        var drawer = $('mobile-drawer');
+        if (drawer) drawer.classList.remove('is-open');
+        setStep('login');
+        setTimeout(function () { var el = $('login-username'); if (el) el.focus(); }, 120);
+        bootstrap(true);
+      }
+
+      function close() {
+        if (modal.hidden) return;
+        modal.classList.remove('is-open');
+        document.documentElement.style.overflow = '';
+        setTimeout(function () { modal.hidden = true; }, 200);
+        if (state.lastFocus && typeof state.lastFocus.focus === 'function') state.lastFocus.focus();
+      }
+
+      function redirectTarget() {
+        var target = '/dashboard/overview';
+        try {
+          var q = new URLSearchParams(location.search).get('redirect');
+          if (q && q.charAt(0) === '/') target = q;
+        } catch (e) {}
+        return target;
+      }
+
+      function finish() {
+        var label = $('login-submit-label');
+        if (label) label.textContent = txt('登录成功，正在进入…', 'Signed in, redirecting…');
+        setTimeout(function () { location.href = redirectTarget(); }, 380);
+      }
+
+      function hasSessionHint() {
+        return document.cookie.split('; ').some(function (c) { return c.indexOf('new_api_has_session=') === 0; });
+      }
+
+      function syncButton() {
+        var loggedIn = hasSessionHint();
+        document.querySelectorAll('[data-login-open]').forEach(function (el) {
+          el.setAttribute('data-mode', loggedIn ? 'console' : 'login');
+          if (loggedIn) {
+            el.removeAttribute('data-i18n');
+            el.textContent = txt('控制台', 'Console');
+          } else {
+            el.setAttribute('data-i18n', 'nav.login');
+            el.textContent = txt('登录', 'Sign in');
+          }
+        });
+      }
+
+      async function status() {
+        if (state.statusLoaded) return state.status;
+        state.statusLoaded = true;
+        try {
+          var res = await fetch('/api/status', { cache: 'no-store', credentials: 'same-origin' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          var json = await res.json();
+          state.status = (json && json.data) || null;
+        } catch (e) { state.status = null; }
+        return state.status;
+      }
+
+      function mountTurnstile() {
+        var st = state.status;
+        if (!st || !st.turnstile_check || !st.turnstile_site_key) return;
+        if (!window.turnstile || state.widgetId !== null) return;
+        var box = $('login-turnstile');
+        if (!box) return;
+        try {
+          state.widgetId = window.turnstile.render(box, {
+            sitekey: st.turnstile_site_key,
+            theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+            language: lang() === 'en' ? 'en' : 'zh-cn',
+            callback: function (token) { state.turnstileToken = token; },
+            'expired-callback': function () { state.turnstileToken = ''; },
+            'error-callback': function () { state.turnstileToken = ''; }
+          });
+        } catch (e) { setAlert(txt('人机验证组件初始化失败，请刷新页面后重试。', 'Human verification failed to initialize. Please refresh.')); }
+      }
+
+      function loadTurnstile() {
+        if (window.turnstile) { mountTurnstile(); return; }
+        if (state.turnstileRequested) return;
+        state.turnstileRequested = true;
+        window.__lfTurnstileReady = function () { mountTurnstile(); };
+        var s = document.createElement('script');
+        s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__lfTurnstileReady';
+        s.async = true; s.defer = true;
+        s.onerror = function () { setAlert(txt('人机验证脚本加载失败，请检查网络或广告拦截插件。', 'Verification script failed to load.')); };
+        document.head.appendChild(s);
+      }
+
+      async function bootstrap(withTurnstile) {
+        var st = await status();
+        if (st && withTurnstile && st.turnstile_check) loadTurnstile();
+        syncButton();
+      }
+
+      function pemToArrayBuffer(pem) {
+        var body = pem.replace(/-----BEGIN [^-]+-----/g, '').replace(/-----END [^-]+-----/g, '').replace(/\s+/g, '');
+        var bin = atob(body);
+        var bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes.buffer;
+      }
+
+      function bufferToBase64(buf) {
+        var bytes = new Uint8Array(buf), str = '';
+        for (var i = 0; i < bytes.length; i++) str += String.fromCharCode(bytes[i]);
+        return btoa(str);
+      }
+
+      async function encryptPassword(password) {
+        if (!window.crypto || !window.crypto.subtle) throw new Error(txt('当前页面非 HTTPS 环境，浏览器已禁用加密接口', 'Web Crypto is unavailable outside HTTPS'));
+        var keyRes = await fetch('/api/user/login/encryption-key', { cache: 'no-store' });
+        var keyJson = await keyRes.json();
+        var key = keyJson && keyJson.data;
+        if (!key || !key.kid || !key.public_key) throw new Error(txt('服务端加密公钥不可用', 'Server encryption key unavailable'));
+        var cryptoKey = await window.crypto.subtle.importKey('spki', pemToArrayBuffer(key.public_key), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+        var payload = new TextEncoder().encode(password);
+        var limit = (cryptoKey.algorithm.modulusLength / 8) - 66;
+        if (payload.length > limit) throw new Error(txt('密码过长，请缩短后重试', 'Password too long'));
+        var cipher = await window.crypto.subtle.encrypt({ name: 'RSA-OAEP' }, cryptoKey, payload);
+        return { password_encrypted: bufferToBase64(cipher), encryption_key_id: key.key_id || key.kid };
+      }
+
+      async function submitLogin(event) {
+        if (event) event.preventDefault();
+        if (state.busy) return;
+        var username = ($('login-username').value || '').trim();
+        var password = $('login-password').value || '';
+        if (!username) { setAlert(txt('请输入用户名。', 'Please enter your username.')); $('login-username').focus(); return; }
+        if (!password) { setAlert(txt('请输入登录密码。', 'Please enter your password.')); $('login-password').focus(); return; }
+
+        var st = await status();
+        if (st && st.password_login_enabled === false) {
+          setAlert(txt('管理员已关闭密码登录，请使用<a href="/login" style="text-decoration:underline">通行密钥 / 第三方登录</a>。', 'Password login is disabled. Please use <a href="/login" style="text-decoration:underline">passkey / third-party login</a>.'), 'error', true);
+          return;
+        }
+        if (st && st.turnstile_check && !state.turnstileToken) { setAlert(txt('请先完成人机验证。', 'Please complete the human verification first.')); return; }
+
+        var body = { username: username };
+        if (st && st.password_login_encryption_enabled) {
+          try { Object.assign(body, await encryptPassword(password)); }
+          catch (e) { setAlert(txt('密码加密失败：', 'Password encryption failed: ') + (e && e.message ? e.message : 'unknown')); return; }
+        } else {
+          body.password = password;
+        }
+
+        var query = '';
+        if (st && st.turnstile_check) query = '?turnstile=' + encodeURIComponent(state.turnstileToken || '');
+
+        setBusy('login', true);
+        try {
+          var res = await fetch('/api/user/login' + query, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          var json = await res.json().catch(function () { return {}; });
+          var data = json && json.data;
+
+          if (data && data.require_verification) {
+            state.flowToken = data.flow_token || '';
+            var methods = (data.methods || []).map(function (m) { return m && m.method; });
+            if (methods.length && methods.indexOf('2fa') === -1) {
+              setAlert(txt('该账号需使用<a href="/login" style="text-decoration:underline">通行密钥</a>完成验证，请前往标准登录页。', 'This account requires a passkey. Please use the standard login page.'), 'error', true);
+              return;
+            }
+            setStep('2fa');
+            return;
+          }
+
+          if (json && json.success) { finish(); return; }
+
+          if (state.widgetId !== null && window.turnstile) {
+            try { window.turnstile.reset(state.widgetId); } catch (e) {}
+            state.turnstileToken = '';
+          }
+          setAlert((json && json.message) ? json.message : txt('登录失败，请检查用户名与密码。', 'Login failed. Check your username and password.'));
+        } catch (e) {
+          setAlert(txt('无法连接网关：', 'Cannot reach gateway: ') + (e && e.message ? e.message : 'network error'));
+        } finally {
+          setBusy('login', false);
+        }
+      }
+
+      async function submitTwoFactor(event) {
+        if (event) event.preventDefault();
+        if (state.busy) return;
+        var code = ($('login-2fa-code').value || '').replace(/\s/g, '');
+        if (!/^\d{6}$/.test(code)) { setAlert(txt('请输入 6 位动态验证码。', 'Please enter the 6-digit code.')); return; }
+        if (!state.flowToken) { setAlert(txt('验证会话已失效，请返回重新登录。', 'Verification session expired. Please sign in again.')); return; }
+
+        setBusy('2fa', true);
+        try {
+          var res = await fetch('/api/user/login/2fa', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ flow_token: state.flowToken, code: code })
+          });
+          var json = await res.json().catch(function () { return {}; });
+          if (json && json.success) { finish(); return; }
+          setAlert((json && json.message) ? json.message : txt('验证码错误或已过期。', 'Invalid or expired code.'));
+        } catch (e) {
+          setAlert(txt('无法连接网关：', 'Cannot reach gateway: ') + (e && e.message ? e.message : 'network error'));
+        } finally {
+          setBusy('2fa', false);
+        }
+      }
+
+      document.querySelectorAll('[data-login-open]').forEach(function (el) {
+        el.addEventListener('click', function (e) {
+          e.preventDefault();
+          if (el.getAttribute('data-mode') === 'console') { location.href = redirectTarget(); return; }
+          open();
+        });
+      });
+      document.querySelectorAll('[data-auth-cta]').forEach(function (el) {
+        el.addEventListener('click', function (e) {
+          e.preventDefault();
+          if (hasSessionHint()) { location.href = el.getAttribute('data-auth-in') || '/dashboard/overview'; return; }
+          open();
+        });
+      });
+      modal.querySelectorAll('[data-login-close]').forEach(function (el) { el.addEventListener('click', close); });
+      $('login-form').addEventListener('submit', submitLogin);
+      $('login-2fa-form').addEventListener('submit', submitTwoFactor);
+      $('login-2fa-back').addEventListener('click', function () { state.flowToken = ''; setStep('login'); });
+
+      $('login-eye').addEventListener('click', function () {
+        var input = $('login-password');
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        document.querySelector('.login-eye-show').hidden = show;
+        document.querySelector('.login-eye-hide').hidden = !show;
+        $('login-eye').setAttribute('aria-label', show ? txt('隐藏密码', 'Hide password') : txt('显示密码', 'Show password'));
+        input.focus();
+      });
+
+      $('login-2fa-code').addEventListener('input', function (e) {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+        if (e.target.value.length === 6) submitTwoFactor();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (modal.hidden) return;
+        if (e.key === 'Escape') { close(); return; }
+        if (e.key === 'Tab') {
+          var list = Array.prototype.filter.call(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])'), function (el) { return el.offsetParent !== null; });
+          if (!list.length) return;
+          var first = list[0], last = list[list.length - 1];
+          if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+          else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        }
+      });
+
+      // 语言切换后重新同步登录/控制台文案
+      document.querySelectorAll('.lang-option').forEach(function (opt) {
+        opt.addEventListener('click', function () { setTimeout(syncButton, 0); });
+      });
+
+      try { if (new URLSearchParams(location.search).get('login') === '1') open(); } catch (e) {}
+      syncButton();
+      bootstrap(false);
+    })();
+  </script>
+</body>
+</html>
