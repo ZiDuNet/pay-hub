@@ -32,3 +32,6 @@ pay-hub-api/dist/
 *.db
 *.db-wal
 *.db-shm
+
+# Single-container deployment data
+/data/

@@ -1,0 +1,50 @@
+# One container serves both the SPA and the extension API.
+#
+# new-api stays a separate service — it is a Go binary with its own lifecycle.
+
+services:
+  pay-hub:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pay-hub:latest
+    container_name: pay-hub
+    restart: unless-stopped
+
+    # Loopback only: Nginx terminates TLS and is the only caller.
+    ports:
+      - '127.0.0.1:13002:13002'
+
+    environment:
+      # Point this at the new-api service on the same Docker network.
+      NEW_API_BASE_URL: http://new-api:3000
+      DATA_DIR: /data
+      PUBLIC_DIR: /app/public
+      PORT: '13002'
+      CORS_ORIGINS: ''
+
+    volumes:
+      # Bind mount: SQLite file visible on the host, survives `down -v`.
+      - ./data:/data
+
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:13002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+    # Uncomment when new-api is defined in this same compose file.
+    # depends_on:
+    #   new-api:
+    #     condition: service_started

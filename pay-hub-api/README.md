@@ -112,23 +112,34 @@ validates:
 docker compose config
 ```
 
-## Nginx (same-origin deployment)
+## Deployment (single container)
 
-The SPA, `new-api`, and this service share **one domain**. No CORS, no
-`withCredentials` juggling, no cookie-domain tricks — the browser only ever
-talks to one origin.
-
-### Topology
+The SPA and this service ship in **one image**. Nginx only has to proxy a single
+upstream, and there is no `dist` directory to copy around or version skew
+between the frontend and the API.
 
 ```
-https://ai.leefun.top
-        │
-        ├── /custom-api/*  ──→  127.0.0.1:13002   (this service)
-        ├── /api/*  /v1/*  /pg/*  /mj/*  ...  ──→  127.0.0.1:3001   (new-api)
-        └── /*             ──→  /opt/pay-hub/dist  (SPA, try_files fallback)
+https://ai.leefun.top  ──Nginx──→  127.0.0.1:13002  (pay-hub container)
+                                        ├── /custom-api/*  → JSON
+                                        └── everything else → SPA (index.html fallback)
 ```
 
-### Full server block
+### Build and run
+
+```bash
+cd pay-hub            # repo root (Dockerfile lives here)
+
+mkdir -p data
+sudo chown -R 1000:1000 data
+
+docker compose up -d --build
+docker compose logs -f
+```
+
+`docker-compose.yml` publishes `127.0.0.1:13002` only — never bind it to
+`0.0.0.0`, Nginx is the only intended caller.
+
+### Nginx
 
 ```nginx
 server {
@@ -136,98 +147,53 @@ server {
     http2 on;
     server_name ai.leefun.top;
 
-    root /opt/pay-hub/dist;
-    index index.html;
-
-    # ── ① Extension service ──────────────────────────────────────────────
-    # MUST appear before the SPA catch-all, otherwise /custom-api/* is
-    # swallowed by the try_files fallback and returns index.html.
-    location /custom-api/ {
+    location / {
         proxy_pass http://127.0.0.1:13002;
         proxy_http_version 1.1;
         proxy_set_header Host              $host;
         proxy_set_header X-Real-IP         $remote_addr;
         proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        # The editor PUT sends a JSON body; do not buffer it.
-        proxy_request_buffering off;
-        proxy_connect_timeout 5s;
-        proxy_read_timeout    30s;
-    }
 
-    # ── ② new-api backend ────────────────────────────────────────────────
-    location ~ ^/(api|v1|v1beta|pg|mj|dashboard/billing|oauth/plugin)(/|$) {
-        proxy_pass http://127.0.0.1:3001;      # NO trailing slash: keep the path
-        proxy_http_version 1.1;
-        proxy_set_header Host              $host;
-        proxy_set_header X-Real-IP         $remote_addr;
-        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-
-        # Streaming responses (chat completions). new-api already sends
-        # "X-Accel-Buffering: no"; this is the belt-and-braces setting.
+        # Streaming chat completions pass through this hop too.
         proxy_buffering off;
-        proxy_cache off;
         proxy_read_timeout 600s;
         proxy_send_timeout 600s;
-    }
-
-    # ── ③ SPA fallback ───────────────────────────────────────────────────
-    location / {
-        try_files $uri $uri/ /index.html;
-    }
-
-    # ── ④ Hashed assets ──────────────────────────────────────────────────
-    location /static/ {
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-    }
-
-    # ── ⑤ Menu config must never be cached by the browser ────────────────
-    location = /custom-api/menus {
-        proxy_pass http://127.0.0.1:13002;
-        proxy_set_header Host $host;
-        add_header Cache-Control "no-store" always;
     }
 }
 ```
 
-### Four things that bite people
+That is the whole config. No `/custom-api` location, no regex whitelist, no
+`try_files` — the container answers both kinds of requests.
+
+### Four things that still bite
 
 | Mistake | Symptom |
 | --- | --- |
-| `location /custom-api/` placed **after** `location /` | Requests return the SPA's `index.html` instead of JSON; the editor hangs on "Loading..." |
-| `proxy_pass http://127.0.0.1:3001/;` (with trailing slash) | Path prefix stripped; `new-api` 404s on every route |
-| Missing `X-Forwarded-For` | All users share one rate-limit bucket, because `new-api` keys limits on `c.ClientIP()` |
-| `proxy_buffering on` for `/v1/*` | Streaming replies arrive in one chunk at the end instead of token by token |
+| `proxy_pass http://127.0.0.1:13002/;` (trailing slash) | Path prefix stripped; `/custom-api/menus` 404s |
+| Missing `X-Forwarded-For` | All users share one rate-limit bucket (`new-api` keys on `c.ClientIP()`) |
+| `proxy_buffering on` | Streaming replies arrive in one chunk instead of token by token |
+| Forgetting `mkdir -p data && chown 1000:1000` | Container starts, but saving the menu returns 500 |
 
-### Why /custom-api is a whitelist entry, not a rewrite
+### Split deployment (optional)
 
-`new-api` owns `/api/*`; a second service cannot sit under the same prefix
-without path rewriting. `/custom-api/` is a distinct prefix that Nginx routes
-directly, so both backends stay unaware of each other.
-
-### Docker variant
-
-If `pay-hub-api` runs in a container published on `127.0.0.1:13002`, the config
-above works unchanged. If it is on the same compose network as Nginx, swap the
-upstream:
-
-```nginx
-proxy_pass http://pay-hub-api:13002;
-```
+If you would rather keep the SPA on Nginx as static files, drop `PUBLIC_DIR`
+from the environment: the service then serves only `/custom-api` and `/health`,
+and Nginx keeps `try_files $uri /index.html`. That mode needs an extra
+`/custom-api` location ahead of the SPA fallback.
 
 ### Checklist after deploying
 
 ```bash
-curl -s http://127.0.0.1:13002/health                      # {"success":true,...}
-curl -s https://ai.leefun.top/custom-api/menus             # {"success":true,"data":{...}}
-curl -sI https://ai.leefun.top/                            # 200, HTML
-curl -sI https://ai.leefun.top/api/status                  # 200, JSON (not HTML)
+curl -s  http://127.0.0.1:13002/health            # {"success":true,...}
+curl -s  https://ai.leefun.top/custom-api/menus   # {"success":true,"data":{...}}
+curl -sI https://ai.leefun.top/                   # 200, HTML
+curl -s  https://ai.leefun.top/api/status         # 200, JSON
 ```
 
-If the second command returns HTML, the `location` order is wrong.
-If the fourth returns HTML, the regex location is missing or too narrow.
+Second command returns HTML → the container is not serving the API.
+Fourth returns HTML → new-api is not reachable from the container; check
+`NEW_API_BASE_URL` and the Docker network.
 
 ## Data
 
