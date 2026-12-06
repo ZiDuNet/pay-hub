@@ -119,9 +119,12 @@ upstream, and there is no `dist` directory to copy around or version skew
 between the frontend and the API.
 
 ```
-https://ai.leefun.top  ──Nginx──→  127.0.0.1:13002  (pay-hub container)
-                                        ├── /custom-api/*  → JSON
-                                        └── everything else → SPA (index.html fallback)
+https://ai.leefun.top
+        │
+        ├── /api/*  /v1/*  /pg/*  /mj/*  ...  ──→  127.0.0.1:3001  (new-api, Go)
+        └── everything else                  ──→  127.0.0.1:13002  (pay-hub container)
+                                                    ├── /custom-api/*  → JSON
+                                                    └── else → SPA + index.html fallback
 ```
 
 ### Build and run
@@ -141,12 +144,34 @@ docker compose logs -f
 
 ### Nginx
 
+Two upstreams, and **order matters**: Nginx evaluates regex locations before
+falling back to the prefix match, so the `new-api` block must sit above
+`location /`. Otherwise `/api/*` gets proxied into the container and returns the
+SPA shell instead of JSON.
+
 ```nginx
 server {
     listen 443 ssl;
     http2 on;
     server_name ai.leefun.top;
 
+    # ── ① new-api (Go) ───────────────────────────────────────────────────
+    location ~ ^/(api|v1|v1beta|pg|mj|dashboard/billing|oauth/plugin)(/|$) {
+        proxy_pass http://127.0.0.1:3001;   # NO trailing slash: keep the path
+        proxy_http_version 1.1;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Chat completions stream token by token.
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 600s;
+        proxy_send_timeout 600s;
+    }
+
+    # ── ② pay-hub container: SPA + /custom-api ───────────────────────────
     location / {
         proxy_pass http://127.0.0.1:13002;
         proxy_http_version 1.1;
@@ -155,7 +180,6 @@ server {
         proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
 
-        # Streaming chat completions pass through this hop too.
         proxy_buffering off;
         proxy_read_timeout 600s;
         proxy_send_timeout 600s;
@@ -163,17 +187,40 @@ server {
 }
 ```
 
-That is the whole config. No `/custom-api` location, no regex whitelist, no
-`try_files` — the container answers both kinds of requests.
+The container itself splits `/custom-api/*` (JSON) from everything else
+(static files + `index.html` fallback), so no extra `location` is needed for it.
 
-### Four things that still bite
+#### Why `/api/*` is not handled by the container
 
-| Mistake | Symptom |
+The container serves the SPA and `/custom-api` only. `new-api` is a separate Go
+process with its own database and lifecycle; proxying it through the container
+would mean either embedding a second runtime or writing a second proxy in Node.
+Splitting at Nginx keeps each hop doing one thing.
+
+#### Path prefixes `new-api` owns
+
+| Prefix | Purpose |
 | --- | --- |
-| `proxy_pass http://127.0.0.1:13002/;` (trailing slash) | Path prefix stripped; `/custom-api/menus` 404s |
-| Missing `X-Forwarded-For` | All users share one rate-limit bucket (`new-api` keys on `c.ClientIP()`) |
-| `proxy_buffering on` | Streaming replies arrive in one chunk instead of token by token |
-| Forgetting `mkdir -p data && chown 1000:1000` | Container starts, but saving the menu returns 500 |
+| `/api/` | Console REST API |
+| `/v1/`, `/v1beta/` | OpenAI / Gemini compatible endpoints |
+| `/pg/`, `/mj/` | Playground and Midjourney |
+| `/dashboard/billing/` | Billing subscription endpoint |
+| `/oauth/plugin` | OAuth callbacks |
+
+If you enable another provider later, add its prefix to the regex. A missing
+prefix shows up as the SPA returning `index.html` for an API call — usually the
+first symptom is a console error like `Unexpected token '<'`.
+
+#### Verification that routing is correct
+
+```bash
+curl -s  https://ai.leefun.top/api/status      | head -c 40   # {"success":...
+curl -s  https://ai.leefun.top/custom-api/menus | head -c 40   # {"success":...
+curl -sI https://ai.leefun.top/                               # text/html
+```
+
+If either JSON call returns `<!doctype html>`, the regex location is missing or
+ordered after `location /`.
 
 ### Split deployment (optional)
 
