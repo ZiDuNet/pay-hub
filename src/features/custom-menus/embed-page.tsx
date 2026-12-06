@@ -146,7 +146,8 @@ export function EmbedPage(props: EmbedPageProps) {
           src={menu.url}
           title={menu.title}
           className='bg-background h-full min-h-[70vh] w-full rounded-xl border'
-          sandbox='allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads'
+          sandbox='allow-downloads allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-top-navigation-by-user-activation'
+          allow='autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write'
           referrerPolicy='no-referrer-when-downgrade'
         />
       </SectionPageLayout.Content>
