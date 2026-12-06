@@ -255,6 +255,11 @@ function ComboboxInput({
             size='icon-xs'
             variant='ghost'
             render={<ComboboxTrigger aria-label={triggerAriaLabel} />}
+            // ComboboxTrigger ultimately renders a real <button>, so the
+            // wrapper must declare native semantics. Without this, Button's
+            // render-type heuristic passes nativeButton={false} and Base UI
+            // warns that a <button> was rendered with non-native attributes.
+            nativeButton
             data-slot='input-group-button'
             className='group-has-data-[slot=combobox-clear]/input-group:hidden data-pressed:bg-transparent'
             disabled={disabled}

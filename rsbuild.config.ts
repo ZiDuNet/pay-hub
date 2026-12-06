@@ -16,12 +16,19 @@ export default defineConfig(({ envMode }) => {
     'http://localhost:3000'
 
   const isProd = envMode === 'production'
-  const devProxy = Object.fromEntries(
-    (['/api', '/v1', '/mj', '/pg'] as const).map((key) => [
-      key,
-      { target: serverUrl, changeOrigin: true },
-    ])
-  ) as Record<string, { target: string; changeOrigin: boolean }>
+  const customApiUrl =
+    process.env.PUBLIC_CUSTOM_API_URL || 'http://127.0.0.1:13002'
+
+  const devProxy = {
+    ...Object.fromEntries(
+      (['/api', '/v1', '/mj', '/pg'] as const).map((key) => [
+        key,
+        { target: serverUrl, changeOrigin: true },
+      ])
+    ),
+    // Our own Node service: custom menus, tickets, ...
+    '/custom-api': { target: customApiUrl, changeOrigin: true },
+  } as Record<string, { target: string; changeOrigin: boolean }>
 
   return {
     plugins: [pluginReact(), pluginTailwindcss({ optimize: false })],

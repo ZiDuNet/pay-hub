@@ -116,6 +116,19 @@ export function parseQuotaFromDollars(amount: number): number {
 }
 
 /**
+ * Convert internal quota units to the USD amount they represent.
+ *
+ * `quotaUnitsToDollars` is a misnomer: it returns the *display* currency amount
+ * (quota / quotaPerUnit × exchangeRate). Use this when the USD figure itself
+ * matters, e.g. alongside a CNY balance.
+ */
+export function quotaUnitsToUsd(units: number): number {
+  const { config } = getCurrencyDisplay()
+  const quotaPerUnit = config.quotaPerUnit > 0 ? config.quotaPerUnit : 1
+  return units / quotaPerUnit
+}
+
+/**
  * Convert quota units to the configured display amount.
  * Reverse of parseQuotaFromDollars.
  */

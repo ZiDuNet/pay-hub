@@ -635,3 +635,51 @@ export function formatLocalCurrencyAmount(
 
   return formatCurrencyValue(amount, merged, meta)
 }
+
+/**
+ * Render an amount with an explicit dollar sign, ignoring the configured
+ * display currency.
+ *
+ * The wallet shows CNY while every quota upstream is denominated in USD, so
+ * surfaces that explain "how much credit does this buy" need a real `$` figure
+ * alongside the local-currency one. `formatCurrencyFromUSD` cannot serve that
+ * purpose: despite its name it converts to the display currency.
+ */
+export function formatUsdAmount(
+  amount: number | null | undefined,
+  digits = 2
+): string {
+  if (amount == null || Number.isNaN(amount)) return '-'
+
+  return new Intl.NumberFormat(undefined, {
+    style: 'currency',
+    currency: 'USD',
+    currencyDisplay: 'narrowSymbol',
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(amount)
+}
+
+/**
+ * Render a payment amount in the currency the payment gateway actually charges.
+ *
+ * `priceRatio` and every gateway amount in this build are CNY, while
+ * `quota_display_type` is only a *display* preference. Formatting a payment
+ * with `formatLocalCurrencyAmount` therefore prints `$6.67` for a ¥6.67 Alipay
+ * charge as soon as an admin switches the display to USD. Keep payment
+ * formatting pinned to the gateway currency instead.
+ */
+export function formatPaymentAmount(
+  amount: number | null | undefined,
+  digits = 2
+): string {
+  if (amount == null || Number.isNaN(amount)) return '-'
+
+  return new Intl.NumberFormat(undefined, {
+    style: 'currency',
+    currency: 'CNY',
+    currencyDisplay: 'narrowSymbol',
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(amount)
+}

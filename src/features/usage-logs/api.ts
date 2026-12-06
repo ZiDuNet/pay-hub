@@ -38,6 +38,8 @@ import type {
 // ============================================================================
 
 function buildApiPath(endpoint: string, isAdmin: boolean): string {
+  // Base path only. Callers append `/stat` or `/export` themselves, so the
+  // trailing slash that admin *list* routes need must not be added here.
   return isAdmin ? endpoint : `${endpoint}/self`
 }
 
@@ -52,7 +54,9 @@ async function fetchLogs<T>(
     page_size: paramRecord.page_size || 20,
     ...params,
   })
-  const path = buildApiPath(endpoint, isAdmin)
+  // Admin list route is registered as `GET /`; Gin answers 301 without the
+  // trailing slash, so add it here rather than in buildApiPath.
+  const path = isAdmin ? `${endpoint}/` : buildApiPath(endpoint, isAdmin)
   const res = await api.get(`${path}?${queryParams}`)
   return res.data
 }

@@ -1,0 +1,492 @@
+import { Plus, Save, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+
+import { SectionPageLayout } from '@/components/layout'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { handleServerError } from '@/lib/handle-server-error'
+
+import {
+  CustomMenusError,
+  fetchCustomMenus,
+  saveCustomMenus,
+} from '../api'
+import { CUSTOM_MENUS_QUERY_KEY } from '../hooks'
+import {
+  MENU_ICON_OPTIONS,
+  menuIconLabelKey,
+  resolveMenuIcon,
+} from '../menu-icon'
+import {
+  EMPTY_CUSTOM_MENUS,
+  MENU_ROLES,
+  MENU_TYPES,
+  type CustomMenuGroup,
+  type CustomMenuItem,
+  type CustomMenusConfig,
+  type MenuRole,
+  type MenuType,
+} from '../types'
+
+type Issue = { path: string; message: string }
+
+const MENU_TYPE_LABEL: Record<MenuType, string> = {
+  route: 'Internal route',
+  link: 'External link',
+  iframe: 'Embedded page',
+}
+
+const MENU_ROLE_LABEL: Record<MenuRole, string> = {
+  guest: 'Everyone',
+  user: 'Signed-in users',
+  admin: 'Administrators',
+}
+
+function nextId(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36).slice(-5)}`
+}
+
+function blankMenu(): CustomMenuItem {
+  return {
+    id: nextId('menu'),
+    title: '',
+    icon: 'Circle',
+    type: 'link',
+    url: '',
+    enabled: true,
+  }
+}
+
+function blankGroup(): CustomMenuGroup {
+  return {
+    id: nextId('group'),
+    title: '',
+    order: 100,
+    menus: [],
+  }
+}
+
+/**
+ * Editor for the operator-defined sidebar.
+ *
+ * The whole document is submitted on save; the server replaces it wholesale,
+ * which keeps ordering and deletion unambiguous.
+ */
+export function CustomMenusAdmin() {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const [draft, setDraft] = useState<CustomMenusConfig | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [issues, setIssues] = useState<Issue[]>([])
+  const [loadError, setLoadError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchCustomMenus()
+      .then((config) => {
+        if (!cancelled) setDraft(config)
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setLoadError(error instanceof Error ? error.message : String(error))
+        setDraft(EMPTY_CUSTOM_MENUS)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  if (!draft) {
+    return (
+      <SectionPageLayout>
+        <SectionPageLayout.Title>{t('Custom Menus')}</SectionPageLayout.Title>
+        <SectionPageLayout.Content>
+          <Card>
+            <CardContent className='text-muted-foreground py-10 text-center text-sm'>
+              {loadError ? loadError : t('Loading...')}
+            </CardContent>
+          </Card>
+        </SectionPageLayout.Content>
+      </SectionPageLayout>
+    )
+  }
+
+  const updateGroup = (index: number, patch: Partial<CustomMenuGroup>) => {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const groups = prev.groups.map((group, i) =>
+        i === index ? { ...group, ...patch } : group
+      )
+      return { ...prev, groups }
+    })
+  }
+
+  const updateMenu = (
+    groupIndex: number,
+    menuIndex: number,
+    patch: Partial<CustomMenuItem>
+  ) => {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const groups = prev.groups.map((group, gi) => {
+        if (gi !== groupIndex) return group
+        return {
+          ...group,
+          menus: group.menus.map((menu, mi) =>
+            mi === menuIndex ? { ...menu, ...patch } : menu
+          ),
+        }
+      })
+      return { ...prev, groups }
+    })
+  }
+
+  const removeMenu = (groupIndex: number, menuIndex: number) => {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const groups = prev.groups.map((group, gi) =>
+        gi === groupIndex
+          ? { ...group, menus: group.menus.filter((_, mi) => mi !== menuIndex) }
+          : group
+      )
+      return { ...prev, groups }
+    })
+  }
+
+  const addMenu = (groupIndex: number) => {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const groups = prev.groups.map((group, gi) =>
+        gi === groupIndex ? { ...group, menus: [...group.menus, blankMenu()] } : group
+      )
+      return { ...prev, groups }
+    })
+  }
+
+  const addGroup = () => {
+    setDraft((prev) => (prev ? { ...prev, groups: [...prev.groups, blankGroup()] } : prev))
+  }
+
+  const removeGroup = (index: number) => {
+    setDraft((prev) =>
+      prev ? { ...prev, groups: prev.groups.filter((_, i) => i !== index) } : prev
+    )
+  }
+
+  const handleSave = async () => {
+    if (!draft) return
+    setSaving(true)
+    setIssues([])
+    try {
+      const saved = await saveCustomMenus(draft)
+      setDraft(saved)
+      await queryClient.invalidateQueries({ queryKey: CUSTOM_MENUS_QUERY_KEY })
+      toast.success(t('Saved'))
+    } catch (error) {
+      if (error instanceof CustomMenusError) {
+        setIssues(error.issues ?? [])
+        toast.error(error.message)
+      } else {
+        handleServerError(error)
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <SectionPageLayout>
+      <SectionPageLayout.Title>{t('Custom Menus')}</SectionPageLayout.Title>
+      <SectionPageLayout.Actions>
+        <Button size='sm' onClick={handleSave} disabled={saving}>
+          <Save className='h-4 w-4' />
+          {t('Save changes')}
+        </Button>
+      </SectionPageLayout.Actions>
+      <SectionPageLayout.Content>
+        <div className='space-y-4'>
+          <p className='text-muted-foreground text-sm'>
+            {t(
+              'Extra sidebar groups for every signed-in user. Entries pointing outside the app open in a new tab.'
+            )}
+          </p>
+
+          <Card>
+            <CardHeader>
+              <div className='text-sm font-medium'>{t('Session sharing')}</div>
+              <p className='text-muted-foreground text-xs'>
+                {t(
+                  'Embedded pages listed below can receive the signed-in user and access token.'
+                )}
+              </p>
+            </CardHeader>
+            <CardContent className='space-y-3'>
+              <label className='flex items-center gap-2 text-sm'>
+                <Checkbox
+                  checked={draft.sessionSharing?.enabled === true}
+                  onCheckedChange={(checked) =>
+                    setDraft((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            sessionSharing: {
+                              ...prev.sessionSharing,
+                              enabled: checked === true,
+                            },
+                          }
+                        : prev
+                    )
+                  }
+                />
+                {t('Enable session sharing')}
+              </label>
+              <div>
+                <Label className='text-xs'>
+                  {t('Allowed origins (one per line)')}
+                </Label>
+                <textarea
+                  className='border-input focus-visible:ring-ring mt-1 min-h-20 w-full rounded-md border bg-transparent p-2 font-mono text-xs outline-none focus-visible:ring-2'
+                  value={(draft.sessionSharing?.origins ?? []).join('\n')}
+                  placeholder={'https://ai.leefun.top'}
+                  onChange={(event) =>
+                    setDraft((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            sessionSharing: {
+                              ...prev.sessionSharing,
+                              enabled: prev.sessionSharing?.enabled === true,
+                              origins: event.target.value
+                                .split('\n')
+                                .map((value) => value.trim())
+                                .filter(Boolean),
+                            },
+                          }
+                        : prev
+                    )
+                  }
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {issues.length > 0 && (
+            <Card className='border-destructive/40'>
+              <CardContent className='text-destructive space-y-1 py-3 text-sm'>
+                {issues.map((issue) => (
+                  <div key={`${issue.path}-${issue.message}`}>
+                    <span className='font-mono text-xs'>{issue.path}</span>
+                    {': '}
+                    {issue.message}
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
+          {draft.groups.map((group, groupIndex) => (
+            <Card key={group.id}>
+              <CardHeader className='flex flex-row flex-wrap items-end gap-2'>
+                <div className='min-w-40 flex-1'>
+                  <Label className='text-xs'>{t('Group title')}</Label>
+                  <Input
+                    value={group.title}
+                    placeholder={t('Support')}
+                    onChange={(event) =>
+                      updateGroup(groupIndex, { title: event.target.value })
+                    }
+                  />
+                </div>
+                <div className='w-32'>
+                  <Label className='text-xs'>{t('Order')}</Label>
+                  <Input
+                    type='number'
+                    value={group.order ?? 100}
+                    onChange={(event) =>
+                      updateGroup(groupIndex, {
+                        order: Number(event.target.value) || 0,
+                      })
+                    }
+                  />
+                </div>
+                <Button
+                  variant='ghost'
+                  size='icon'
+                  aria-label={t('Delete group')}
+                  onClick={() => removeGroup(groupIndex)}
+                >
+                  <Trash2 className='h-4 w-4' />
+                </Button>
+              </CardHeader>
+              <CardContent className='space-y-2'>
+                {group.menus.map((menu, menuIndex) => (
+                  <MenuRow
+                    key={menu.id}
+                    menu={menu}
+                    onChange={(patch) => updateMenu(groupIndex, menuIndex, patch)}
+                    onRemove={() => removeMenu(groupIndex, menuIndex)}
+                  />
+                ))}
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={() => addMenu(groupIndex)}
+                >
+                  <Plus className='h-4 w-4' />
+                  {t('Add menu')}
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+
+          <Button variant='outline' size='sm' onClick={addGroup}>
+            <Plus className='h-4 w-4' />
+            {t('Add group')}
+          </Button>
+        </div>
+      </SectionPageLayout.Content>
+    </SectionPageLayout>
+  )
+}
+
+type MenuRowProps = {
+  menu: CustomMenuItem
+  onChange: (patch: Partial<CustomMenuItem>) => void
+  onRemove: () => void
+}
+
+function MenuRow(props: MenuRowProps) {
+  const { t } = useTranslation()
+  const Icon = resolveMenuIcon(props.menu.icon)
+  const isExternal = props.menu.type !== 'route'
+
+  return (
+    <div className='flex flex-wrap items-center gap-2 rounded-lg border p-2'>
+      <Icon className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden='true' />
+
+      <Input
+        className='w-40'
+        value={props.menu.title}
+        placeholder={t('Menu title')}
+        onChange={(event) => props.onChange({ title: event.target.value })}
+      />
+
+      <Select
+        items={MENU_ICON_OPTIONS.map((option) => ({
+          value: option.value,
+          label: t(option.labelKey),
+        }))}
+        value={props.menu.icon ?? 'Circle'}
+        onValueChange={(value) =>
+          value !== null && props.onChange({ icon: value })
+        }
+      >
+        <SelectTrigger className='w-36'>
+          <SelectValue>{t(menuIconLabelKey(props.menu.icon))}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {MENU_ICON_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {t(option.labelKey)}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+
+      <Select
+        items={MENU_TYPES.map((type) => ({ value: type, label: t(MENU_TYPE_LABEL[type]) }))}
+        value={props.menu.type}
+        onValueChange={(value) =>
+          value !== null && props.onChange({ type: value as MenuType })
+        }
+      >
+        <SelectTrigger className='w-40'>
+          <SelectValue>{t(MENU_TYPE_LABEL[props.menu.type])}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {MENU_TYPES.map((type) => (
+              <SelectItem key={type} value={type}>
+                {t(MENU_TYPE_LABEL[type])}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+
+      <Input
+        className='w-44 font-mono text-xs'
+        value={props.menu.iconUrl ?? ''}
+        placeholder={t('Custom icon URL')}
+        onChange={(event) =>
+          props.onChange({ iconUrl: event.target.value || undefined })
+        }
+      />
+
+      <Input
+        className='min-w-60 flex-1 font-mono text-xs'
+        value={props.menu.url}
+        placeholder={isExternal ? 'https://…' : '/dashboard/overview'}
+        onChange={(event) => props.onChange({ url: event.target.value })}
+      />
+
+      <Select
+        items={MENU_ROLES.map((role) => ({ value: role, label: t(MENU_ROLE_LABEL[role]) }))}
+        value={props.menu.minRole ?? 'guest'}
+        onValueChange={(value) =>
+          value !== null && props.onChange({ minRole: value as MenuRole })
+        }
+      >
+        <SelectTrigger className='w-36'>
+          <SelectValue>{t(MENU_ROLE_LABEL[props.menu.minRole ?? 'guest'])}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            {MENU_ROLES.map((role) => (
+              <SelectItem key={role} value={role}>
+                {t(MENU_ROLE_LABEL[role])}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+
+      {props.menu.type === 'iframe' && (
+        <label className='flex items-center gap-1.5 text-xs'>
+          <Checkbox
+            checked={props.menu.shareSession === true}
+            onCheckedChange={(checked) =>
+              props.onChange({ shareSession: checked === true })
+            }
+          />
+          {t('Share session')}
+        </label>
+      )}
+
+      <Button
+        variant='ghost'
+        size='icon'
+        aria-label={t('Delete menu')}
+        onClick={props.onRemove}
+      >
+        <Trash2 className='h-4 w-4' />
+      </Button>
+    </div>
+  )
+}

@@ -102,14 +102,14 @@
           </p>
 
           <div className="hero-cta-row">
-            <a href="#quickstart" className="btn-hero-primary" data-auth-cta data-auth-in="/dashboard/overview">
+            <a href="/keys" className="btn-hero-primary" data-auth-cta data-auth-in="/keys">
               <span data-i18n="hero.ctaPrimary">立即获取 API Key</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M5 12h14"/></path>
                 <path d="m12 5 7 7-7 7"/></path>
               </svg>
             </a>
-            <a href="#pricing" className="btn-hero-secondary" data-auth-cta data-auth-in="/pricing" data-i18n="hero.ctaSecondary">查看计费方案</a>
+            <a href="/pricing" className="btn-hero-secondary" data-auth-cta data-auth-in="/pricing" data-i18n="hero.ctaSecondary">查看计费方案</a>
           </div>
 
           <div className="hero-star-links">

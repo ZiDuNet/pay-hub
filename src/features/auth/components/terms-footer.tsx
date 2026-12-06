@@ -66,7 +66,10 @@ export function TermsFooter({
   const [firstLink, secondLink] = activeLinks
 
   return (
-    <p className={cn('text-muted-foreground text-center text-xs', className)}>
+    <p
+      data-slot='terms-footer'
+      className={cn('text-muted-foreground text-center text-xs', className)}
+    >
       {t(text)}{' '}
       {firstLink && (
         <a

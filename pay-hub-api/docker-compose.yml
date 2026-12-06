@@ -1,0 +1,57 @@
+# Standalone stack for the extension service.
+#
+# If new-api already runs in its own compose project, use
+# `docker-compose.joined.yml` style instead: copy the `pay-hub-api` service
+# into that file and point NEW_API_BASE_URL at the existing service name.
+
+services:
+  pay-hub-api:
+    build:
+      # This file lives inside pay-hub-api/, so the context is the file's own dir.
+      context: .
+    image: pay-hub-api:latest
+    container_name: pay-hub-api
+    restart: unless-stopped
+
+    # Bound to loopback on purpose: only Nginx on the same host should reach it.
+    ports:
+      - '127.0.0.1:13002:13002'
+
+    environment:
+      # Inside the compose network, resolve new-api by service name.
+      NEW_API_BASE_URL: http://new-api:3000
+      DATA_DIR: /data
+      PORT: '13002'
+      # Leave empty: the SPA and this API share an origin through Nginx.
+      CORS_ORIGINS: ''
+      ROLE_CACHE_TTL_MS: '60000'
+      VERIFY_TIMEOUT_MS: '5000'
+
+    volumes:
+      # Menu configuration and (later) tickets live here. Back this up.
+      - payhub_data:/data
+
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:13002/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+    # Uncomment when this file sits beside a new-api service in the same stack.
+    # depends_on:
+    #   new-api:
+    #     condition: service_started
+
+volumes:
+  payhub_data:

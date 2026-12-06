@@ -183,7 +183,7 @@ function PerformanceOverviewFallback() {
 
 const SECTION_META: Record<DashboardSectionId, { titleKey: string }> = {
   overview: {
-    titleKey: 'Overview',
+    titleKey: 'Dashboard Overview',
   },
   models: {
     titleKey: 'Model Call Analytics',

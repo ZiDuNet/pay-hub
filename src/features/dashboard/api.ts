@@ -43,7 +43,10 @@ export async function getUserQuotaDates(
   },
   isAdmin = false
 ) {
-  const endpoint = isAdmin ? '/api/data' : '/api/data/self'
+  // Admin endpoint is registered as /api/data/ (trailing slash). Requesting
+  // /api/data makes Gin answer 301 before auth runs, and the redirect response
+  // reaches the caller as an empty result.
+  const endpoint = isAdmin ? '/api/data/' : '/api/data/self'
   const res = await api.get<{ success: boolean; data: QuotaDataItem[] }>(
     endpoint,
     { params }

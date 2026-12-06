@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import { X } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -39,6 +40,13 @@ import type { TopNavLink } from '../types'
 import { HeaderLogo } from './header-logo'
 
 const AUTH_PROMPT_SECONDS = 5
+
+/**
+ * Top-nav links kept inline between the `lg` and `xl` breakpoints. Wider
+ * viewports fit every link; narrower ones fall back to the hamburger menu, so
+ * labels never get squeezed into "主…" ellipses.
+ */
+const TOP_NAV_INLINE_LIMIT = 4
 
 type AuthPromptTarget = {
   title: string
@@ -239,8 +247,9 @@ export function PublicHeader(props: PublicHeaderProps) {
 
             {/* Desktop nav */}
             <div className='hidden min-w-0 items-center gap-0.5 lg:flex'>
-              {links.map((link) => {
+              {links.map((link, index) => {
                 const isActive = pathname === link.href
+                const collapsesBelowXl = index >= TOP_NAV_INLINE_LIMIT
                 if (link.external) {
                   return (
                     <a
@@ -254,6 +263,7 @@ export function PublicHeader(props: PublicHeaderProps) {
                       onClick={(event) => handleNavLinkClick(event, link)}
                       className={cn(
                         'text-muted-foreground hover:text-foreground min-w-0 truncate rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-200',
+                        collapsesBelowXl && 'hidden xl:inline-flex',
                         link.disabled && 'pointer-events-none opacity-50'
                       )}
                     >
@@ -270,6 +280,7 @@ export function PublicHeader(props: PublicHeaderProps) {
                     onClick={(event) => handleNavLinkClick(event, link)}
                     className={cn(
                       'min-w-0 truncate rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-200',
+                      collapsesBelowXl && 'hidden xl:inline-flex',
                       isActive
                         ? 'text-foreground'
                         : 'text-muted-foreground hover:text-foreground',
@@ -280,6 +291,16 @@ export function PublicHeader(props: PublicHeaderProps) {
                   </Link>
                 )
               })}
+
+              {links.length > TOP_NAV_INLINE_LIMIT && (
+                <button
+                  type='button'
+                  onClick={() => setMobileOpen(true)}
+                  className='text-muted-foreground hover:text-foreground min-w-0 shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-200 xl:hidden'
+                >
+                  {t('More')}
+                </button>
+              )}
 
               {(showLanguageSwitcher ||
                 showThemeSwitch ||
@@ -353,12 +374,24 @@ export function PublicHeader(props: PublicHeaderProps) {
       {/* Mobile full-screen overlay */}
       <div
         className={cn(
-          'bg-background/98 fixed inset-0 z-40 backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] lg:pointer-events-none lg:hidden',
+          'bg-background/98 fixed inset-0 z-40 backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] xl:pointer-events-none xl:hidden',
           mobileOpen
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0'
         )}
       >
+        {/* The hamburger only exists below `lg`, so the overlay needs its own
+            dismiss control for the `lg`–`xl` range where "More" opens it. */}
+        <Button
+          type='button'
+          variant='ghost'
+          size='icon'
+          className='absolute top-20 right-6 size-9'
+          onClick={() => setMobileOpen(false)}
+          aria-label={t('Close menu')}
+        >
+          <X className='size-5' />
+        </Button>
         <div className='flex h-full flex-col justify-between px-8 pt-20 pb-10'>
           <nav className='flex flex-col gap-1'>
             {links.map((link, i) => {

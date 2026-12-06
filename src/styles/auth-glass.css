@@ -1,0 +1,268 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+
+/*
+ * Liquid-glass treatment for the authentication pages (sign-in, sign-up,
+ * password recovery). It mirrors the landing page's glass recipe — layered
+ * translucent fill, 26px backdrop blur, a 1px inset top highlight — so the
+ * marketing page and the entry forms read as one system.
+ *
+ * Everything is scoped under `.auth-glass`; shared UI primitives are styled
+ * through their `data-slot` hooks instead of being forked, so the auth forms
+ * keep their existing behaviour and i18n wiring untouched.
+ */
+
+.auth-glass {
+  --auth-bg: #06070b;
+  --auth-glow-1: rgba(20, 224, 184, 0.22);
+  --auth-glow-2: rgba(0, 210, 255, 0.18);
+  --auth-glow-3: rgba(124, 92, 255, 0.16);
+  --glass-fill-top: rgba(255, 255, 255, 0.14);
+  --glass-fill-base: rgba(20, 20, 26, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.13);
+  --glass-highlight: rgba(255, 255, 255, 0.34);
+  --glass-shadow:
+    0 40px 90px -40px rgba(0, 0, 0, 0.9),
+    0 0 90px -30px rgba(20, 224, 184, 0.18);
+  --field-fill: rgba(255, 255, 255, 0.08);
+  --field-border: rgba(255, 255, 255, 0.16);
+  --field-fill-hover: rgba(255, 255, 255, 0.12);
+  --field-border-hover: rgba(255, 255, 255, 0.24);
+  --accent: #14e0b8;
+  --accent-deep: #00b894;
+  --accent-ink: #04120f;
+  --accent-glow: rgba(20, 224, 184, 0.6);
+
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  background:
+    radial-gradient(
+      ellipse 46% 34% at 50% 18%,
+      var(--auth-glow-1),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse 40% 28% at 56% 26%,
+      var(--auth-glow-2),
+      transparent 68%
+    ),
+    radial-gradient(
+      circle at 50% 106%,
+      var(--auth-glow-3),
+      transparent 62%
+    ),
+    var(--auth-bg);
+}
+
+/* A faint film grain keeps large flat areas from banding on dark displays. */
+.auth-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.035) 1px,
+    transparent 1px
+  );
+  background-size: 3px 3px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 78%);
+}
+
+html.light .auth-glass {
+  --auth-bg: #f4f6f8;
+  --auth-glow-1: rgba(20, 190, 158, 0.2);
+  --auth-glow-2: rgba(0, 180, 255, 0.16);
+  --auth-glow-3: rgba(124, 92, 255, 0.1);
+  --glass-fill-top: rgba(255, 255, 255, 0.92);
+  --glass-fill-base: rgba(255, 255, 255, 0.6);
+  --glass-border: rgba(24, 24, 27, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.95);
+  --glass-shadow:
+    0 28px 70px -34px rgba(24, 24, 27, 0.28),
+    0 0 80px -34px rgba(20, 190, 158, 0.22);
+  --field-fill: rgba(255, 255, 255, 0.72);
+  --field-border: rgba(24, 24, 27, 0.12);
+  --field-fill-hover: rgba(255, 255, 255, 0.95);
+  --field-border-hover: rgba(24, 24, 27, 0.18);
+  --accent-ink: #04120f;
+}
+
+html.light .auth-glass::before {
+  opacity: 0.5;
+  background-image: radial-gradient(
+    rgba(24, 24, 27, 0.05) 1px,
+    transparent 1px
+  );
+}
+
+/* ── Glass card ───────────────────────────────────────────── */
+
+.auth-glass [data-slot='auth-card'] {
+  position: relative;
+  border-radius: 28px;
+  border: 1px solid var(--glass-border);
+  background:
+    linear-gradient(
+      180deg,
+      var(--glass-fill-top),
+      transparent 46%
+    ),
+    var(--glass-fill-base);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-highlight),
+    inset 0 -1px 0 0 rgba(255, 255, 255, 0.06),
+    var(--glass-shadow);
+}
+
+/* Slow diagonal sheen across the card, only while hovering. */
+.auth-glass [data-slot='auth-card']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.07) 46%,
+    transparent 62%
+  );
+}
+
+.auth-glass [data-slot='auth-card']:hover::after {
+  opacity: 1;
+}
+
+/* ── Fields ───────────────────────────────────────────────── */
+
+.auth-glass [data-slot='input'] {
+  height: 2.75rem;
+  border-radius: 13px;
+  border-color: var(--field-border);
+  background: var(--field-fill);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease;
+}
+
+.auth-glass [data-slot='input']:hover {
+  border-color: var(--field-border-hover);
+}
+
+.auth-glass [data-slot='input']:focus-visible {
+  border-color: color-mix(in oklab, var(--accent) 58%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--accent) 16%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* ── Primary action ───────────────────────────────────────── */
+
+.auth-glass form button[type='submit'] {
+  height: 2.75rem;
+  border-radius: 13px;
+  border: 1px solid color-mix(in oklab, var(--accent) 40%, transparent);
+  background: linear-gradient(180deg, var(--accent), var(--accent-deep));
+  color: var(--accent-ink);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow:
+    0 14px 34px -14px var(--accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38);
+  transition:
+    filter 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
+}
+
+.auth-glass form button[type='submit']:hover:not(:disabled) {
+  filter: brightness(1.07);
+  box-shadow:
+    0 18px 40px -14px var(--accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.auth-glass form button[type='submit']:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.auth-glass form button[type='submit']:disabled {
+  filter: saturate(0.55) brightness(0.85);
+  box-shadow: none;
+}
+
+/* ── Secondary actions (Passkey, OAuth, dialog controls) ──── */
+
+.auth-glass
+  form
+  [data-slot='button']:not([type='submit']):not([data-slot='auth-ghost']) {
+  border-radius: 13px;
+  border-color: var(--field-border);
+  background: var(--field-fill);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.auth-glass
+  form
+  [data-slot='button']:not([type='submit']):not([data-slot='auth-ghost']):hover {
+  background: var(--field-fill-hover);
+  border-color: var(--field-border-hover);
+}
+
+/* ── Divider between password form and OAuth ──────────────── */
+
+/* The divider is an absolutely positioned rule with a label floating on top,
+   so only the rule colour needs retuning for the glass surface. */
+.auth-glass [data-slot='auth-divider'] > span {
+  border-color: var(--glass-border);
+}
+
+/* ── Legal footer links ───────────────────────────────────── */
+
+.auth-glass [data-slot='terms-footer'] a {
+  text-underline-offset: 3px;
+  transition: color 0.16s ease;
+}
+
+.auth-glass [data-slot='terms-footer'] a:hover {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-glass [data-slot='auth-card']::after,
+  .auth-glass [data-slot='input'],
+  .auth-glass form button {
+    transition: none;
+  }
+}

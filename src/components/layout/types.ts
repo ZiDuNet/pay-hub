@@ -26,6 +26,8 @@ type BaseNavItem = {
   title: string
   badge?: string
   icon?: React.ElementType
+  /** Image URL used instead of `icon` when provided. */
+  iconUrl?: string
   activeUrls?: (LinkProps['to'] | (string & {}))[]
   configUrls?: (LinkProps['to'] | (string & {}))[]
   /**
@@ -34,6 +36,11 @@ type BaseNavItem = {
    * `useSidebarView`). Route-level guards still enforce access independently.
    */
   requiredRole?: number
+  /**
+   * Render as a plain anchor opening in a new tab instead of a router link.
+   * Used by operator-defined menu entries pointing outside the SPA.
+   */
+  external?: boolean
 }
 
 /**

@@ -128,14 +128,32 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
         isActive={checkIsActive(href, item)}
         tooltip={item.title}
         render={
-          <Link
-            to={item.url}
-            preload={isMobile ? false : undefined}
-            onClick={() => setOpenMobile(false)}
-          />
+          item.external ? (
+            <a
+              href={item.url}
+              target='_blank'
+              rel='noopener noreferrer'
+              onClick={() => setOpenMobile(false)}
+            />
+          ) : (
+            <Link
+              to={item.url}
+              preload={isMobile ? false : undefined}
+              onClick={() => setOpenMobile(false)}
+            />
+          )
         }
       >
-        {item.icon && <item.icon className='shrink-0' />}
+        {item.iconUrl ? (
+          <img
+            src={item.iconUrl}
+            alt=''
+            aria-hidden='true'
+            className='size-4 shrink-0 rounded-sm object-contain'
+          />
+        ) : (
+          item.icon && <item.icon className='shrink-0' />
+        )}
         <span className='min-w-0 flex-1 truncate'>{item.title}</span>
         {item.badge && <NavBadge>{item.badge}</NavBadge>}
       </SidebarMenuButton>
@@ -178,7 +196,16 @@ function SidebarMenuCollapsible({
         className='group/collapsible-trigger'
         render={<SidebarMenuButton tooltip={item.title} />}
       >
-        {item.icon && <item.icon className='shrink-0' />}
+        {item.iconUrl ? (
+          <img
+            src={item.iconUrl}
+            alt=''
+            aria-hidden='true'
+            className='size-4 shrink-0 rounded-sm object-contain'
+          />
+        ) : (
+          item.icon && <item.icon className='shrink-0' />
+        )}
         <span className='min-w-0 flex-1 truncate'>{item.title}</span>
         {item.badge && <NavBadge>{item.badge}</NavBadge>}
         <ChevronRight className='ms-auto size-4 shrink-0 transition-transform duration-200 group-data-[panel-open]/collapsible-trigger:rotate-90' />
@@ -231,7 +258,16 @@ function SidebarMenuCollapsedDropdown({
             />
           }
         >
-          {item.icon && <item.icon className='shrink-0' />}
+          {item.iconUrl ? (
+          <img
+            src={item.iconUrl}
+            alt=''
+            aria-hidden='true'
+            className='size-4 shrink-0 rounded-sm object-contain'
+          />
+        ) : (
+          item.icon && <item.icon className='shrink-0' />
+        )}
           <span className='min-w-0 flex-1 truncate'>{item.title}</span>
           {item.badge && <NavBadge>{item.badge}</NavBadge>}
           <ChevronRight className='ms-auto size-4 shrink-0 transition-transform duration-200 group-data-[popup-open]/dropdown-trigger:rotate-90' />

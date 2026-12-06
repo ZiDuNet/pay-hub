@@ -31,30 +31,48 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   const { systemName, logo, loading } = useSystemConfig()
 
   return (
-    <div className='relative grid h-svh max-w-none'>
+    <div className='auth-glass'>
+      {/* A blurred colour source behind the card. Without something luminous
+          underneath, a translucent panel over a near-black page reads as flat
+          grey instead of glass. */}
+      <div
+        aria-hidden='true'
+        className='pointer-events-none absolute top-1/2 left-1/2 -z-10 h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(20,224,184,0.26),rgba(0,150,255,0.14)_45%,transparent_72%)] blur-[95px] sm:h-[560px] sm:w-[560px]'
+      />
+      {/* Secondary violet lobe on the lower right keeps the field from
+          reading as a single flat gradient. */}
+      <div
+        aria-hidden='true'
+        className='pointer-events-none absolute top-[64%] left-[62%] -z-10 hidden h-[380px] w-[380px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(124,92,255,0.16),transparent_70%)] blur-[110px] sm:block'
+      />
+
       <Link
         to='/'
-        className='absolute top-4 left-4 z-10 flex items-center gap-2 transition-opacity hover:opacity-80 sm:top-8 sm:left-8'
+        className='absolute top-5 left-5 z-10 flex items-center gap-2.5 transition-opacity hover:opacity-80 sm:top-8 sm:left-8'
       >
-        <div className='relative h-8 w-8'>
+        <div className='relative h-9 w-9'>
           {loading ? (
             <Skeleton className='absolute inset-0 rounded-full' />
           ) : (
             <img
               src={logo}
               alt={t('Logo')}
-              className='h-8 w-8 rounded-full object-cover'
+              className='h-9 w-9 rounded-full object-cover'
             />
           )}
         </div>
         {loading ? (
           <Skeleton className='h-6 w-24' />
         ) : (
-          <h1 className='text-xl font-medium'>{systemName}</h1>
+          <h1 className='text-xl font-medium tracking-tight'>{systemName}</h1>
         )}
       </Link>
-      <div className='container flex items-center pt-16 sm:pt-0'>
-        <div className='mx-auto flex w-full flex-col justify-center space-y-2 px-4 py-8 sm:w-[480px] sm:p-8'>
+
+      <div className='flex min-h-svh items-center justify-center px-4 py-24 sm:py-16'>
+        <div
+          data-slot='auth-card'
+          className='flex max-h-[calc(100svh-4rem)] w-full max-w-[440px] flex-col justify-center space-y-2 overflow-y-auto overscroll-contain p-7 sm:max-h-[calc(100svh-6rem)] sm:p-9'
+        >
           {children}
         </div>
       </div>

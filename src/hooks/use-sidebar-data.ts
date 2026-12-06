@@ -40,7 +40,18 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import type { SidebarBadges, SidebarData } from '@/components/layout/types'
+import type {
+  NavLink,
+  SidebarBadges,
+  SidebarData,
+} from '@/components/layout/types'
+import { ADMIN_EXTENSIONS } from '@/features/admin-extensions/registry'
+import { useCustomMenus } from '@/features/custom-menus/hooks'
+import { resolveMenuIcon } from '@/features/custom-menus/menu-icon'
+import type {
+  CustomMenuItem,
+  MenuRole,
+} from '@/features/custom-menus/types'
 import { ROLE } from '@/lib/roles'
 
 /**
@@ -49,8 +60,60 @@ import { ROLE } from '@/lib/roles'
  * These are shown when the URL does not match any nested sidebar view
  * registered in `layout/lib/sidebar-view-registry.ts`.
  */
+const MENU_ROLE_VALUES: Record<MenuRole, number> = {
+  guest: ROLE.GUEST,
+  user: ROLE.USER,
+  admin: ROLE.ADMIN,
+}
+
+/**
+ * Translate one operator-defined entry into a sidebar link.
+ *
+ * `route` entries point at SPA paths, `link` entries open a new tab, and
+ * `iframe` entries land on the in-app embed page keyed by menu id.
+ */
+function toNavLink(menu: CustomMenuItem): NavLink {
+  const base = {
+    title: menu.title,
+    icon: resolveMenuIcon(menu.icon),
+    ...(menu.iconUrl ? { iconUrl: menu.iconUrl } : {}),
+    ...(menu.minRole ? { requiredRole: MENU_ROLE_VALUES[menu.minRole] } : {}),
+  }
+
+  if (menu.type === 'link') {
+    return { ...base, url: menu.url, external: true }
+  }
+
+  if (menu.type === 'iframe') {
+    return { ...base, url: `/embed/${menu.id}` }
+  }
+
+  return { ...base, url: menu.url }
+}
+
 export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
   const { t } = useTranslation()
+  const customMenus = useCustomMenus()
+
+  const extraAdminItems = ADMIN_EXTENSIONS.filter(
+    (extension) => extension.enabled !== false
+  ).map((extension) => ({
+    title: t(extension.titleKey),
+    url: extension.url,
+    icon: extension.icon,
+    requiredRole: extension.requiredRole,
+  }))
+
+  const customGroups = customMenus.groups
+    .filter((group) => group.menus.some((menu) => menu.enabled !== false))
+    .sort((a, b) => (a.order ?? 100) - (b.order ?? 100))
+    .map((group) => ({
+      id: group.id,
+      title: group.title,
+      items: group.menus
+        .filter((menu) => menu.enabled !== false)
+        .map((menu) => toNavLink(menu)),
+    }))
 
   return {
     navGroups: [
@@ -75,7 +138,7 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
         title: t('General'),
         items: [
           {
-            title: t('Overview'),
+            title: t('Dashboard Overview'),
             url: '/dashboard/overview',
             icon: Activity,
           },
@@ -95,16 +158,16 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             icon: FileText,
           },
           {
-            title: t('Audit Logs'),
-            url: '/usage-logs/audit',
-            icon: ClipboardList,
-          },
-          {
             title: t('Task Logs'),
             url: '/usage-logs/task',
             activeUrls: ['/usage-logs/drawing'],
             configUrls: ['/usage-logs/drawing', '/usage-logs/task'],
             icon: ListTodo,
+          },
+          {
+            title: t('Audit Logs'),
+            url: '/usage-logs/audit',
+            icon: ClipboardList,
           },
         ],
       },
@@ -185,8 +248,12 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             // Model pricing lives in System Settings.
             badge: badges.modelPricing,
           },
+          ...extraAdminItems,
         ],
       },
+      // Operator-defined groups last: they should never push built-in
+      // navigation out of position.
+      ...customGroups,
     ],
   }
 }

@@ -25,3 +25,10 @@ pnpm-debug.log*
 src/i18n/locales/_reports/
 yarn-debug.log*
 yarn-error.log*
+
+# Extension service runtime data (SQLite)
+pay-hub-api/data/
+pay-hub-api/dist/
+*.db
+*.db-wal
+*.db-shm

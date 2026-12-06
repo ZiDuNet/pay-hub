@@ -16,15 +16,28 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Gift, ExternalLink, Loader2, Receipt, WalletCards } from 'lucide-react'
+import {
+  Gift,
+  ExternalLink,
+  Loader2,
+  Receipt,
+  Coins,
+  WalletCards,
+} from 'lucide-react'
 import { useState, useEffect } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { IconBadge } from '@/components/ui/icon-badge'
 import { Input } from '@/components/ui/input'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from '@/components/ui/input-group'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TitledCard } from '@/components/ui/titled-card'
@@ -34,11 +47,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { formatNumber } from '@/lib/format'
+import { formatPaymentAmount, formatUsdAmount } from '@/lib/currency'
 import { cn } from '@/lib/utils'
 
 import {
-  formatCurrency,
   getDiscountLabel,
   getPaymentIcon,
   getMinTopupAmount,
@@ -136,6 +148,7 @@ export function RechargeFormCard({
     enableWaffoTopup ||
     enableWaffoPancakeTopup
   const hasAnyTopup = hasConfigurableTopup || enableCreemTopup
+
   const hasStandardPaymentMethods =
     Array.isArray(topupInfo?.pay_methods) && topupInfo.pay_methods.length > 0
   const hasWaffoPaymentMethods =
@@ -232,57 +245,69 @@ export function RechargeFormCard({
                         preset.discount ||
                         topupInfo?.discount?.[preset.value] ||
                         1.0
-                      const {
-                        displayValue,
-                        actualPrice,
-                        savedAmount,
-                        hasDiscount,
-                      } = calculatePresetPricing(
-                        preset.value,
-                        priceRatio,
-                        discount,
-                        usdExchangeRate
-                      )
+                      const { actualPrice, savedAmount, hasDiscount } =
+                        calculatePresetPricing(
+                          preset.value,
+                          priceRatio,
+                          discount,
+                          usdExchangeRate
+                        )
                       return (
                         <Button
                           key={preset.value}
                           variant='outline'
                           className={cn(
-                            'flex min-h-16 flex-col items-start rounded-lg px-3 py-2.5 text-left whitespace-normal sm:min-h-[72px] sm:p-4',
+                            'group flex min-h-16 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left whitespace-normal transition-colors sm:min-h-[76px] sm:gap-3 sm:p-4',
                             selectedPreset === preset.value
-                              ? 'border-foreground bg-foreground/5 dark:border-foreground dark:bg-foreground/10'
-                              : 'border-muted'
+                              ? 'border-primary bg-primary/5 ring-1 ring-primary/25'
+                              : 'border-border hover:border-foreground/25 hover:bg-accent/40'
                           )}
                           onClick={() => onSelectPreset(preset)}
                         >
-                          <div className='flex w-full items-center justify-between'>
-                            <div className='text-base font-semibold sm:text-lg'>
-                              {formatNumber(displayValue)}
+                          <span
+                            aria-hidden='true'
+                            className={cn(
+                              'flex size-8 shrink-0 items-center justify-center rounded-full transition-colors sm:size-9',
+                              selectedPreset === preset.value
+                                ? 'bg-primary text-primary-foreground'
+                                : 'bg-primary/10 text-primary group-hover:bg-primary/15'
+                            )}
+                          >
+                            <Coins className='size-4' />
+                          </span>
+                          <div className='flex min-w-0 flex-1 flex-col items-start gap-0.5'>
+                            <div className='flex w-full items-center justify-between gap-2'>
+                              <span
+                                className={cn(
+                                  'text-base font-semibold tabular-nums sm:text-lg',
+                                  selectedPreset === preset.value &&
+                                    'text-primary'
+                                )}
+                              >
+                                {formatPaymentAmount(actualPrice)}
+                              </span>
+                              {hasDiscount && (
+                                <span className='shrink-0 text-xs font-medium text-green-600'>
+                                  {getDiscountLabel(discount, t)}
+                                </span>
+                              )}
                             </div>
-                            {hasDiscount && (
-                              <div className='text-xs font-medium text-green-600'>
-                                {getDiscountLabel(discount, t)}
-                              </div>
-                            )}
-                          </div>
-                          <div className='text-muted-foreground mt-1.5 w-full text-xs sm:mt-2'>
-                            {hasDiscount && savedAmount > 0 ? (
-                              <Trans
-                                t={t}
-                                i18nKey='Pay {{amount}} <savings>• Save {{saved}}</savings>'
-                                values={{
-                                  amount: formatCurrency(actualPrice),
-                                  saved: formatCurrency(savedAmount),
-                                }}
-                                components={{
-                                  savings: <span className='text-green-600' />,
-                                }}
-                              />
-                            ) : (
-                              t('Pay {{amount}}', {
-                                amount: formatCurrency(actualPrice),
-                              })
-                            )}
+                            <div className='text-muted-foreground w-full text-[11px] sm:text-xs'>
+                              <span>
+                                {t('Credits: {{amount}}', {
+                                  amount: formatUsdAmount(preset.value),
+                                })}
+                              </span>
+                              {hasDiscount && savedAmount > 0 ? (
+                                <span className='text-green-600'>
+                                  {' '}
+                                  ·{' '}
+                                  {t('Save {{amount}}', {
+                                    amount: formatPaymentAmount(savedAmount),
+                                  })}
+                                </span>
+                              ) : null}
+                            </div>
                           </div>
                         </Button>
                       )
@@ -299,24 +324,34 @@ export function RechargeFormCard({
                   {t('Custom Amount')}
                 </Label>
                 <div className='grid grid-cols-[minmax(0,1fr)_minmax(110px,0.55fr)] gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center'>
-                  <Input
-                    id='topup-amount'
-                    type='number'
-                    value={localAmount}
-                    onChange={(e) => handleAmountChange(e.target.value)}
-                    min={minTopup}
-                    placeholder={t('Minimum {{amount}}', { amount: minTopup })}
-                    className='h-9 text-base sm:h-10 sm:text-lg'
-                  />
-                  <div className='bg-muted/30 flex min-h-9 items-center justify-between gap-2 rounded-md border px-3 lg:min-w-52'>
-                    <span className='text-muted-foreground truncate text-xs'>
-                      {t('Amount to pay:')}
+                  <InputGroup className='h-9 sm:h-10'>
+                    <InputGroupAddon>
+                      <InputGroupText>$</InputGroupText>
+                    </InputGroupAddon>
+                    <InputGroupInput
+                      id='topup-amount'
+                      type='number'
+                      value={localAmount}
+                      onChange={(e) => handleAmountChange(e.target.value)}
+                      min={minTopup}
+                      placeholder={t('Minimum {{amount}}', {
+                        amount: formatUsdAmount(minTopup, 0),
+                      })}
+                      className='text-base sm:text-lg'
+                    />
+                  </InputGroup>
+                  <div className='bg-muted/30 flex min-h-9 flex-col justify-center gap-0.5 rounded-md border px-3 lg:min-w-52'>
+                    <span className='text-muted-foreground truncate text-[11px]'>
+                      {t('Credits: {{amount}}', {
+                        amount: formatUsdAmount(topupAmount),
+                      })}
                     </span>
                     {calculating ? (
-                      <Skeleton className='h-5 w-16' />
+                      <Skeleton className='h-4 w-16' />
                     ) : (
                       <span className='text-sm font-semibold'>
-                        {formatCurrency(paymentAmount)}
+                        {t('Amount to pay:')}{' '}
+                        {formatPaymentAmount(paymentAmount)}
                       </span>
                     )}
                   </div>
@@ -487,7 +522,9 @@ export function RechargeFormCard({
             </>
           )}
         </div>
-      ) : (
+      ) : null}
+
+      {!hasAnyTopup ? (
         <Alert>
           <AlertDescription>
             {t(
@@ -495,7 +532,7 @@ export function RechargeFormCard({
             )}
           </AlertDescription>
         </Alert>
-      )}
+      ) : null}
 
       {/* Creem Products Section */}
       {enableCreemTopup &&

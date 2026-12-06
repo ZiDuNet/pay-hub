@@ -1,0 +1,74 @@
+/**
+ * Contract shared with pay-hub-api (`src/schema.ts`).
+ *
+ * Keep the two in sync: the server validates on write, but the client needs the
+ * same shapes for rendering and for pre-flight feedback in the editor.
+ */
+
+export const MENU_TYPES = ['route', 'link', 'iframe'] as const
+export type MenuType = (typeof MENU_TYPES)[number]
+
+export const MENU_ROLES = ['guest', 'user', 'admin'] as const
+export type MenuRole = (typeof MENU_ROLES)[number]
+
+export type CustomMenuItem = {
+  id: string
+  title: string
+  icon?: string
+  /** Custom image URL; takes precedence over `icon`. */
+  iconUrl?: string
+  type: MenuType
+  url: string
+  openInNewTab?: boolean
+  minRole?: MenuRole
+  enabled?: boolean
+  shareSession?: boolean
+}
+
+export type CustomMenuGroup = {
+  id: string
+  title: string
+  order?: number
+  menus: CustomMenuItem[]
+}
+
+export type SessionSharing = {
+  enabled?: boolean
+  origins?: string[]
+}
+
+export type CustomMenusConfig = {
+  version?: number
+  sessionSharing?: SessionSharing
+  groups: CustomMenuGroup[]
+}
+
+export const EMPTY_CUSTOM_MENUS: CustomMenusConfig = {
+  version: 1,
+  groups: [],
+}
+
+/**
+ * Only http(s) links are ever rendered. Anything else would turn a config typo
+ * into a `javascript:` href with the user's session in scope.
+ */
+export function isSafeHttpUrl(value: string): boolean {
+  return /^https?:\/\//i.test(value.trim())
+}
+
+export function isRoutePath(value: string): boolean {
+  return value.trim().startsWith('/')
+}
+
+export function isFakaMarker(value: string | undefined): boolean {
+  return (value ?? '').trim().toLowerCase().startsWith('faka:')
+}
+
+/** Visible groups for a given role, already ordered. */
+export function visibleGroups(config: CustomMenusConfig | null): CustomMenuGroup[] {
+  if (!config) return []
+
+  return config.groups
+    .filter((group) => group.menus.some((menu) => menu.enabled !== false))
+    .sort((a, b) => (a.order ?? 100) - (b.order ?? 100))
+}

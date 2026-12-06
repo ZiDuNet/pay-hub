@@ -18,6 +18,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 /* eslint-disable */
+import { Link } from '@tanstack/react-router'
+
 // 由 old/home.html 的 body 结构转换而来：保留原有 class 与 id，
 // 以便原站点的样式与动画脚本可以 1:1 生效。
 export function HomeMarkup() {
@@ -126,14 +128,14 @@ export function HomeMarkup() {
           </p>
 
           <div className="hero-cta-row">
-            <a href="#quickstart" className="btn-hero-primary" data-auth-cta data-auth-in="/dashboard/overview">
+            <Link to='/keys' className="btn-hero-primary" data-auth-cta data-auth-in="/keys">
               <span data-i18n="hero.ctaPrimary">立即获取 API Key</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 12h14"/>
                 <path d="m12 5 7 7-7 7"/>
               </svg>
-            </a>
-            <a href="#pricing" className="btn-hero-secondary" data-auth-cta data-auth-in="/pricing" data-i18n="hero.ctaSecondary">查看计费方案</a>
+            </Link>
+            <Link to='/pricing' className="btn-hero-secondary" data-auth-cta data-auth-in="/pricing" data-i18n="hero.ctaSecondary">查看计费方案</Link>
           </div>
 
           <div className="hero-star-links">

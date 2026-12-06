@@ -178,6 +178,11 @@ export function useTopupInfo() {
 
       if (!response.success || !response.data) {
         handleServerError(response)
+        // Clearing the cached snapshot matters: an admin disabling online
+        // topup makes this endpoint fail, and stale amounts/payment methods
+        // would otherwise stay clickable until a full reload.
+        setTopupInfo(null)
+        setPresetAmounts([])
         return
       }
 
