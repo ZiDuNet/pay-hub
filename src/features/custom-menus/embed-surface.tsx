@@ -1,0 +1,108 @@
+import { ExternalLink } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { useAuthStore } from '@/stores/auth-store'
+
+import {
+  EMBED_ALLOW,
+  EMBED_SANDBOX,
+  type SessionMessage,
+} from './embed-permissions'
+import { useEmbedStore } from './embed-store'
+
+/**
+ * Renders every embedded page opened in this session and shows only the active
+ * one.
+ *
+ * Living in the layout rather than the route is what keeps frames alive: a
+ * route change flips `display`, it does not unmount the iframe, so in-page
+ * navigation, scroll position and unsaved form state survive a trip to another
+ * menu and back.
+ */
+export function EmbedSurface() {
+  const { t } = useTranslation()
+  const activeId = useEmbedStore((state) => state.activeId)
+  const mounted = useEmbedStore((state) => state.mounted)
+  const accessToken = useAuthStore((state) => state.auth.accessToken)
+  const user = useAuthStore((state) => state.auth.user)
+  const frames = useRef<Record<string, HTMLIFrameElement | null>>({})
+
+  const active = activeId ? mounted[activeId] : null
+
+  useEffect(() => {
+    if (!active || !activeId) return
+    const frame = frames.current[activeId]
+    if (!frame) return
+
+    let origin: string
+    try {
+      origin = new URL(active.url).origin
+    } catch {
+      return
+    }
+
+    // The page must ask before it gets anything: the parent never volunteers a
+    // session to a frame that has not announced itself.
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== origin) return
+      if ((event.data as { type?: string } | null)?.type !== 'newapi:ready') {
+        return
+      }
+      if (!accessToken || !user) return
+
+      const payload: SessionMessage = {
+        type: 'newapi:session',
+        version: 1,
+        user: { id: user.id, username: user.username, role: user.role },
+        accessToken,
+      }
+      // Single target origin, never '*'.
+      frame.contentWindow?.postMessage(payload, origin)
+    }
+
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [activeId, active, accessToken, user])
+
+  // Keep the container mounted whenever any frame exists: returning null here
+  // would unmount every iframe and lose their state on the way to another page.
+  if (Object.keys(mounted).length === 0) return null
+
+  return (
+    <div
+      className='bg-background absolute inset-0 z-30'
+      style={{ display: activeId ? 'block' : 'none' }}
+    >
+      {Object.entries(mounted).map(([id, meta]) => (
+        <iframe
+          key={id}
+          ref={(element) => {
+            frames.current[id] = element
+          }}
+          src={meta.url}
+          title={meta.title}
+          className='h-full w-full border-0'
+          style={{ display: id === activeId ? 'block' : 'none' }}
+          sandbox={EMBED_SANDBOX}
+          allow={EMBED_ALLOW}
+          referrerPolicy='no-referrer-when-downgrade'
+        />
+      ))}
+
+      {/* Floating action, kept inside the frame so it does not consume layout
+          space in the page header. */}
+      {active ? (
+        <a
+          href={active.url}
+          target='_blank'
+          rel='noopener noreferrer'
+          className='bg-background/85 hover:bg-background border-border text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur transition-colors focus-visible:ring-2 focus-visible:outline-none'
+        >
+          {t('Open in a new window')}
+          <ExternalLink className='size-3.5' aria-hidden='true' />
+        </a>
+      ) : null}
+    </div>
+  )
+}

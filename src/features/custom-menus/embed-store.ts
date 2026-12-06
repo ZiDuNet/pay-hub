@@ -1,0 +1,30 @@
+import { create } from 'zustand'
+
+export type EmbedMeta = {
+  url: string
+  title: string
+}
+
+type EmbedStore = {
+  /** Menu id currently on screen, or null when no embed route is active. */
+  activeId: string | null
+  /**
+   * Every embedded page that has been opened in this session. Frames stay
+   * mounted while other routes render, so returning to a menu keeps its scroll
+   * position, form state and in-page navigation instead of reloading.
+   */
+  mounted: Record<string, EmbedMeta>
+  activate: (id: string, meta: EmbedMeta) => void
+  deactivate: () => void
+}
+
+export const useEmbedStore = create<EmbedStore>((set) => ({
+  activeId: null,
+  mounted: {},
+  activate: (id, meta) =>
+    set((state) => ({
+      activeId: id,
+      mounted: { ...state.mounted, [id]: meta },
+    })),
+  deactivate: () => set({ activeId: null }),
+}))
