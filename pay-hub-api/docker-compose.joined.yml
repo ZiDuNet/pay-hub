@@ -1,7 +1,7 @@
 # Copy-paste snippet for an EXISTING compose project that already runs new-api.
 #
 # 1. Paste the `pay-hub-api` service under `services:` in your current file.
-# 2. Add `payhub_data` under the top-level `volumes:` block.
+# 2. Create the data directory once (see README for ownership).
 # 3. Set NEW_API_BASE_URL to your actual new-api service name and port.
 # 4. Keep the build context relative to that compose file's directory, or
 #    switch to `image:` if you build/push the image elsewhere.
@@ -21,9 +21,7 @@ services:
       NEW_API_BASE_URL: http://new-api:3000
       DATA_DIR: /data
     volumes:
-      - payhub_data:/data
+      # Host directory next to this file. Create it first (see README).
+      - ./pay-hub-api-data:/data
     depends_on:
       - new-api
-
-volumes:
-  payhub_data:

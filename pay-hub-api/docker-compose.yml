@@ -28,8 +28,9 @@ services:
       VERIFY_TIMEOUT_MS: '5000'
 
     volumes:
-      # Menu configuration and (later) tickets live here. Back this up.
-      - payhub_data:/data
+      # Bind mount instead of a named volume: the SQLite file stays visible on
+      # the host, so backup is `cp -r data/` and it survives `compose down -v`.
+      - ./data:/data
 
     healthcheck:
       test:
@@ -52,6 +53,3 @@ services:
     # depends_on:
     #   new-api:
     #     condition: service_started
-
-volumes:
-  payhub_data:

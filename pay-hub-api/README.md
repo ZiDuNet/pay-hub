@@ -24,7 +24,7 @@ own, so revoking a token in `new-api` immediately locks this service too.
 | -------------------- | ----------------------- | -------------------------------------- |
 | `PORT`               | `13002`                 |                                        |
 | `HOST`               | `0.0.0.0`               |                                        |
-| `DATA_DIR`           | `./data`                | Holds `app.db`; mount a volume in Docker |
+| `DATA_DIR`           | `./data`                | Holds `app.db`; bind-mount it in Docker |
 | `NEW_API_BASE_URL`   | `http://127.0.0.1:3001` | Token verification upstream            |
 | `ROLE_CACHE_TTL_MS`  | `60000`                 | How long a verified token stays cached |
 | `VERIFY_TIMEOUT_MS`  | `5000`                  | Upstream call timeout                  |
@@ -49,19 +49,41 @@ installs production dependencies only, and the runtime image is `node:24-alpine`
 
 ### Standalone
 
+Data lives in a **bind mount**, not a named volume, so the SQLite file stays
+visible next to the compose file and survives `compose down -v`.
+
 ```bash
+# The container runs as uid 1000 (the `node` user). Docker creates a missing
+# bind-mount directory as root, which the process then cannot write to.
+mkdir -p data
+sudo chown -R 1000:1000 data
+
 docker compose up -d --build
 docker compose logs -f
 ```
 
-`docker-compose.yml` is self-contained. It publishes `127.0.0.1:13002` only —
-never bind it to `0.0.0.0`, Nginx is the only intended caller.
+`docker-compose.yml` publishes `127.0.0.1:13002` only — never bind it to
+`0.0.0.0`, Nginx is the only intended caller.
+
+Backup is a directory copy:
+
+```bash
+sqlite3 data/app.db ".backup data/backup-$(date +%F).db"
+# or simply: tar czf payhub-data-$(date +%F).tgz data/
+```
 
 ### Inside an existing stack
 
 `docker-compose.joined.yml` is a copy-paste snippet for a compose file that
-already defines `new-api`. Adjust `NEW_API_BASE_URL` to that service's name and
-internal port:
+already defines `new-api`. It mounts `./pay-hub-api-data:/data` relative to
+**that** compose file, so create it with the same ownership first:
+
+```bash
+mkdir -p pay-hub-api-data
+sudo chown -R 1000:1000 pay-hub-api-data
+```
+
+Then adjust `NEW_API_BASE_URL` to that service's name and internal port:
 
 ```yaml
 environment:
@@ -72,9 +94,11 @@ environment:
 
 ```bash
 docker build -t pay-hub-api .
+mkdir -p data && sudo chown -R 1000:1000 data
+
 docker run -d --name pay-hub-api \
   -p 127.0.0.1:13002:13002 \
-  -v payhub_data:/data \
+  -v "$PWD/data:/data" \
   -e NEW_API_BASE_URL=http://new-api:3000 \
   pay-hub-api
 ```
@@ -212,11 +236,9 @@ app_settings(key, value, updated_at)   -- custom-menus stored as JSON in `value`
 admin_audit(id, user_id, username, action, detail, created_at)
 ```
 
-Backup with a single file copy:
-
-```bash
-sqlite3 /data/app.db ".backup /backup/app-$(date +%F).db"
-```
+On the host that is `pay-hub-api/data/app.db`. Because it is a plain bind mount,
+`cp -r data/` or `tar czf` is a valid backup — WAL files (`app.db-wal`,
+`app.db-shm`) are written beside it.
 
 ## Why the menu lives in SQLite as JSON
 
