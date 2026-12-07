@@ -1,8 +1,11 @@
 import { create } from 'zustand'
 
 export type EmbedMeta = {
-  url: string
   title: string
+  /** Set for `type: 'iframe'`. */
+  url?: string
+  /** Set for `type: 'html'`; rendered as srcdoc so no network request is made. */
+  html?: string
 }
 
 type EmbedStore = {

@@ -5,7 +5,7 @@
  * same shapes for rendering and for pre-flight feedback in the editor.
  */
 
-export const MENU_TYPES = ['route', 'link', 'iframe'] as const
+export const MENU_TYPES = ['route', 'link', 'iframe', 'html'] as const
 export type MenuType = (typeof MENU_TYPES)[number]
 
 export const MENU_ROLES = ['guest', 'user', 'admin'] as const
@@ -18,7 +18,9 @@ export type CustomMenuItem = {
   /** Custom image URL; takes precedence over `icon`. */
   iconUrl?: string
   type: MenuType
-  url: string
+  url?: string
+  /** Raw HTML document for `type: 'html'`; rendered through iframe srcdoc. */
+  html?: string
   openInNewTab?: boolean
   minRole?: MenuRole
   enabled?: boolean

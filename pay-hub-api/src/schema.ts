@@ -7,7 +7,7 @@ import { z } from 'zod'
  * link: `url` is validated per type so a misconfigured entry can never render a
  * `javascript:` href.
  */
-export const MENU_TYPES = ['route', 'link', 'iframe'] as const
+export const MENU_TYPES = ['route', 'link', 'iframe', 'html'] as const
 export const MENU_ROLES = ['guest', 'user', 'admin'] as const
 
 const httpUrl = z
@@ -41,7 +41,9 @@ export const menuItemSchema = z
     /** Custom image URL; takes precedence over `icon` when present. */
     iconUrl: z.string().trim().max(2048).optional(),
     type: z.enum(MENU_TYPES),
-    url: z.string().trim().min(1).max(2048),
+    url: z.string().trim().max(2048).optional(),
+    /** Raw HTML document for `type: "html"` entries. Rendered via srcdoc. */
+    html: z.string().max(200_000).optional(),
     openInNewTab: z.boolean().optional(),
     minRole: z.enum(MENU_ROLES).optional(),
     enabled: z.boolean().optional(),
@@ -54,6 +56,27 @@ export const menuItemSchema = z
         path: ['iconUrl'],
         message: 'iconUrl must start with http:// or https://',
       })
+    }
+
+    // Inline HTML carries its own document; a url would never be used.
+    if (item.type === 'html') {
+      if (!item.html || item.html.trim().length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['html'],
+          message: 'html content is required for html entries',
+        })
+      }
+      return
+    }
+
+    if (!item.url) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['url'],
+        message: 'url is required',
+      })
+      return
     }
 
     if (item.type === 'route') {

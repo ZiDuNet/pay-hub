@@ -48,6 +48,7 @@ const MENU_TYPE_LABEL: Record<MenuType, string> = {
   route: 'Internal route',
   link: 'External link',
   iframe: 'Embedded page',
+  html: 'HTML page',
 }
 
 const MENU_ROLE_LABEL: Record<MenuRole, string> = {
@@ -372,7 +373,7 @@ type MenuRowProps = {
 function MenuRow(props: MenuRowProps) {
   const { t } = useTranslation()
   const Icon = resolveMenuIcon(props.menu.icon)
-  const isExternal = props.menu.type !== 'route'
+  const isExternal = props.menu.type === 'link' || props.menu.type === 'iframe'
 
   return (
     <div className='flex flex-wrap items-center gap-2 rounded-lg border p-2'>
@@ -439,12 +440,22 @@ function MenuRow(props: MenuRowProps) {
         }
       />
 
-      <Input
-        className='min-w-60 flex-1 font-mono text-xs'
-        value={props.menu.url}
-        placeholder={isExternal ? 'https://…' : '/dashboard/overview'}
-        onChange={(event) => props.onChange({ url: event.target.value })}
-      />
+      {props.menu.type === 'html' ? (
+        <textarea
+          className='border-input focus-visible:ring-ring min-h-20 min-w-60 flex-1 rounded-md border bg-transparent p-2 font-mono text-xs outline-none focus-visible:ring-2'
+          value={props.menu.html ?? ''}
+          placeholder={t('Paste a complete HTML document here')}
+          spellCheck={false}
+          onChange={(event) => props.onChange({ html: event.target.value })}
+        />
+      ) : (
+        <Input
+          className='min-w-60 flex-1 font-mono text-xs'
+          value={props.menu.url ?? ''}
+          placeholder={isExternal ? 'https://…' : '/dashboard/overview'}
+          onChange={(event) => props.onChange({ url: event.target.value })}
+        />
+      )}
 
       <Select
         items={MENU_ROLES.map((role) => ({ value: role, label: t(MENU_ROLE_LABEL[role]) }))}

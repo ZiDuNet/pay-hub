@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth-store'
 import {
   EMBED_ALLOW,
   EMBED_SANDBOX,
+  HTML_SANDBOX,
   type SessionMessage,
 } from './embed-permissions'
 import { useEmbedStore } from './embed-store'
@@ -34,6 +35,10 @@ export function EmbedSurface() {
     if (!active || !activeId) return
     const frame = frames.current[activeId]
     if (!frame) return
+
+    // Inline HTML runs in an opaque origin; there is no peer to share a
+    // session with, and no origin to verify messages against.
+    if (!active.url) return
 
     let origin: string
     try {
@@ -80,19 +85,20 @@ export function EmbedSurface() {
           ref={(element) => {
             frames.current[id] = element
           }}
-          src={meta.url}
+          {...(meta.html !== undefined
+            ? { srcDoc: meta.html }
+            : { src: meta.url, allow: EMBED_ALLOW })}
+          sandbox={meta.html !== undefined ? HTML_SANDBOX : EMBED_SANDBOX}
           title={meta.title}
           className='h-full w-full border-0'
           style={{ display: id === activeId ? 'block' : 'none' }}
-          sandbox={EMBED_SANDBOX}
-          allow={EMBED_ALLOW}
           referrerPolicy='no-referrer-when-downgrade'
         />
       ))}
 
       {/* Floating action, kept inside the frame so it does not consume layout
           space in the page header. */}
-      {active ? (
+      {active?.url ? (
         <a
           href={active.url}
           target='_blank'

@@ -34,7 +34,9 @@ export function EmbedPage(props: EmbedPageProps) {
   const menu = useMemo(() => {
     for (const group of config.groups) {
       const match = group.menus.find(
-        (entry) => entry.id === props.menuId && entry.type === 'iframe'
+        (entry) =>
+          entry.id === props.menuId &&
+          (entry.type === 'iframe' || entry.type === 'html')
       )
       if (match) return match
     }
@@ -43,7 +45,10 @@ export function EmbedPage(props: EmbedPageProps) {
 
   useEffect(() => {
     if (!menu) return
-    activate(menu.id, { url: menu.url, title: menu.title })
+    activate(menu.id, {
+      title: menu.title,
+      ...(menu.type === 'html' ? { html: menu.html } : { url: menu.url }),
+    })
     return () => deactivate()
   }, [menu, activate, deactivate])
 
