@@ -26,11 +26,7 @@ import {
   saveCustomMenus,
 } from '../api'
 import { CUSTOM_MENUS_QUERY_KEY } from '../hooks'
-import {
-  MENU_ICON_OPTIONS,
-  menuIconLabelKey,
-  resolveMenuIcon,
-} from '../menu-icon'
+import { resolveMenuIcon } from '../menu-icon'
 import {
   EMPTY_CUSTOM_MENUS,
   MENU_ROLES,
@@ -386,29 +382,12 @@ function MenuRow(props: MenuRowProps) {
         onChange={(event) => props.onChange({ title: event.target.value })}
       />
 
-      <Select
-        items={MENU_ICON_OPTIONS.map((option) => ({
-          value: option.value,
-          label: t(option.labelKey),
-        }))}
-        value={props.menu.icon ?? 'Circle'}
-        onValueChange={(value) =>
-          value !== null && props.onChange({ icon: value })
-        }
-      >
-        <SelectTrigger className='w-36'>
-          <SelectValue>{t(menuIconLabelKey(props.menu.icon))}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            {MENU_ICON_OPTIONS.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {t(option.labelKey)}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
+      <Input
+        className='w-36 font-mono text-xs'
+        value={props.menu.icon ?? ''}
+        placeholder={t('Icon name (lucide or Si*)')}
+        onChange={(event) => props.onChange({ icon: event.target.value })}
+      />
 
       <Select
         items={MENU_TYPES.map((type) => ({ value: type, label: t(MENU_TYPE_LABEL[type]) }))}

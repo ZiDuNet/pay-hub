@@ -25,6 +25,7 @@
     "Group title": "分组标题",
     "HTML page": "HTML 单页",
     "Help": "帮助",
+    "Icon name (lucide or Si*)": "图标名（lucide 或 Si*）",
     "Important announcement": "重要公告",
     "Inline HTML runs in an isolated sandbox without access to your account session.": "HTML 单页运行在隔离沙箱中，无法访问你的登录会话。",
     "Internal route": "内部路由",

@@ -29,20 +29,16 @@ import {
   Users,
   Wrench,
   Zap,
-  type LucideIcon,
 } from 'lucide-react'
+import * as SiIcons from 'react-icons/si'
+
+export type MenuIconComponent = React.ComponentType<{ className?: string }>
 
 /**
- * Resolvable icon names.
- *
- * The full set stays available so older configurations keep rendering after the
- * picker is trimmed; only `MENU_ICON_OPTIONS` drives the dropdown.
- *
- * Importing the whole `lucide-react` barrel would add roughly 1 MB for a
- * feature that needs a handful of icons, so this list is explicit. Unknown
- * names degrade to `Circle` instead of breaking the sidebar.
+ * Curated lucide icons, kept because they render everywhere and are already in
+ * the bundle.
  */
-const MENU_ICONS: Record<string, LucideIcon> = {
+const LUCIDE_ICONS: Record<string, MenuIconComponent> = {
   Activity,
   AlertCircle,
   Bell,
@@ -77,47 +73,52 @@ const MENU_ICONS: Record<string, LucideIcon> = {
 
 export const DEFAULT_MENU_ICON = 'Circle'
 
-export function resolveMenuIcon(name: string | undefined): LucideIcon {
-  return (name && MENU_ICONS[name]) || Circle
-}
-
-export function isKnownMenuIcon(name: string | undefined): boolean {
-  return Boolean(name && MENU_ICONS[name])
-}
-
 /**
- * Picker options. `labelKey` is an i18n key, translated by the caller.
+ * Resolve an operator-typed icon name.
  *
- * Trimmed on purpose: thirty identical-looking line icons in a dropdown are
- * harder to choose from than sixteen representative ones. Anything removed
- * here can still be kept in an existing config — it just is not offered.
+ * Accepts both plain lucide names (`BookOpen`) and react-icons Simple Icons
+ * entry names (`SiAlipay`, or bare `alipay` which is normalised). Unknown names
+ * degrade to `Circle` instead of breaking the sidebar.
  */
-export type MenuIconOption = {
-  value: string
-  labelKey: string
+export function resolveMenuIcon(name: string | undefined): MenuIconComponent {
+  const trimmed = (name ?? '').trim()
+  if (!trimmed) return Circle
+
+  const lucide = LUCIDE_ICONS[trimmed]
+  if (lucide) return lucide
+
+  const siKey = trimmed.startsWith('Si')
+    ? trimmed
+    : `Si${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}`
+
+  const registry = SiIcons as unknown as Record<string, MenuIconComponent>
+  if (Object.prototype.hasOwnProperty.call(registry, siKey)) {
+    return registry[siKey] ?? Circle
+  }
+
+  return Circle
 }
 
-export const MENU_ICON_OPTIONS: MenuIconOption[] = [
-  { value: 'LifeBuoy', labelKey: 'Support' },
-  { value: 'BookOpen', labelKey: 'Documentation' },
-  { value: 'MessageCircle', labelKey: 'Customer service' },
-  { value: 'Activity', labelKey: 'Service status' },
-  { value: 'HelpCircle', labelKey: 'Help' },
-  { value: 'FileText', labelKey: 'Documents' },
-  { value: 'Globe', labelKey: 'Website' },
-  { value: 'ExternalLink', labelKey: 'External link' },
-  { value: 'Mail', labelKey: 'Email' },
-  { value: 'Users', labelKey: 'Team' },
-  { value: 'Shield', labelKey: 'Security' },
-  { value: 'Settings', labelKey: 'Settings' },
-  { value: 'Wrench', labelKey: 'Tools' },
-  { value: 'Star', labelKey: 'Favorites' },
-  { value: 'Bell', labelKey: 'Notifications' },
-  { value: 'Gift', labelKey: 'Rewards' },
+/** Suggestions shown next to the icon input; the field itself is free text. */
+export const MENU_ICON_SUGGESTIONS = [
+  'BookOpen',
+  'LifeBuoy',
+  'MessageCircle',
+  'Activity',
+  'HelpCircle',
+  'FileText',
+  'Globe',
+  'ExternalLink',
+  'Mail',
+  'Users',
+  'Shield',
+  'Settings',
+  'Wrench',
+  'Star',
+  'Bell',
+  'Gift',
+  'SiAlipay',
+  'SiWechat',
+  'SiGithub',
+  'SiDiscord',
 ]
-
-/** Label key for an arbitrary stored icon name (falls back to "Other"). */
-export function menuIconLabelKey(value: string | undefined): string {
-  const found = MENU_ICON_OPTIONS.find((option) => option.value === value)
-  return found ? found.labelKey : 'Other'
-}
