@@ -76,7 +76,7 @@ export function EmbedSurface() {
 
   return (
     <div
-      className='bg-background absolute inset-0 z-30'
+      className='bg-background absolute inset-0 z-30 p-1.5 sm:p-2'
       style={{ display: activeId ? 'block' : 'none' }}
     >
       {Object.entries(mounted).map(([id, meta]) => (
@@ -91,7 +91,7 @@ export function EmbedSurface() {
           sandbox={meta.html !== undefined ? HTML_SANDBOX : EMBED_SANDBOX}
           allow={EMBED_ALLOW}
           title={meta.title}
-          className='h-full w-full border-0'
+          className='h-full w-full overflow-hidden rounded-xl border-0'
           style={{ display: id === activeId ? 'block' : 'none' }}
           referrerPolicy='no-referrer-when-downgrade'
         />
@@ -104,7 +104,7 @@ export function EmbedSurface() {
           href={active.url}
           target='_blank'
           rel='noopener noreferrer'
-          className='bg-background/85 hover:bg-background border-border text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur transition-colors focus-visible:ring-2 focus-visible:outline-none'
+          className='bg-background/85 hover:bg-background border-border text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-4 right-4 z-10 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur transition-colors focus-visible:ring-2 focus-visible:outline-none'
         >
           {t('Open in a new window')}
           <ExternalLink className='size-3.5' aria-hidden='true' />
