@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { handleServerError } from '@/lib/handle-server-error'
+import { cn } from '@/lib/utils'
 
 import {
   CustomMenusError,
@@ -40,6 +41,12 @@ import {
 } from '../types'
 
 type Issue = { path: string; message: string }
+
+type DropEdge = 'before' | 'after'
+
+type DropHint =
+  | { kind: 'group'; index: number; edge: DropEdge }
+  | { kind: 'menu'; group: number; index: number; edge: DropEdge }
 
 const MENU_TYPE_LABEL: Record<MenuType, string> = {
   route: 'Internal route',
@@ -95,6 +102,7 @@ export function CustomMenusAdmin() {
     | { kind: 'menu'; group: number; index: number }
     | null
   >(null)
+  const [dropHint, setDropHint] = useState<DropHint | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -331,17 +339,41 @@ export function CustomMenusAdmin() {
           {draft.groups.map((group, groupIndex) => (
             <Card
               key={group.id}
-              className={
-                drag?.kind === 'group' && drag.index === groupIndex
-                  ? 'opacity-60'
-                  : undefined
-              }
+              className={cn(
+                'transition-shadow',
+                drag?.kind === 'group' &&
+                  drag.index === groupIndex &&
+                  'opacity-60',
+                dropHint?.kind === 'group' &&
+                  dropHint.index === groupIndex &&
+                  dropHint.edge === 'before' &&
+                  'shadow-[inset_0_2px_0_0_var(--color-primary)]',
+                dropHint?.kind === 'group' &&
+                  dropHint.index === groupIndex &&
+                  dropHint.edge === 'after' &&
+                  'shadow-[inset_0_-2px_0_0_var(--color-primary)]'
+              )}
               onDragOver={(event) => {
-                if (drag?.kind === 'group') event.preventDefault()
+                if (drag?.kind !== 'group') return
+                event.preventDefault()
+                const rect = event.currentTarget.getBoundingClientRect()
+                const edge =
+                  event.clientY < rect.top + rect.height / 2 ? 'before' : 'after'
+                setDropHint({ kind: 'group', index: groupIndex, edge })
               }}
+              onDragLeave={() => setDropHint(null)}
               onDrop={() => {
-                if (drag?.kind === 'group') moveGroupTo(drag.index, groupIndex)
+                if (drag?.kind === 'group') {
+                  const target =
+                    dropHint?.kind === 'group' &&
+                    dropHint.edge === 'after' &&
+                    dropHint.index === groupIndex
+                      ? groupIndex + 1
+                      : groupIndex
+                  moveGroupTo(drag.index, target > drag.index ? target - 1 : target)
+                }
                 setDrag(null)
+                setDropHint(null)
               }}
             >
               <CardHeader className='flex flex-row flex-wrap items-end gap-2'>
@@ -402,12 +434,39 @@ export function CustomMenusAdmin() {
                         index: menuIndex,
                       })
                     }
-                    onDragEnd={() => setDrag(null)}
+                    onDragEnd={() => {
+                      setDrag(null)
+                      setDropHint(null)
+                    }}
+                    dropEdge={
+                      dropHint?.kind === 'menu' &&
+                      dropHint.group === groupIndex &&
+                      dropHint.index === menuIndex
+                        ? dropHint.edge
+                        : null
+                    }
+                    onRowDragOver={(edge) =>
+                      setDropHint({
+                        kind: 'menu',
+                        group: groupIndex,
+                        index: menuIndex,
+                        edge,
+                      })
+                    }
                     onDropHere={() => {
                       if (drag?.kind === 'menu' && drag.group === groupIndex) {
-                        moveMenuTo(groupIndex, drag.index, menuIndex)
+                        const insertAt =
+                          dropHint?.kind === 'menu' &&
+                          dropHint.index === menuIndex &&
+                          dropHint.edge === 'after'
+                            ? menuIndex + 1
+                            : menuIndex
+                        const corrected =
+                          insertAt > drag.index ? insertAt - 1 : insertAt
+                        moveMenuTo(groupIndex, drag.index, corrected)
                       }
                       setDrag(null)
+                      setDropHint(null)
                     }}
                     onChange={(patch) => updateMenu(groupIndex, menuIndex, patch)}
                     onRemove={() => removeMenu(groupIndex, menuIndex)}
@@ -441,6 +500,8 @@ type MenuRowProps = {
   onDragStart: () => void
   onDragEnd: () => void
   onDropHere: () => void
+  onRowDragOver: (edge: DropEdge) => void
+  dropEdge: DropEdge | null
   onChange: (patch: Partial<CustomMenuItem>) => void
   onRemove: () => void
 }
@@ -452,13 +513,20 @@ function MenuRow(props: MenuRowProps) {
 
   return (
     <div
-      className={
-        props.dragging
-          ? 'bg-accent/40 flex flex-wrap items-center gap-2 rounded-lg border p-2 opacity-60'
-          : 'flex flex-wrap items-center gap-2 rounded-lg border p-2'
-      }
+      className={cn(
+        'flex flex-wrap items-center gap-2 rounded-lg border p-2',
+        props.dragging && 'bg-accent/40 opacity-60',
+        props.dropEdge === 'before' &&
+          'shadow-[inset_0_2px_0_0_var(--color-primary)]',
+        props.dropEdge === 'after' &&
+          'shadow-[inset_0_-2px_0_0_var(--color-primary)]'
+      )}
       onDragOver={(event) => {
         event.preventDefault()
+        const rect = event.currentTarget.getBoundingClientRect()
+        props.onRowDragOver(
+          event.clientY < rect.top + rect.height / 2 ? 'before' : 'after'
+        )
       }}
       onDrop={(event) => {
         event.preventDefault()
