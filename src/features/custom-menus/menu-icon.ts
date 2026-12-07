@@ -30,13 +30,14 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react'
-import * as SiIcons from 'react-icons/si'
 
 export type MenuIconComponent = React.ComponentType<{ className?: string }>
 
 /**
- * Curated lucide icons, kept because they render everywhere and are already in
- * the bundle.
+ * Curated lucide icons — the only icon source for operator-defined menus.
+ *
+ * `lucide-react` is already in the bundle, so this list costs nothing extra.
+ * Unknown names degrade to `Circle` instead of breaking the sidebar.
  */
 const LUCIDE_ICONS: Record<string, MenuIconComponent> = {
   Activity,
@@ -73,52 +74,41 @@ const LUCIDE_ICONS: Record<string, MenuIconComponent> = {
 
 export const DEFAULT_MENU_ICON = 'Circle'
 
-/**
- * Resolve an operator-typed icon name.
- *
- * Accepts both plain lucide names (`BookOpen`) and react-icons Simple Icons
- * entry names (`SiAlipay`, or bare `alipay` which is normalised). Unknown names
- * degrade to `Circle` instead of breaking the sidebar.
- */
 export function resolveMenuIcon(name: string | undefined): MenuIconComponent {
-  const trimmed = (name ?? '').trim()
-  if (!trimmed) return Circle
-
-  const lucide = LUCIDE_ICONS[trimmed]
-  if (lucide) return lucide
-
-  const siKey = trimmed.startsWith('Si')
-    ? trimmed
-    : `Si${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}`
-
-  const registry = SiIcons as unknown as Record<string, MenuIconComponent>
-  if (Object.prototype.hasOwnProperty.call(registry, siKey)) {
-    return registry[siKey] ?? Circle
-  }
-
-  return Circle
+  return (name && LUCIDE_ICONS[name]) || Circle
 }
 
-/** Suggestions shown next to the icon input; the field itself is free text. */
-export const MENU_ICON_SUGGESTIONS = [
-  'BookOpen',
-  'LifeBuoy',
-  'MessageCircle',
-  'Activity',
-  'HelpCircle',
-  'FileText',
-  'Globe',
-  'ExternalLink',
-  'Mail',
-  'Users',
-  'Shield',
-  'Settings',
-  'Wrench',
-  'Star',
-  'Bell',
-  'Gift',
-  'SiAlipay',
-  'SiWechat',
-  'SiGithub',
-  'SiDiscord',
+export function isKnownMenuIcon(name: string | undefined): boolean {
+  return Boolean(name && LUCIDE_ICONS[name])
+}
+
+export type MenuIconOption = {
+  value: string
+  labelKey: string
+}
+
+/** Picker options. `labelKey` is an i18n key, translated by the caller. */
+export const MENU_ICON_OPTIONS: MenuIconOption[] = [
+  { value: 'LifeBuoy', labelKey: 'Support' },
+  { value: 'BookOpen', labelKey: 'Documentation' },
+  { value: 'MessageCircle', labelKey: 'Customer service' },
+  { value: 'Activity', labelKey: 'Service status' },
+  { value: 'HelpCircle', labelKey: 'Help' },
+  { value: 'FileText', labelKey: 'Documents' },
+  { value: 'Globe', labelKey: 'Website' },
+  { value: 'ExternalLink', labelKey: 'External link' },
+  { value: 'Mail', labelKey: 'Email' },
+  { value: 'Users', labelKey: 'Team' },
+  { value: 'Shield', labelKey: 'Security' },
+  { value: 'Settings', labelKey: 'Settings' },
+  { value: 'Wrench', labelKey: 'Tools' },
+  { value: 'Star', labelKey: 'Favorites' },
+  { value: 'Bell', labelKey: 'Notifications' },
+  { value: 'Gift', labelKey: 'Rewards' },
 ]
+
+/** Label key for an arbitrary stored icon name (falls back to "Other"). */
+export function menuIconLabelKey(value: string | undefined): string {
+  const found = MENU_ICON_OPTIONS.find((option) => option.value === value)
+  return found ? found.labelKey : 'Other'
+}
