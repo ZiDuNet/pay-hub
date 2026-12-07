@@ -1,4 +1,4 @@
-import { Plus, Save, Trash2 } from 'lucide-react'
+import { GripVertical, Plus, Save, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -26,6 +26,7 @@ import {
   saveCustomMenus,
 } from '../api'
 import { CUSTOM_MENUS_QUERY_KEY } from '../hooks'
+import { moveItem, reindexOrders } from '../lib/reorder'
 import { MENU_ICON_OPTIONS, resolveMenuIcon } from '../menu-icon'
 import {
   EMPTY_CUSTOM_MENUS,
@@ -89,6 +90,11 @@ export function CustomMenusAdmin() {
   const [draft, setDraft] = useState<CustomMenusConfig | null>(null)
   const [saving, setSaving] = useState(false)
   const [issues, setIssues] = useState<Issue[]>([])
+  const [drag, setDrag] = useState<
+    | { kind: 'group'; index: number }
+    | { kind: 'menu'; group: number; index: number }
+    | null
+  >(null)
   const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -176,6 +182,30 @@ export function CustomMenusAdmin() {
 
   const addGroup = () => {
     setDraft((prev) => (prev ? { ...prev, groups: [...prev.groups, blankGroup()] } : prev))
+  }
+
+  const moveGroupTo = (from: number, to: number) => {
+    setDraft((prev) =>
+      prev
+        ? {
+            ...prev,
+            // Array order alone is not enough: the sidebar sorts by `order`.
+            groups: reindexOrders(moveItem(prev.groups, from, to)),
+          }
+        : prev
+    )
+  }
+
+  const moveMenuTo = (groupIndex: number, from: number, to: number) => {
+    setDraft((prev) => {
+      if (!prev) return prev
+      const groups = prev.groups.map((group, index) =>
+        index === groupIndex
+          ? { ...group, menus: moveItem(group.menus, from, to) }
+          : group
+      )
+      return { ...prev, groups }
+    })
   }
 
   const removeGroup = (index: number) => {
@@ -299,8 +329,31 @@ export function CustomMenusAdmin() {
           )}
 
           {draft.groups.map((group, groupIndex) => (
-            <Card key={group.id}>
+            <Card
+              key={group.id}
+              className={
+                drag?.kind === 'group' && drag.index === groupIndex
+                  ? 'opacity-60'
+                  : undefined
+              }
+              onDragOver={(event) => {
+                if (drag?.kind === 'group') event.preventDefault()
+              }}
+              onDrop={() => {
+                if (drag?.kind === 'group') moveGroupTo(drag.index, groupIndex)
+                setDrag(null)
+              }}
+            >
               <CardHeader className='flex flex-row flex-wrap items-end gap-2'>
+                <span
+                  draggable
+                  onDragStart={() => setDrag({ kind: 'group', index: groupIndex })}
+                  onDragEnd={() => setDrag(null)}
+                  aria-label={t('Drag to reorder')}
+                  className='text-muted-foreground hover:text-foreground mb-1.5 cursor-grab active:cursor-grabbing'
+                >
+                  <GripVertical className='h-4 w-4' aria-hidden='true' />
+                </span>
                 <div className='min-w-40 flex-1'>
                   <Label className='text-xs'>{t('Group title')}</Label>
                   <Input
@@ -337,6 +390,25 @@ export function CustomMenusAdmin() {
                   <MenuRow
                     key={menu.id}
                     menu={menu}
+                    dragging={
+                      drag?.kind === 'menu' &&
+                      drag.group === groupIndex &&
+                      drag.index === menuIndex
+                    }
+                    onDragStart={() =>
+                      setDrag({
+                        kind: 'menu',
+                        group: groupIndex,
+                        index: menuIndex,
+                      })
+                    }
+                    onDragEnd={() => setDrag(null)}
+                    onDropHere={() => {
+                      if (drag?.kind === 'menu' && drag.group === groupIndex) {
+                        moveMenuTo(groupIndex, drag.index, menuIndex)
+                      }
+                      setDrag(null)
+                    }}
                     onChange={(patch) => updateMenu(groupIndex, menuIndex, patch)}
                     onRemove={() => removeMenu(groupIndex, menuIndex)}
                   />
@@ -365,6 +437,10 @@ export function CustomMenusAdmin() {
 
 type MenuRowProps = {
   menu: CustomMenuItem
+  dragging: boolean
+  onDragStart: () => void
+  onDragEnd: () => void
+  onDropHere: () => void
   onChange: (patch: Partial<CustomMenuItem>) => void
   onRemove: () => void
 }
@@ -375,7 +451,29 @@ function MenuRow(props: MenuRowProps) {
   const isExternal = props.menu.type === 'link' || props.menu.type === 'iframe'
 
   return (
-    <div className='flex flex-wrap items-center gap-2 rounded-lg border p-2'>
+    <div
+      className={
+        props.dragging
+          ? 'bg-accent/40 flex flex-wrap items-center gap-2 rounded-lg border p-2 opacity-60'
+          : 'flex flex-wrap items-center gap-2 rounded-lg border p-2'
+      }
+      onDragOver={(event) => {
+        event.preventDefault()
+      }}
+      onDrop={(event) => {
+        event.preventDefault()
+        props.onDropHere()
+      }}
+    >
+      <span
+        draggable
+        onDragStart={props.onDragStart}
+        onDragEnd={props.onDragEnd}
+        aria-label={t('Drag to reorder')}
+        className='text-muted-foreground hover:text-foreground cursor-grab active:cursor-grabbing'
+      >
+        <GripVertical className='h-4 w-4' aria-hidden='true' />
+      </span>
       <Icon className='text-muted-foreground h-4 w-4 shrink-0' aria-hidden='true' />
 
       <Input
