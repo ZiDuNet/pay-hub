@@ -242,6 +242,164 @@ Second command returns HTML → the container is not serving the API.
 Fourth returns HTML → new-api is not reachable from the container; check
 `NEW_API_BASE_URL` and the Docker network.
 
+## 自定义菜单
+
+配置存放在 SQLite 的 `app_settings` 表（键 `custom-menus`），通过后台 `/admin/custom-menus` 编辑，也可以直接 `PUT /custom-api/menus`。
+
+四种菜单类型：
+
+| 类型 | 存什么 | 渲染方式 |
+| --- | --- | --- |
+| `route` | `/dashboard/overview` | 前端路由跳转 |
+| `link` | `https://docs.example.com` | 新标签打开 |
+| `iframe` | `https://tool.example.com` | iframe 加载外部页面 |
+| `html` | 一整段 HTML 源码 | iframe `srcdoc`，**同源执行** |
+
+图标填 lucide 名（`Landmark`、`BookOpen`），大小写不敏感，未匹配则显示空心圆。
+
+### `html` 类型：读取当前用户的登录态
+
+`html` 条目运行在主站 origin（sandbox 带 `allow-same-origin`），因此可以直接用 refresh cookie 换 access token，再调任意 `/api/*`。
+
+不需要勾 `shareSession` —— 那是给外部域名的 iframe 用的 `postMessage` 握手。
+
+下面是一个完整可用的例子，列出当前用户已创建的 API 密钥：
+
+```html
+<!doctype html>
+<html>
+<head>
+<style>
+  :root { color-scheme: dark }
+  body { font: 14px/1.6 system-ui; padding: 1.5rem;
+         background: #0b1020; color: #e6edf3 }
+  h1 { color: #14e0b8; font-size: 1.4rem; margin: 0 0 .5rem }
+  table { width: 100%; border-collapse: collapse; margin-top: 1rem }
+  th, td { text-align: left; padding: .5rem .75rem; border-bottom: 1px solid #2a3350 }
+  th { color: #8b96b5; font-weight: 600; font-size: .8rem }
+  code { font-family: ui-monospace; background: #171d33;
+         padding: .1rem .35rem; border-radius: 4px; font-size: .85em }
+  .err { color: #ff7b72 }
+  button { background: #1f6feb; color: #fff; border: 0; border-radius: 6px;
+           padding: .4rem .9rem; cursor: pointer }
+</style>
+</head>
+<body>
+<h1>我的密钥</h1>
+<p id="status">正在读取登录态…</p>
+
+<table id="tbl" hidden>
+  <thead>
+    <tr><th>名称</th><th>Key</th><th>剩余额度</th><th>过期</th></tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<button id="reload" hidden>重新加载</button>
+
+<script>
+const statusEl = document.getElementById('status')
+const tbl = document.getElementById('tbl')
+const tbody = tbl.querySelector('tbody')
+const reloadBtn = document.getElementById('reload')
+
+// (1) HttpOnly refresh cookie -> 15 分钟 access token
+async function getAccessToken() {
+  const res = await fetch('/api/user/auth/refresh', {
+    method: 'POST',
+    credentials: 'include', // 不带这个就不会发送 refresh cookie
+  })
+  if (!res.ok) throw new Error('未登录（HTTP ' + res.status + '）')
+
+  const body = await res.json()
+  if (!body.success) throw new Error(body.message || '刷新失败')
+  return body.data.access_token
+}
+
+async function loadKeys() {
+  try {
+    statusEl.textContent = '正在读取登录态…'
+    const token = await getAccessToken()
+
+    const res = await fetch('/api/token/?p=0&size=100', {
+      headers: { Authorization: 'Bearer ' + token },
+    })
+    const body = await res.json()
+    if (!body.success) throw new Error(body.message || '读取失败')
+
+    const list = body.data?.items ?? body.data ?? []
+
+    tbody.innerHTML = ''
+    for (const k of list) {
+      const tr = document.createElement('tr')
+      tr.innerHTML =
+        '<td>' + esc(k.name ?? '') + '</td>' +
+        '<td><code>' + esc(k.key ?? '') + '</code></td>' +
+        '<td>' + (k.remain_quota ?? '') + '</td>' +
+        '<td>' + (k.expired_time > 0
+          ? new Date(k.expired_time * 1000).toLocaleString()
+          : '永不过期') + '</td>'
+      tbody.appendChild(tr)
+    }
+
+    tbl.hidden = false
+    reloadBtn.hidden = false
+    statusEl.textContent = list.length
+      ? '共 ' + list.length + ' 个密钥'
+      : '还没有创建密钥'
+  } catch (err) {
+    statusEl.textContent = '⚠ ' + err.message
+    statusEl.className = 'err'
+  }
+}
+
+// key 名称是用户输入，同源执行时必须转义
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+}
+
+reloadBtn.onclick = loadKeys
+loadKeys()
+</script>
+</body>
+</html>
+```
+
+新建密钥（`remain_quota` 的单位是额度，`500000` = $1）：
+
+```js
+await fetch('/api/token/', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    Authorization: 'Bearer ' + token,
+  },
+  body: JSON.stringify({
+    name: '我的新密钥',
+    remain_quota: 500000,
+    expired_time: -1,
+    unlimited_quota: false,
+  }),
+})
+```
+
+### 安全边界
+
+`html` 条目带 `allow-same-origin` 和 `allow-scripts`，等价于在主站上执行任意脚本：能读 cookie、改余额、冒充用户调接口。
+
+只有能编辑菜单配置的人（管理员）能写入这类内容。**不要把这段代码交给不可信的第三方编辑**，也不要允许普通管理员改菜单——那是拿全体用户会话做赌注。
+
+### 为什么不用 `shareSession`
+
+| 场景 | 需要 `shareSession` |
+| --- | --- |
+| `html` 条目（同源） | 否，cookie 天然共享 |
+| `iframe` 指向**你自己的另一个域名** | 是，需要 `postMessage` 转发 token |
+| `iframe` 指向第三方站点 | 不建议 |
+
+`shareSession` 的握手：子页面 `postMessage({type:'newapi:ready'})` → 父页面校验 `event.origin` 在 `sessionSharing.origins` 白名单内 → 回复 `{type:'newapi:session', user, accessToken}`。
+
 ## Data
 
 ```sql
