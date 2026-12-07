@@ -26,8 +26,6 @@ type BaseNavItem = {
   title: string
   badge?: string
   icon?: React.ElementType
-  /** Image URL used instead of `icon` when provided. */
-  iconUrl?: string
   activeUrls?: (LinkProps['to'] | (string & {}))[]
   configUrls?: (LinkProps['to'] | (string & {}))[]
   /**

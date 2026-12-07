@@ -76,7 +76,6 @@ function toNavLink(menu: CustomMenuItem): NavLink {
   const base = {
     title: menu.title,
     icon: resolveMenuIcon(menu.icon),
-    ...(menu.iconUrl ? { iconUrl: menu.iconUrl } : {}),
     ...(menu.minRole ? { requiredRole: MENU_ROLE_VALUES[menu.minRole] } : {}),
   }
 

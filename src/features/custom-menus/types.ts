@@ -15,8 +15,6 @@ export type CustomMenuItem = {
   id: string
   title: string
   icon?: string
-  /** Custom image URL; takes precedence over `icon`. */
-  iconUrl?: string
   type: MenuType
   url?: string
   /** Raw HTML document for `type: 'html'`; rendered through iframe srcdoc. */

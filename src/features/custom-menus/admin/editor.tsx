@@ -431,15 +431,6 @@ function MenuRow(props: MenuRowProps) {
         </SelectContent>
       </Select>
 
-      <Input
-        className='w-44 font-mono text-xs'
-        value={props.menu.iconUrl ?? ''}
-        placeholder={t('Custom icon URL')}
-        onChange={(event) =>
-          props.onChange({ iconUrl: event.target.value || undefined })
-        }
-      />
-
       {props.menu.type === 'html' ? (
         <textarea
           className='border-input focus-visible:ring-ring min-h-20 min-w-60 flex-1 rounded-md border bg-transparent p-2 font-mono text-xs outline-none focus-visible:ring-2'

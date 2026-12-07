@@ -38,8 +38,6 @@ export const menuItemSchema = z
       ),
     title: z.string().trim().min(1).max(60),
     icon: z.string().trim().max(40).optional(),
-    /** Custom image URL; takes precedence over `icon` when present. */
-    iconUrl: z.string().trim().max(2048).optional(),
     type: z.enum(MENU_TYPES),
     url: z.string().trim().max(2048).optional(),
     /** Raw HTML document for `type: "html"` entries. Rendered via srcdoc. */
@@ -50,14 +48,6 @@ export const menuItemSchema = z
     shareSession: z.boolean().optional(),
   })
   .superRefine((item, ctx) => {
-    if (item.iconUrl && !/^https?:\/\//i.test(item.iconUrl)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['iconUrl'],
-        message: 'iconUrl must start with http:// or https://',
-      })
-    }
-
     // Inline HTML carries its own document; a url would never be used.
     if (item.type === 'html') {
       if (!item.html || item.html.trim().length === 0) {
