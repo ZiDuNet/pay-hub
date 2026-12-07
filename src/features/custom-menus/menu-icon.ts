@@ -34,7 +34,13 @@ export function resolveMenuIcon(name: string | undefined): MenuIconComponent {
 
   for (const candidate of candidates) {
     const icon = REGISTRY[candidate]
-    if (typeof icon === 'function') return icon
+    // Lucide icons are `forwardRef` objects, not plain functions.
+    if (
+      typeof icon === 'function' ||
+      (typeof icon === 'object' && icon !== null)
+    ) {
+      return icon as MenuIconComponent
+    }
   }
 
   return FALLBACK
