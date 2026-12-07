@@ -26,7 +26,7 @@ import {
   saveCustomMenus,
 } from '../api'
 import { CUSTOM_MENUS_QUERY_KEY } from '../hooks'
-import { resolveMenuIcon } from '../menu-icon'
+import { MENU_ICON_OPTIONS, resolveMenuIcon } from '../menu-icon'
 import {
   EMPTY_CUSTOM_MENUS,
   MENU_ROLES,
@@ -385,12 +385,35 @@ function MenuRow(props: MenuRowProps) {
         onChange={(event) => props.onChange({ title: event.target.value })}
       />
 
-      <Input
-        className='w-36 font-mono text-xs'
-        value={props.menu.icon ?? ''}
-        placeholder={t('Icon name (lucide)')}
-        onChange={(event) => props.onChange({ icon: event.target.value })}
-      />
+      <Select
+        items={MENU_ICON_OPTIONS.map((name) => ({ value: name, label: name }))}
+        value={props.menu.icon ?? 'Circle'}
+        onValueChange={(value) =>
+          value !== null && props.onChange({ icon: value })
+        }
+      >
+        <SelectTrigger className='w-44'>
+          <SelectValue>
+            <span className='flex items-center gap-2'>
+              <Icon className='size-4' />
+              {props.menu.icon || 'Circle'}
+            </span>
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {MENU_ICON_OPTIONS.map((name) => {
+            const OptionIcon = resolveMenuIcon(name)
+            return (
+              <SelectItem key={name} value={name}>
+                <span className='flex items-center gap-2'>
+                  <OptionIcon className='size-4' />
+                  {name}
+                </span>
+              </SelectItem>
+            )
+          })}
+        </SelectContent>
+      </Select>
 
       <Select
         items={MENU_TYPES.map((type) => ({ value: type, label: t(MENU_TYPE_LABEL[type]) }))}

@@ -1,52 +1,160 @@
-import * as LucideIcons from 'lucide-react'
+import {
+  Activity,
+  AlertCircle,
+  BarChart,
+  Bell,
+  Bookmark,
+  BookOpen,
+  Bug,
+  Building,
+  Calendar,
+  CheckCircle,
+  Circle,
+  Clock,
+  Cloud,
+  Code,
+  Coins,
+  Compass,
+  CreditCard,
+  Database,
+  Download,
+  ExternalLink,
+  FileText,
+  Flame,
+  Folder,
+  Gift,
+  GitCommitHorizontal,
+  Globe,
+  Heart,
+  HelpCircle,
+  Home,
+  Image,
+  Info,
+  Key,
+  Landmark,
+  LifeBuoy,
+  Link as LinkIcon,
+  Lock,
+  Mail,
+  MapPin,
+  MessageCircle,
+  MessageSquare,
+  Music,
+  Package,
+  Phone,
+  PieChart,
+  Rocket,
+  Server,
+  Settings,
+  Share,
+  Shield,
+  ShoppingCart,
+  Sparkles,
+  Star,
+  Store,
+  Terminal,
+  TrendingUp,
+  Truck,
+  Upload,
+  User,
+  Users,
+  Video,
+  Wallet,
+  Wrench,
+  Zap,
+  XCircle,
+} from 'lucide-react'
 
 export type MenuIconComponent = React.ComponentType<{ className?: string }>
 
 /**
- * Whole lucide catalogue, resolved by name at render time.
+ * Curated lucide icons for operator-defined menus.
  *
- * The barrel is imported wholesale because operator input is free text — no
- * bundler can tree-shake a runtime lookup. That is the trade for "type any icon
- * name and it renders": roughly 1.5 MB in the main chunk. Fine for an admin
- * console; revisit if first paint becomes a concern.
+ * Explicit imports keep the bundle at ~60 KB instead of the whole barrel
+ * (~1.5 MB). Unknown names degrade to `Circle`, so a typo never blanks the
+ * sidebar.
  */
-const REGISTRY = LucideIcons as unknown as Record<string, MenuIconComponent>
-
-const FALLBACK: MenuIconComponent = LucideIcons.Circle
+const LUCIDE_ICONS: Record<string, MenuIconComponent> = {
+  Activity,
+  AlertCircle,
+  BarChart,
+  Bell,
+  Bookmark,
+  BookOpen,
+  Bug,
+  Building,
+  Calendar,
+  CheckCircle,
+  Circle,
+  Clock,
+  Cloud,
+  Code,
+  Coins,
+  Compass,
+  CreditCard,
+  Database,
+  Download,
+  ExternalLink,
+  FileText,
+  Flame,
+  Folder,
+  Gift,
+  GitCommitHorizontal,
+  Globe,
+  Heart,
+  HelpCircle,
+  Home,
+  Image,
+  Info,
+  Key,
+  Landmark,
+  LifeBuoy,
+  Link: LinkIcon,
+  Lock,
+  Mail,
+  MapPin,
+  MessageCircle,
+  MessageSquare,
+  Music,
+  Package,
+  Phone,
+  PieChart,
+  Rocket,
+  Server,
+  Settings,
+  Share,
+  Shield,
+  ShoppingCart,
+  Sparkles,
+  Star,
+  Store,
+  Terminal,
+  TrendingUp,
+  Truck,
+  Upload,
+  User,
+  Users,
+  Video,
+  Wallet,
+  Wrench,
+  Zap,
+  XCircle,
+}
 
 export const DEFAULT_MENU_ICON = 'Circle'
 
-/**
- * Resolve an operator-typed icon name (`BookOpen`, `Landmark`, …).
- *
- * Unknown or malformed names degrade to `Circle` instead of breaking the
- * sidebar, so a typo never blanks the whole navigation.
- */
+export const MENU_ICON_OPTIONS = Object.keys(LUCIDE_ICONS)
+
 export function resolveMenuIcon(name: string | undefined): MenuIconComponent {
   const trimmed = (name ?? '').trim()
-  if (!trimmed) return FALLBACK
+  if (!trimmed) return Circle
 
-  // Normalise casing so `landmark`, `Landmark`, and `LANDMARK` all resolve.
-  const candidates = [
-    trimmed,
-    trimmed.charAt(0).toUpperCase() + trimmed.slice(1),
-  ]
-
-  for (const candidate of candidates) {
-    const icon = REGISTRY[candidate]
-    // Lucide icons are `forwardRef` objects, not plain functions.
-    if (
-      typeof icon === 'function' ||
-      (typeof icon === 'object' && icon !== null)
-    ) {
-      return icon as MenuIconComponent
-    }
-  }
-
-  return FALLBACK
+  // `landmark` and `Landmark` must resolve identically: operator input is free
+  // text and case-only typos would otherwise blank the icon.
+  const capitalised = trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+  return LUCIDE_ICONS[trimmed] ?? LUCIDE_ICONS[capitalised] ?? Circle
 }
 
 export function isKnownMenuIcon(name: string | undefined): boolean {
-  const trimmed = (name ?? '').trim()
-  return Boolean(trimmed && typeof REGISTRY[trimmed] === 'function')
+  return Boolean(name && LUCIDE_ICONS[name.trim()])
 }
