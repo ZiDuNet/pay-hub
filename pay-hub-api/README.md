@@ -244,6 +244,9 @@ Fourth returns HTML → new-api is not reachable from the container; check
 
 ## 自定义菜单
 
+**玩法、权限清单与可调用接口见 [docs/custom-menus.md](docs/custom-menus.md)** —— 包括 iframe / html 的完整能力对照、免登录握手、密钥获取链路，以及画布产品的两种接入方案。
+
+
 配置存放在 SQLite 的 `app_settings` 表（键 `custom-menus`），通过后台 `/admin/custom-menus` 编辑，也可以直接 `PUT /custom-api/menus`。
 
 四种菜单类型：
