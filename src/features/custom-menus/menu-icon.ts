@@ -26,8 +26,18 @@ export function resolveMenuIcon(name: string | undefined): MenuIconComponent {
   const trimmed = (name ?? '').trim()
   if (!trimmed) return FALLBACK
 
-  const icon = REGISTRY[trimmed]
-  return typeof icon === 'function' ? icon : FALLBACK
+  // Normalise casing so `landmark`, `Landmark`, and `LANDMARK` all resolve.
+  const candidates = [
+    trimmed,
+    trimmed.charAt(0).toUpperCase() + trimmed.slice(1),
+  ]
+
+  for (const candidate of candidates) {
+    const icon = REGISTRY[candidate]
+    if (typeof icon === 'function') return icon
+  }
+
+  return FALLBACK
 }
 
 export function isKnownMenuIcon(name: string | undefined): boolean {
