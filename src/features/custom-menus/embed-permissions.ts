@@ -42,16 +42,17 @@ export type SessionMessage = {
 /**
  * Sandbox for operator-authored inline HTML.
  *
- * Deliberately excludes `allow-same-origin`: with `allow-scripts` present, that
- * combination would let the snippet read this app's localStorage and cookies,
- * which is a full account takeover for anyone who can edit the menu. Without
- * it the document runs in an opaque origin, so `localStorage` access throws —
- * an accepted trade for keeping admin-authored code contained.
+ * Same-origin by operator request: `allow-same-origin` makes the snippet run
+ * with this app's origin, so its scripts can read localStorage, cookies and
+ * call same-origin APIs. Only administrator-editable menu configuration can
+ * inject here — treat this permission as equivalent to handing that person a
+ * session.
  */
 export const HTML_SANDBOX = [
   'allow-downloads',
   'allow-forms',
   'allow-modals',
   'allow-popups',
+  'allow-same-origin',
   'allow-scripts',
 ].join(' ')

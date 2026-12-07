@@ -87,8 +87,9 @@ export function EmbedSurface() {
           }}
           {...(meta.html !== undefined
             ? { srcDoc: meta.html }
-            : { src: meta.url, allow: EMBED_ALLOW })}
+            : { src: meta.url })}
           sandbox={meta.html !== undefined ? HTML_SANDBOX : EMBED_SANDBOX}
+          allow={EMBED_ALLOW}
           title={meta.title}
           className='h-full w-full border-0'
           style={{ display: id === activeId ? 'block' : 'none' }}
