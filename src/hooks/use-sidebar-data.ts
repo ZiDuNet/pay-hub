@@ -83,7 +83,9 @@ function toNavLink(menu: CustomMenuItem): NavLink {
     return { ...base, url: menu.url, external: true }
   }
 
-  if (menu.type === 'iframe') {
+  // `html` entries carry their document inline and are served by the same
+  // embed route, so both kinds land on /embed/:id.
+  if (menu.type === 'iframe' || menu.type === 'html') {
     return { ...base, url: `/embed/${menu.id}` }
   }
 
