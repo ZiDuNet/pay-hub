@@ -27,6 +27,7 @@
     "Help": "帮助",
     "Icon name": "图标名",
     "Icon name (lucide or Si*)": "图标名（lucide 或 Si*）",
+    "Icon name (lucide)": "图标名（lucide）",
     "Icon names come from lucide.dev. Browse them at https://lucide.dev/icons": "图标名来自 lucide.dev，可从 https://lucide.dev/icons 浏览",
     "Important announcement": "重要公告",
     "Inline HTML runs in an isolated sandbox without access to your account session.": "HTML 单页运行在隔离沙箱中，无法访问你的登录会话。",

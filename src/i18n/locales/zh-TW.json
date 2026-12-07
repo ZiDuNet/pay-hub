@@ -27,6 +27,7 @@
     "Help": "說明",
     "Icon name": "圖示名",
     "Icon name (lucide or Si*)": "圖示名（lucide 或 Si*）",
+    "Icon name (lucide)": "圖示名（lucide）",
     "Icon names come from lucide.dev. Browse them at https://lucide.dev/icons": "圖示名來自 lucide.dev，可從 https://lucide.dev/icons 瀏覽",
     "Important announcement": "重要公告",
     "Inline HTML runs in an isolated sandbox without access to your account session.": "HTML 單頁執行於隔離沙箱中，無法存取你的登入工作階段。",
