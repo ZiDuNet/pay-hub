@@ -3,7 +3,7 @@ import multipart from '@fastify/multipart'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { createReadStream } from 'node:fs'
 import { join } from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 
 import { config, ROLE_ADMIN } from '../config.js'
 import { db, recordAudit } from '../db.js'
@@ -61,6 +61,27 @@ const ALLOWED_MIME = [
   'image/gif',
   'image/webp',
 ]
+
+/**
+ * 附件通过签名 URL 访问。
+ *
+ * `<img src>` 和 `<a href>` 都发不出 Authorization 头，所以图片回显不能依赖
+ * Bearer 鉴权。文件名本身是 UUID，再加上一层 HMAC，既能被浏览器直接加载，
+ * 又不会让人靠猜名字翻别人的附件。
+ */
+const ATTACHMENT_SECRET =
+  process.env.ATTACHMENT_SECRET ?? 'pay-hub-attachments-v1'
+
+function signFilename(filename: string): string {
+  return createHmac('sha256', ATTACHMENT_SECRET)
+    .update(filename)
+    .digest('hex')
+    .slice(0, 32)
+}
+
+function attachmentUrl(ticketId: number, filename: string): string {
+  return `/custom-api/tickets/${ticketId}/attachments/${filename}?s=${signFilename(filename)}`
+}
 
 /** `DATA_DIR/uploads/tickets/<id>/` — sits inside the mounted volume. */
 function ticketDir(ticketId: number): string {
@@ -256,7 +277,7 @@ export const ticketRoutes: FastifyPluginAsync = async (app) => {
         attachments: attachments.map((row) => ({
           id: row.id,
           name: row.original_name,
-          url: `/custom-api/tickets/${id}/attachments/${row.filename}`,
+          url: attachmentUrl(id, row.filename),
           mimeType: row.mime_type,
           size: row.size,
         })),
@@ -410,7 +431,7 @@ export const ticketRoutes: FastifyPluginAsync = async (app) => {
     return {
       success: true,
       data: {
-        url: `/custom-api/tickets/${id}/attachments/${filename}`,
+        url: attachmentUrl(id, filename),
         name: file.filename,
         mimeType: file.mimetype,
         size: buffer.length,
@@ -418,20 +439,14 @@ export const ticketRoutes: FastifyPluginAsync = async (app) => {
     }
   })
 
+  // 浏览器直接加载的图片不带 Authorization，改由签名校验。
   app.get('/tickets/:id/attachments/:filename', async (request, reply) => {
-    const user = await requireUser(request, reply)
-    if (!user) return
-
     const params = request.params as { id: string; filename: string }
+    const query = request.query as { s?: string }
     const id = Number(params.id)
-    const ticket = getTicket(id)
-    if (!ticket) {
-      return reply.code(404).send({ success: false, message: 'Not found' })
-    }
 
-    const isAdmin = user.role >= ROLE_ADMIN
-    if (!canAccess(ticket, user.id, isAdmin)) {
-      return reply.code(403).send({ success: false, message: 'Forbidden' })
+    if (!query.s || query.s !== signFilename(params.filename)) {
+      return reply.code(403).send({ success: false, message: 'Invalid signature' })
     }
 
     const row = db

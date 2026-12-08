@@ -15,12 +15,18 @@ export async function requireUser(
 ): Promise<SessionUser | null> {
   const token = extractBearer(request.headers.authorization)
   if (!token) {
+    request.log.warn({ url: request.url }, 'auth: no bearer token')
     reply.code(401).send({ success: false, message: 'Missing bearer token' })
     return null
   }
 
   const user = await resolveUser(token)
   if (!user) {
+    // 只记前缀，够判断"是不是同一套 token"，又不至于把凭据写进日志
+    request.log.warn(
+      { url: request.url, tokenPrefix: token.slice(0, 10) },
+      'auth: upstream rejected token'
+    )
     reply.code(401).send({ success: false, message: 'Invalid token' })
     return null
   }
