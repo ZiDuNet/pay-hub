@@ -1,8 +1,10 @@
-import { ExternalLink } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { ExternalLink, RotateCw } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '@/components/ui/button'
 import { useTheme } from '@/context/theme-provider'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import {
@@ -114,6 +116,68 @@ export function EmbedSurface() {
 
   // Keep the container mounted whenever any frame exists: returning null here
   // would unmount every iframe and lose their state on the way to another page.
+  const [pillPos, setPillPos] = useState<{ x: number; y: number } | null>(null)
+  const pillDrag = useRef<{
+    dx: number
+    dy: number
+    moved: boolean
+  } | null>(null)
+
+  const onPillPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    pillDrag.current = {
+      dx: event.clientX - rect.left,
+      dy: event.clientY - rect.top,
+      moved: false,
+    }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const onPillPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = pillDrag.current
+    const parent = event.currentTarget.parentElement
+    if (!drag || !parent) return
+
+    const bounds = parent.getBoundingClientRect()
+    const nextX = event.clientX - bounds.left - drag.dx
+    const nextY = event.clientY - bounds.top - drag.dy
+
+    if (
+      Math.abs(nextX - (pillPos?.x ?? Number.NaN)) > 3 ||
+      Math.abs(nextY - (pillPos?.y ?? Number.NaN)) > 3
+    ) {
+      drag.moved = true
+    }
+
+    // Keep the pill inside the frame area.
+    const maxX = bounds.width - event.currentTarget.offsetWidth
+    const maxY = bounds.height - event.currentTarget.offsetHeight
+
+    setPillPos({
+      x: Math.min(Math.max(0, nextX), Math.max(0, maxX)),
+      y: Math.min(Math.max(0, nextY), Math.max(0, maxY)),
+    })
+  }
+
+  const onPillPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    pillDrag.current = null
+    event.currentTarget.releasePointerCapture(event.pointerId)
+  }
+
+  const reloadActiveFrame = () => {
+    if (!activeId) return
+    const frame = frames.current[activeId]
+    const meta = mounted[activeId]
+    if (!frame || !meta) return
+
+    if (meta.html !== undefined) {
+      // Re-assigning srcdoc is the only way to reload an inline document.
+      frame.srcdoc = meta.html
+    } else {
+      frame.contentWindow?.location.reload()
+    }
+  }
+
   if (Object.keys(mounted).length === 0) return null
 
   return (
@@ -155,18 +219,52 @@ export function EmbedSurface() {
         />
       ))}
 
-      {/* Floating action, kept inside the frame so it does not consume layout
-          space in the page header. */}
-      {active?.url ? (
-        <a
-          href={active.url}
-          target='_blank'
-          rel='noopener noreferrer'
-          className='bg-background/85 hover:bg-background border-border text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-4 right-4 z-10 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur transition-colors focus-visible:ring-2 focus-visible:outline-none'
+      {/* Floating controls: a single pill with icon-only actions, so the
+          embedded page keeps the full viewport. */}
+      {active ? (
+        <div
+          className={cn(
+            'bg-background/85 border-border absolute z-10 flex touch-none items-center gap-0.5 rounded-full border p-1 shadow-sm backdrop-blur select-none',
+            pillPos ? 'cursor-grabbing' : 'top-4 right-4 cursor-grab'
+          )}
+          style={pillPos ? { left: pillPos.x, top: pillPos.y } : undefined}
+          onPointerDown={onPillPointerDown}
+          onPointerMove={onPillPointerMove}
+          onPointerUp={onPillPointerUp}
+          onPointerCancel={onPillPointerUp}
         >
-          {t('Open in a new window')}
-          <ExternalLink className='size-3.5' aria-hidden='true' />
-        </a>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='size-7 rounded-full'
+            aria-label={t('Reload')}
+            title={t('Reload')}
+            onClick={() => {
+              if (pillDrag.current?.moved) return
+              reloadActiveFrame()
+            }}
+          >
+            <RotateCw className='size-3.5' aria-hidden='true' />
+          </Button>
+          {active.url ? (
+            <Button
+              variant='ghost'
+              size='icon'
+              className='size-7 rounded-full'
+              aria-label={t('Open in a new window')}
+              title={t('Open in a new window')}
+              render={
+                <a
+                  href={active.url}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                />
+              }
+            >
+              <ExternalLink className='size-3.5' aria-hidden='true' />
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </div>
   )
