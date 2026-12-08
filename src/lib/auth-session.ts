@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { broadcastEmbedLogout } from './embed-bridge'
 import type { QueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { t } from 'i18next'
@@ -188,6 +189,10 @@ export function clearAuthentication(
   synchronizeTabs = true,
   bootstrapState: AuthBootstrapState = 'complete'
 ): void {
+  // Must run before the reset: the layout unmounts right after, taking the
+  // frames with it, and there would be nothing left to post into.
+  broadcastEmbedLogout()
+
   const sid = useAuthStore.getState().auth.session?.sid
   authEpoch += 1
   useAuthStore.getState().auth.reset(bootstrapState)

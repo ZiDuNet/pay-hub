@@ -174,7 +174,38 @@ window.addEventListener('message', (event) => {
 拿到的 `accessToken` 只能调 `/api/*`（控制台接口），**不能**直接调 `/v1/*`。
 要用模型，得先换 sk-key，见第四节。
 
-### 3.4 收不到时
+### 3.4 退出事件
+
+用户登出时，主站会向每个内嵌页面广播：
+
+```js
+{ type: 'newapi:logout' }
+```
+
+投递目标按各 frame 自己的 origin 计算：`srcdoc`（同源）用主站 origin，外部
+URL 用它的源，相对路径按主站解析。**不会使用 `'*'`**——那等于把"用户已登出"
+发给当前占据这个 frame 的任何文档。
+
+广播发生在 `clearAuthentication()` 里、状态重置**之前**：重置会立刻卸载布局，
+iframe 随之销毁，之后就没有可投递的对象了。
+
+子页面这样接：
+
+```js
+window.addEventListener('message', (event) => {
+  if (event.origin !== 'https://ai.leefun.top') return
+  if (event.data?.type !== 'newapi:logout') return
+
+  localStorage.removeItem('token')
+  location.reload()          // 或跳回自己的登录页
+})
+```
+
+**为什么需要这一步**：内嵌页手里的 access token 已经失效。不通知它，它会一直
+拿死 token 请求，直到撞上 401 才反应过来——中间那段时间用户看到的是报错而不是
+"登录已过期"。
+
+### 3.5 收不到时
 
 | 现象 | 原因 |
 | --- | --- |

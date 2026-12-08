@@ -1,0 +1,87 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { broadcastEmbedLogout } from '../embed-bridge'
+
+type FakeFrame = {
+  getAttribute: (name: string) => string | null
+  contentWindow: { postMessage: ReturnType<typeof vi.fn> } | null
+}
+
+function makeFrame(src: string | null, withWindow = true): FakeFrame {
+  return {
+    getAttribute: (name: string) => (name === 'src' ? src : null),
+    contentWindow: withWindow ? { postMessage: vi.fn() } : null,
+  }
+}
+
+function stubFrames(frames: FakeFrame[]): void {
+  vi.spyOn(document, 'querySelectorAll').mockReturnValue({
+    forEach: (callback: (frame: FakeFrame) => void) => frames.forEach(callback),
+  } as unknown as NodeListOf<Element>)
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('broadcastEmbedLogout', () => {
+  it('posts the logout event to each frame', () => {
+    const frame = makeFrame('https://tools.example.com/page')
+    stubFrames([frame])
+
+    broadcastEmbedLogout()
+
+    expect(frame.contentWindow?.postMessage).toHaveBeenCalledWith(
+      { type: 'newapi:logout' },
+      'https://tools.example.com'
+    )
+  })
+
+  it('addresses external frames by their own origin, never "*"', () => {
+    const frame = makeFrame('https://canvas.example.com:8443/app')
+    stubFrames([frame])
+
+    broadcastEmbedLogout()
+
+    const [, targetOrigin] = frame.contentWindow!.postMessage.mock.calls[0]
+    expect(targetOrigin).toBe('https://canvas.example.com:8443')
+    expect(targetOrigin).not.toBe('*')
+  })
+
+  it('uses the host origin for srcdoc frames that have no src', () => {
+    const frame = makeFrame(null)
+    stubFrames([frame])
+
+    broadcastEmbedLogout()
+
+    const [, targetOrigin] = frame.contentWindow!.postMessage.mock.calls[0]
+    expect(targetOrigin).toBe(window.location.origin)
+  })
+
+  it('resolves relative src against the host origin', () => {
+    const frame = makeFrame('/canvas/')
+    stubFrames([frame])
+
+    broadcastEmbedLogout()
+
+    const [, targetOrigin] = frame.contentWindow!.postMessage.mock.calls[0]
+    expect(targetOrigin).toBe(window.location.origin)
+  })
+
+  it('skips frames whose contentWindow is gone', () => {
+    const frame = makeFrame('https://tools.example.com', false)
+    stubFrames([frame])
+
+    expect(() => broadcastEmbedLogout()).not.toThrow()
+  })
+
+  it('handles an unparseable src by falling back to the host origin', () => {
+    const frame = makeFrame('http://[invalid')
+    stubFrames([frame])
+
+    broadcastEmbedLogout()
+
+    const [, targetOrigin] = frame.contentWindow!.postMessage.mock.calls[0]
+    expect(targetOrigin).toBe(window.location.origin)
+  })
+})
