@@ -996,6 +996,42 @@ function getDynamicFormattedPricesByTier(
 // Group pricing table
 // ----------------------------------------------------------------------------
 
+/**
+ * 分组倍率的三联胶囊。
+ *
+ * 倍率 0.03 读起来没感觉，换算成「0.3 折 / 便宜 97%」才直观。
+ * 倍率大于 1 时不叫「便宜」，改说贵了多少。
+ */
+function GroupRatioPills(props: { ratio: number }) {
+  const { t } = useTranslation()
+  const ratio = Number.isFinite(props.ratio) ? props.ratio : 1
+  const discount = ratio * 10
+  const savingPct = (1 - ratio) * 100
+  const isCheaper = savingPct >= 0
+
+  return (
+    <div className='flex flex-wrap items-center gap-1'>
+      <span className='bg-background text-muted-foreground rounded-full border px-2 py-0.5 font-mono text-[11px]'>
+        {t('Ratio')} {ratio.toFixed(2)}x
+      </span>
+      <span className='rounded-full bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] text-sky-600 dark:text-sky-400'>
+        {discount.toFixed(1)} {t('Off')}
+      </span>
+      <span
+        className={cn(
+          'rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold',
+          isCheaper
+            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+            : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+        )}
+      >
+        {isCheaper ? t('Cheaper') : t('Pricier')}{' '}
+        {Math.abs(savingPct).toFixed(0)}%
+      </span>
+    </div>
+  )
+}
+
 type GroupPricingSectionProps = {
   model: PricingModel
   groupRatio: Record<string, number>
@@ -1230,11 +1266,9 @@ function ProviderGroupPricingSection(
 
             return (
               <div key={group} className='overflow-hidden rounded-lg border'>
-                <div className='bg-muted/20 flex items-center justify-between gap-3 border-b px-3 py-2'>
+                <div className='bg-muted/20 flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2'>
                   <GroupBadge group={group} size='sm' />
-                  <span className='text-muted-foreground font-mono text-xs'>
-                    {ratio}x
-                  </span>
+                  <GroupRatioPills ratio={ratio} />
                 </div>
                 <StaticDataTable
                   className='rounded-none border-0'
