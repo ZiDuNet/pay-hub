@@ -35,7 +35,7 @@ type ModelLeaderboardProps = {
 }
 
 /**
- * Two-column model leaderboard list: "rank · model
+ * Multi-column model leaderboard list: "rank · model
  * (with vendor below) · tokens (with growth below)" rendering. Splits
  * `rows` evenly between the two columns so the visual rhythm matches a
  * single ranked list rather than two independent lists.
@@ -45,9 +45,16 @@ type ModelLeaderboardProps = {
  */
 export function ModelLeaderboard(props: ModelLeaderboardProps) {
   const limited = props.limit ? props.rows.slice(0, props.limit) : props.rows
-  const half = Math.ceil(limited.length / 2)
-  const left = limited.slice(0, half)
-  const right = limited.slice(half)
+
+  // 宽屏用三列：两列在 1280 下每行太宽，名次之间隔着大段空白。
+  // 分片按三份切，窄屏退回两列时第三份自然换行。
+  const third = Math.ceil(limited.length / 3)
+  const columns = [
+    limited.slice(0, third),
+    limited.slice(third, third * 2),
+    limited.slice(third * 2),
+  ].filter((rows) => rows.length > 0)
+
   const variant = props.variant ?? 'default'
 
   if (limited.length === 0) {
@@ -55,9 +62,14 @@ export function ModelLeaderboard(props: ModelLeaderboardProps) {
   }
 
   return (
-    <div className='grid grid-cols-1 gap-x-8 md:grid-cols-2'>
-      <ModelList rows={left} variant={variant} />
-      {right.length > 0 && <ModelList rows={right} variant={variant} />}
+    <div className='grid grid-cols-1 gap-x-6 md:grid-cols-2 xl:grid-cols-3'>
+      {columns.map((rows) => (
+        <ModelList
+          key={rows[0]?.model_name ?? ''}
+          rows={rows}
+          variant={variant}
+        />
+      ))}
     </div>
   )
 }
