@@ -84,7 +84,7 @@ export const ModelPerfBadge = memo(function ModelPerfBadge(
         props.className
       )}
     >
-      <dl className='flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1 text-xs tabular-nums'>
+      <dl className='flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1 text-xs tabular-nums'>
         <div className='w-16 shrink-0'>
           <dt
             title={t(
