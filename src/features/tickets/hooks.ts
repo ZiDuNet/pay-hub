@@ -50,11 +50,12 @@ export function useAdminTickets(filters?: {
   })
 }
 
-export function useTicket(id: number) {
+export function useTicket(id: number, enabled = true) {
   return useQuery({
     queryKey: [TICKETS_KEY, 'detail', id],
     queryFn: () => fetchTicket(id),
-    enabled: Number.isFinite(id) && id > 0,
+    // 删除后组件还在卸载的路上，停掉查询避免撞 404
+    enabled: enabled && Number.isFinite(id) && id > 0,
   })
 }
 
@@ -112,8 +113,13 @@ export function useDeleteTicket() {
 
   return useMutation({
     mutationFn: (id: number) => deleteTicket(id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY] })
+    onSuccess: (_data, id) => {
+      // 先移除详情查询：工单已经没了，留着它必然触发一次 404 的 refetch，
+      // 那个 404 会被全局错误处理弹成 "Not found"，紧挨着成功提示。
+      queryClient.removeQueries({ queryKey: [TICKETS_KEY, 'detail', id] })
+
+      void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'mine'] })
+      void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY, 'admin'] })
       void queryClient.invalidateQueries({ queryKey: [TICKETS_UNREAD_KEY] })
     },
   })

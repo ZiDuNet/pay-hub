@@ -36,7 +36,8 @@ const MAX_BODY = 5000
 export function TicketDetailPage(props: Props) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const detail = useTicket(props.ticketId)
+  const [deleted, setDeleted] = useState(false)
+  const detail = useTicket(props.ticketId, !deleted)
   const postMessage = usePostTicketMessage(props.ticketId)
   const updateStatus = useUpdateTicketStatus(props.ticketId)
   const remove = useDeleteTicket()
@@ -100,11 +101,14 @@ export function TicketDetailPage(props: Props) {
 
   const doDelete = async () => {
     try {
+      // 先停查询，再发起删除：否则 removeQueries 之后组件还会 refetch 一次
+      setDeleted(true)
       await remove.mutateAsync(props.ticketId)
       toast.success(t('Ticket deleted'))
       setConfirmDelete(false)
       void navigate({ to: '/tickets' })
     } catch (error) {
+      setDeleted(false)
       handleServerError(error)
     }
   }
