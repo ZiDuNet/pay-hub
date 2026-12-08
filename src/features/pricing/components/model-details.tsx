@@ -606,7 +606,7 @@ function ModelHeader(props: { model: PricingModel }) {
   const description = model.description || model.vendor_description || null
 
   return (
-    <header className='pb-4'>
+    <header className='bg-background/95 sticky top-0 z-10 -mx-1 px-1 pb-2 backdrop-blur'>
       <div className='flex items-center gap-2.5'>
         {modelIcon}
         <h1 className='font-mono text-xl font-bold tracking-tight sm:text-2xl'>
@@ -1009,13 +1009,22 @@ function GroupRatioPills(props: { ratio: number }) {
   const savingPct = (1 - ratio) * 100
   const isCheaper = savingPct >= 0
 
+  const ratioPill = (
+    <span className='bg-background text-muted-foreground rounded-full border px-2 py-0.5 font-mono text-[11px]'>
+      {t('Ratio')} {ratio.toFixed(2)}x
+    </span>
+  )
+
+  // 原价分组只留倍率：10 折、便宜 0% 都是噪音
+  if (ratio === 1) {
+    return <div className='flex items-center gap-1'>{ratioPill}</div>
+  }
+
   return (
     <div className='flex flex-wrap items-center gap-1'>
-      <span className='bg-background text-muted-foreground rounded-full border px-2 py-0.5 font-mono text-[11px]'>
-        {t('Ratio')} {ratio.toFixed(2)}x
-      </span>
+      {ratioPill}
       <span className='rounded-full bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] text-sky-600 dark:text-sky-400'>
-        {discount.toFixed(1)} {t('Off')}
+        {discount.toFixed(1)} {t('Discount')}
       </span>
       <span
         className={cn(
