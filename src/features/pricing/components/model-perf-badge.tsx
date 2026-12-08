@@ -84,13 +84,13 @@ export const ModelPerfBadge = memo(function ModelPerfBadge(
         props.className
       )}
     >
-      <dl className='flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1 text-xs tabular-nums'>
-        <div className='w-16 shrink-0'>
+      <dl className='flex min-w-0 flex-1 items-start gap-x-3 text-xs tabular-nums'>
+        <div className='min-w-0 flex-[1.6]'>
           <dt
             title={t(
               'Success rate excludes business rejections and includes the current partial hour.'
             )}
-            className='text-muted-foreground flex items-center justify-between gap-1 text-[11px] leading-4'
+            className='text-muted-foreground flex items-center gap-1.5 text-[11px] leading-4'
           >
             <span>{t('Status')}</span>
             <span className='font-mono'>
@@ -101,7 +101,7 @@ export const ModelPerfBadge = memo(function ModelPerfBadge(
             role='img'
             aria-label={statusLabel}
             title={statusLabel}
-            className='mt-1 flex h-3 w-16 items-center gap-px'
+            className='mt-1 flex h-3 w-full items-center gap-px'
           >
             {statusSamples.length > 0 ? (
               statusSamples.map((sample) => (
@@ -109,7 +109,7 @@ export const ModelPerfBadge = memo(function ModelPerfBadge(
                   key={sample.ts}
                   aria-hidden
                   className={cn(
-                    'h-full w-[3px] shrink-0 rounded-xs',
+                    'h-full flex-1 rounded-xs',
                     getSuccessRateDotClass(sample.success_rate)
                   )}
                 />

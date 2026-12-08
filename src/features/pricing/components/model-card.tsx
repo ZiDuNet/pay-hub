@@ -418,14 +418,15 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         >
           <Button
             variant='ghost'
-            size='sm'
-            className='h-6 shrink-0 gap-0.5 px-1.5 text-xs'
+            size='icon'
+            className='size-6 shrink-0'
+            aria-label={t('Details')}
+            title={t('Details')}
             onClick={(event) => {
               event.stopPropagation()
               props.onClick(props.model.model_name || '')
             }}
           >
-            {t('Details')}
             <ChevronRight aria-hidden className='size-3.5' />
           </Button>
         </ModelPerfBadge>
