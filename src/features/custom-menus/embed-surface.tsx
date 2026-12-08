@@ -1,9 +1,10 @@
 import { ExternalLink, Maximize2, Minimize2, RotateCw } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/context/theme-provider'
+import { broadcastEmbedTheme } from '@/lib/embed-bridge'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -13,8 +14,8 @@ import {
   HTML_SANDBOX,
   type SessionMessage,
 } from './embed-permissions'
-import { broadcastEmbedTheme } from '@/lib/embed-bridge'
 import { useEmbedStore } from './embed-store'
+import { useCustomMenus } from './hooks'
 
 /**
  * Renders every embedded page opened in this session and shows only the active
@@ -35,6 +36,12 @@ export function EmbedSurface() {
   const frames = useRef<Record<string, HTMLIFrameElement | null>>({})
 
   const active = activeId ? mounted[activeId] : null
+  const config = useCustomMenus()
+  // Stable identity: a fresh array each render would re-run the handshake effect.
+  const allowedOrigins = useMemo(
+    () => config.sessionSharing?.origins ?? [],
+    [config.sessionSharing]
+  )
 
   useEffect(() => {
     if (!active || !activeId) return
@@ -45,20 +52,22 @@ export function EmbedSurface() {
     // session with, and no origin to verify messages against.
     if (!active.url) return
 
-    let origin: string
-    try {
-      origin = new URL(active.url).origin
-    } catch {
-      return
-    }
-
     // The page must ask before it gets anything: the parent never volunteers a
     // session to a frame that has not announced itself.
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== origin) return
       if ((event.data as { type?: string } | null)?.type !== 'newapi:ready') {
         return
       }
+
+      // Trust the announced origin only if it is on the allow-list. Deriving
+      // the origin from the configured URL breaks whenever the frame is
+      // redirected to another host — the message would be rejected and the
+      // embedded page would silently never receive anything.
+      if (!allowedOrigins.includes(event.origin)) return
+
+      // Remember it: theme broadcasts reuse this instead of re-deriving.
+      frame.dataset.peerOrigin = event.origin
+
       if (!accessToken || !user) return
 
       const payload: SessionMessage = {
@@ -68,12 +77,12 @@ export function EmbedSurface() {
         accessToken,
       }
       // Single target origin, never '*'.
-      frame.contentWindow?.postMessage(payload, origin)
+      frame.contentWindow?.postMessage(payload, event.origin)
     }
 
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [activeId, active, accessToken, user])
+  }, [activeId, active, accessToken, user, allowedOrigins])
 
   // 主题切换时同步给所有内嵌页面
   useEffect(() => {
@@ -243,12 +252,18 @@ export function EmbedSurface() {
             // srcdoc 同源，直接继承宿主样式，不发。
             if (meta.html !== undefined) return
 
-            const targetOrigin = new URL(
-              meta.url ?? '/',
-              window.location.origin
-            ).origin
+            const element = event.currentTarget
+            const src = element.src || meta.url
+            if (!src) return
 
-            event.currentTarget.contentWindow?.postMessage(
+            let targetOrigin: string
+            try {
+              targetOrigin = new URL(src, window.location.origin).origin
+            } catch {
+              return
+            }
+
+            element.contentWindow?.postMessage(
               { type: 'newapi:theme', mode: resolvedTheme },
               targetOrigin
             )

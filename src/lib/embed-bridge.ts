@@ -61,14 +61,21 @@ export function broadcastEmbedTheme(mode: 'light' | 'dark'): void {
   const message: ThemeMessage = { type: 'newapi:theme', mode }
 
   document.querySelectorAll('iframe').forEach((frame) => {
-    let targetOrigin = window.location.origin
-    const src = frame.getAttribute('src')
+    // Preferred: the origin the frame actually announced during the handshake.
+    // This is the only value that survives a redirect (e.g. /image → another
+    // domain), where neither the configured URL nor frame.src is accurate.
+    let targetOrigin = frame.dataset.peerOrigin
 
-    if (src) {
+    if (!targetOrigin) {
+      // `frame.src` is the browser-resolved absolute URL; getAttribute('src')
+      // returns the raw attribute, which may be a relative path.
+      const src = frame.src || frame.getAttribute('src')
+      if (!src) return
+
       try {
         targetOrigin = new URL(src, window.location.origin).origin
       } catch {
-        // Unparseable src: fall back to the host origin rather than '*'.
+        return
       }
     }
 

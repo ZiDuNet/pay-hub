@@ -4,6 +4,8 @@ import { broadcastEmbedLogout, broadcastEmbedTheme } from '../embed-bridge'
 
 type FakeFrame = {
   getAttribute: (name: string) => string | null
+  src: string
+  dataset: Record<string, string>
   contentWindow: { postMessage: ReturnType<typeof vi.fn> } | null
 }
 
@@ -18,6 +20,8 @@ function makeFrame(
       if (name === 'data-share-events') return events
       return null
     },
+    src: src ?? '',
+    dataset: {},
     contentWindow: withWindow ? { postMessage: vi.fn() } : null,
   }
 }
@@ -122,6 +126,17 @@ describe('broadcastEmbedTheme', () => {
     broadcastEmbedTheme('light')
 
     expect(frame.contentWindow?.postMessage).toHaveBeenCalledTimes(1)
+  })
+
+  it('prefers the peer origin recorded during the handshake', () => {
+    const frame = makeFrame('/image')
+    frame.dataset.peerOrigin = 'https://huabu.leefun.top'
+    stubFrames([frame])
+
+    broadcastEmbedTheme('dark')
+
+    const [, targetOrigin] = frame.contentWindow!.postMessage.mock.calls[0]
+    expect(targetOrigin).toBe('https://huabu.leefun.top')
   })
 
   it('never addresses frames with "*"', () => {
