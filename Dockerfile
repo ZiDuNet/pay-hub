@@ -9,6 +9,8 @@ FROM oven/bun:1 AS frontend
 WORKDIR /app
 
 COPY package.json bun.lock ./
+# 国内镜像源：构建时只打依赖，不影响运行时
+RUN printf '%s\n' '[install]' 'registry = "https://registry.npmmirror.com"' > /root/.bunfig.toml
 RUN bun install --frozen-lockfile
 
 COPY . .
@@ -21,6 +23,8 @@ FROM oven/bun:1 AS api
 WORKDIR /app
 
 COPY pay-hub-api/package.json pay-hub-api/bun.lock ./
+# 国内镜像源：构建时只打依赖，不影响运行时
+RUN printf '%s\n' '[install]' 'registry = "https://registry.npmmirror.com"' > /root/.bunfig.toml
 RUN bun install --frozen-lockfile
 
 COPY pay-hub-api/tsconfig.json ./
@@ -33,6 +37,8 @@ FROM oven/bun:1 AS api-deps
 WORKDIR /app
 
 COPY pay-hub-api/package.json pay-hub-api/bun.lock ./
+# 国内镜像源：构建时只打依赖，不影响运行时
+RUN printf '%s\n' '[install]' 'registry = "https://registry.npmmirror.com"' > /root/.bunfig.toml
 RUN bun install --frozen-lockfile --production
 
 # ── Stage 3: runtime ──────────────────────────────────────────────────────
