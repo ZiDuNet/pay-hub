@@ -47,6 +47,7 @@ export function EmbedPage(props: EmbedPageProps) {
     if (!menu) return
     activate(menu.id, {
       title: menu.title,
+      shareSession: menu.shareSession === true,
       ...(menu.type === 'html' ? { html: menu.html } : { url: menu.url }),
     })
     return () => deactivate()

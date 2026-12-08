@@ -70,6 +70,40 @@ export function EmbedSurface() {
     return () => window.removeEventListener('message', onMessage)
   }, [activeId, active, accessToken, user])
 
+  /**
+   * Re-push the session whenever the access token rotates.
+   *
+   * The ready-handshake only covers first mount; a token refreshed 15 minutes
+   * later would otherwise leave every embedded page holding a dead credential
+   * and failing with 401 until the user happens to reopen the menu.
+   */
+  useEffect(() => {
+    if (!accessToken || !user) return
+
+    const payload: SessionMessage = {
+      type: 'newapi:session',
+      version: 1,
+      user: { id: user.id, username: user.username, role: user.role },
+      accessToken,
+    }
+
+    for (const [id, meta] of Object.entries(mounted)) {
+      if (!meta.shareSession || !meta.url) continue
+
+      const frame = frames.current[id]
+      if (!frame) continue
+
+      let origin: string
+      try {
+        origin = new URL(meta.url).origin
+      } catch {
+        continue
+      }
+
+      frame.contentWindow?.postMessage(payload, origin)
+    }
+  }, [accessToken, user, mounted])
+
   // Keep the container mounted whenever any frame exists: returning null here
   // would unmount every iframe and lose their state on the way to another page.
   if (Object.keys(mounted).length === 0) return null

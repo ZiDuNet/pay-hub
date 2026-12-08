@@ -152,6 +152,22 @@ iframe 加载完毕
 15 分钟后 access token 过期 → 父页面重推一次
 ```
 
+**token 轮换时会重推**
+
+`accessToken` 只有 15 分钟有效期。主站监听它的变化，一旦刷新就向**所有打开了
+`shareSession` 的 frame** 再推一次 `newapi:session`。
+
+子页面不需要自己定时刷新，收到就直接替换：
+
+```js
+window.addEventListener('message', (event) => {
+  if (event.data?.type !== 'newapi:session') return
+  localStorage.setItem('token', event.data.accessToken)   // 覆盖即可
+})
+```
+
+没勾 `shareSession` 的 frame 永远收不到会话，重推也不会发给它们。
+
 ### 3.3 子页面实现
 
 ```js

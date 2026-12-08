@@ -2,6 +2,8 @@ import { create } from 'zustand'
 
 export type EmbedMeta = {
   title: string
+  /** Mirrors the menu flag; only these frames receive session payloads. */
+  shareSession?: boolean
   /** Set for `type: 'iframe'`. */
   url?: string
   /** Set for `type: 'html'`; rendered as srcdoc so no network request is made. */
