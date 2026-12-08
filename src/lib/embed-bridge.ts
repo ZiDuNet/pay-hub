@@ -45,3 +45,33 @@ export function broadcastEmbedLogout(): void {
     frame.contentWindow?.postMessage(message, targetOrigin)
   })
 }
+
+type ThemeMessage = { type: 'newapi:theme'; mode: 'light' | 'dark' }
+
+/**
+ * Tell every embedded frame which colour mode the host is using.
+ *
+ * Frames keep their own theme store, so an iframe opened from a dark host would
+ * otherwise stay light. Only the mode is shared — each frame keeps its own
+ * palette.
+ */
+export function broadcastEmbedTheme(mode: 'light' | 'dark'): void {
+  if (typeof document === 'undefined') return
+
+  const message: ThemeMessage = { type: 'newapi:theme', mode }
+
+  document.querySelectorAll('iframe').forEach((frame) => {
+    let targetOrigin = window.location.origin
+    const src = frame.getAttribute('src')
+
+    if (src) {
+      try {
+        targetOrigin = new URL(src, window.location.origin).origin
+      } catch {
+        // Unparseable src: fall back to the host origin rather than '*'.
+      }
+    }
+
+    frame.contentWindow?.postMessage(message, targetOrigin)
+  })
+}

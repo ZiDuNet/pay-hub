@@ -2,6 +2,7 @@ import { ExternalLink } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useTheme } from '@/context/theme-provider'
 import { useAuthStore } from '@/stores/auth-store'
 
 import {
@@ -10,6 +11,7 @@ import {
   HTML_SANDBOX,
   type SessionMessage,
 } from './embed-permissions'
+import { broadcastEmbedTheme } from '@/lib/embed-bridge'
 import { useEmbedStore } from './embed-store'
 
 /**
@@ -27,6 +29,7 @@ export function EmbedSurface() {
   const mounted = useEmbedStore((state) => state.mounted)
   const accessToken = useAuthStore((state) => state.auth.accessToken)
   const user = useAuthStore((state) => state.auth.user)
+  const { resolvedTheme } = useTheme()
   const frames = useRef<Record<string, HTMLIFrameElement | null>>({})
 
   const active = activeId ? mounted[activeId] : null
@@ -69,6 +72,11 @@ export function EmbedSurface() {
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   }, [activeId, active, accessToken, user])
+
+  // 主题切换时同步给所有内嵌页面
+  useEffect(() => {
+    broadcastEmbedTheme(resolvedTheme)
+  }, [resolvedTheme])
 
   /**
    * Re-push the session whenever the access token rotates.
@@ -129,6 +137,21 @@ export function EmbedSurface() {
           className='h-full w-full overflow-hidden rounded-xl border-0'
           style={{ display: id === activeId ? 'block' : 'none' }}
           referrerPolicy='no-referrer-when-downgrade'
+          onLoad={(event) => {
+            // 新加载的 frame 收不到之前的广播，这里补一次。
+            // srcdoc 同源，直接继承宿主样式，不发。
+            if (meta.html !== undefined) return
+
+            const targetOrigin = new URL(
+              meta.url ?? '/',
+              window.location.origin
+            ).origin
+
+            event.currentTarget.contentWindow?.postMessage(
+              { type: 'newapi:theme', mode: resolvedTheme },
+              targetOrigin
+            )
+          }}
         />
       ))}
 

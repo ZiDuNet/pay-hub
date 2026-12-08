@@ -220,7 +220,37 @@ window.addEventListener('message', (event) => {
 拿到的 `accessToken` 只能调 `/api/*`（控制台接口），**不能**直接调 `/v1/*`。
 要用模型，得先换 sk-key，见第四节。
 
-### 3.4 退出事件
+### 3.4 主题同步
+
+宿主切换明暗时，会向**所有**内嵌页广播：
+
+```js
+{ type: 'newapi:theme', mode: 'light' | 'dark' }
+```
+
+**不受「事件」多选控制**——主题是纯展示信息，所有 frame 都收得到。
+
+两个触发时机：
+
+| 时机 | 不做的后果 |
+| --- | --- |
+| 主题变化时 | 用户切主题，已打开的画布不跟着变 |
+| iframe `onLoad` | 深色模式下新开画布，它还停在存档的浅色 |
+
+`mode` 是**解析后**的值，`system` 已经被替换成实际的 `light` / `dark`，子页面不需要再判断系统偏好。
+
+子页面这样接：
+
+```js
+window.addEventListener('message', (event) => {
+  if (event.data?.type !== 'newapi:theme') return
+  document.documentElement.dataset.theme = event.data.mode
+})
+```
+
+**`html` 类型不发这条**：`srcdoc` 同源，可以直接读父级样式，没必要走消息。
+
+### 3.5 退出事件
 
 用户登出时，主站会向每个内嵌页面广播：
 
@@ -251,7 +281,7 @@ window.addEventListener('message', (event) => {
 拿死 token 请求，直到撞上 401 才反应过来——中间那段时间用户看到的是报错而不是
 "登录已过期"。
 
-### 3.5 收不到时
+### 3.6 收不到时
 
 | 现象 | 原因 |
 | --- | --- |

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { broadcastEmbedLogout } from '../embed-bridge'
+import { broadcastEmbedLogout, broadcastEmbedTheme } from '../embed-bridge'
 
 type FakeFrame = {
   getAttribute: (name: string) => string | null
@@ -100,5 +100,37 @@ describe('broadcastEmbedLogout', () => {
 
     const [, targetOrigin] = frame.contentWindow!.postMessage.mock.calls[0]
     expect(targetOrigin).toBe(window.location.origin)
+  })
+})
+describe('broadcastEmbedTheme', () => {
+  it('posts the resolved mode to each frame', () => {
+    const frame = makeFrame('https://tools.example.com/page')
+    stubFrames([frame])
+
+    broadcastEmbedTheme('dark')
+
+    expect(frame.contentWindow?.postMessage).toHaveBeenCalledWith(
+      { type: 'newapi:theme', mode: 'dark' },
+      'https://tools.example.com'
+    )
+  })
+
+  it('notifies frames regardless of their event opt-in', () => {
+    const frame = makeFrame('https://tools.example.com', '')
+    stubFrames([frame])
+
+    broadcastEmbedTheme('light')
+
+    expect(frame.contentWindow?.postMessage).toHaveBeenCalledTimes(1)
+  })
+
+  it('never addresses frames with "*"', () => {
+    const frame = makeFrame('https://canvas.example.com')
+    stubFrames([frame])
+
+    broadcastEmbedTheme('dark')
+
+    const [, targetOrigin] = frame.contentWindow!.postMessage.mock.calls[0]
+    expect(targetOrigin).toBe('https://canvas.example.com')
   })
 })
