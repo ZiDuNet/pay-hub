@@ -112,11 +112,15 @@ export function EmbedSurface() {
       const frame = frames.current[id]
       if (!frame) continue
 
-      let origin: string
-      try {
-        origin = new URL(meta.url).origin
-      } catch {
-        continue
+      // Same rule as the handshake: the announced origin wins, because the
+      // configured URL is wrong whenever the frame was redirected.
+      let origin = frame.dataset.peerOrigin
+      if (!origin) {
+        try {
+          origin = new URL(meta.url).origin
+        } catch {
+          continue
+        }
       }
 
       frame.contentWindow?.postMessage(payload, origin)
