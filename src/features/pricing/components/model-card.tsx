@@ -307,8 +307,9 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
       </CardHeader>
       <CardContent className='flex flex-1 flex-col gap-3'>
         <div className='flex min-w-0 flex-col gap-1.5'>
-          <p className='text-muted-foreground line-clamp-2 text-[13px] leading-5 break-words'>
-            {props.model.description || t('No description available.')}
+          {/* 固定两行高度：有无描述卡片都对齐，省掉「暂无描述」的噪音 */}
+          <p className='text-muted-foreground line-clamp-2 min-h-10 text-[13px] leading-5 break-words'>
+            {props.model.description}
           </p>
           {tags.length > 0 && (
             <div
