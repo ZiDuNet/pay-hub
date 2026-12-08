@@ -1024,7 +1024,7 @@ function GroupRatioPills(props: { ratio: number }) {
     <div className='flex flex-wrap items-center gap-1'>
       {ratioPill}
       <span className='rounded-full bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] text-sky-600 dark:text-sky-400'>
-        {discount.toFixed(1)} {t('Discount')}
+        {discount.toFixed(1)} {t('Zhe')}
       </span>
       <span
         className={cn(
