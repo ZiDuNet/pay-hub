@@ -38,6 +38,56 @@ db.exec(`
     ON admin_audit (created_at DESC);
 `)
 
+/**
+ * 工单表。
+ *
+ * `username` 是冗余的：管理员列表按用户筛/看时不必再调 new-api。
+ * 两个 unread 标记承担菜单角标，取反即"已读"。
+ */
+const TICKET_SCHEMA = `
+  CREATE TABLE IF NOT EXISTS tickets (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER NOT NULL,
+    username      TEXT NOT NULL,
+    title         TEXT NOT NULL,
+    category      TEXT NOT NULL,
+    status        TEXT NOT NULL DEFAULT 'open',
+    unread_admin  INTEGER NOT NULL DEFAULT 1,
+    unread_user   INTEGER NOT NULL DEFAULT 0,
+    created_at    INTEGER NOT NULL,
+    updated_at    INTEGER NOT NULL,
+    closed_at     INTEGER,
+    closed_by     TEXT
+  );
+  CREATE INDEX IF NOT EXISTS idx_tickets_user ON tickets(user_id, updated_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status, updated_at DESC);
+
+  CREATE TABLE IF NOT EXISTS ticket_messages (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_id   INTEGER NOT NULL,
+    author_id   INTEGER NOT NULL,
+    author_name TEXT NOT NULL,
+    author_role TEXT NOT NULL,
+    body        TEXT NOT NULL,
+    created_at  INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_ticket_messages ON ticket_messages(ticket_id, id);
+
+  CREATE TABLE IF NOT EXISTS ticket_attachments (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_id    INTEGER NOT NULL,
+    message_id   INTEGER,
+    filename     TEXT NOT NULL,
+    original_name TEXT NOT NULL,
+    mime_type    TEXT NOT NULL,
+    size         INTEGER NOT NULL,
+    created_at   INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_ticket_attachments ON ticket_attachments(ticket_id);
+`
+
+db.exec(TICKET_SCHEMA)
+
 export const SETTING_CUSTOM_MENUS = 'custom-menus'
 
 /** Empty but valid config: sidebar renders no custom groups. */

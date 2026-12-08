@@ -6,6 +6,7 @@ import { resolve } from 'node:path'
 
 import { config } from './config.js'
 import { menuRoutes } from './routes/menus.js'
+import { ticketRoutes } from './routes/tickets.js'
 
 const app = Fastify({
   logger: {
@@ -45,6 +46,7 @@ if (servesSpa) {
 }
 
 await app.register(menuRoutes, { prefix: '/custom-api' })
+await app.register(ticketRoutes, { prefix: '/custom-api' })
 
 app.setErrorHandler((error: FastifyError, request, reply) => {
   request.log.error({ err: error }, 'unhandled error')
