@@ -192,15 +192,14 @@ export function clearAuthentication(
   // 只有「本来有会话、现在没了」才需要通知内嵌页退出。
   // 从未登录过的首次访问也会走到这里（refresh 失败），此时广播 logout 会让
   // 内嵌页先清会话再等 session，中间必然闪一次登录页。
-  const hadSession = Boolean(useAuthStore.getState().auth.session?.sid)
+  const sid = useAuthStore.getState().auth.session?.sid
 
   // Must run before the reset: the layout unmounts right after, taking the
   // frames with it, and there would be nothing left to post into.
-  if (hadSession) {
+  if (sid) {
     broadcastEmbedLogout()
   }
 
-  const sid = useAuthStore.getState().auth.session?.sid
   authEpoch += 1
   useAuthStore.getState().auth.reset(bootstrapState)
   if (synchronizeTabs && sid) {
