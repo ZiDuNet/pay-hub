@@ -9,6 +9,7 @@ import {
   fetchUnreadCounts,
   postTicketMessage,
   updateTicketStatus,
+  uploadTicketAttachment,
   type Ticket,
   type TicketCategory,
   type TicketStatus,
@@ -89,6 +90,19 @@ export function useUpdateTicketStatus(id: number) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY] })
       void queryClient.invalidateQueries({ queryKey: [TICKETS_UNREAD_KEY] })
+    },
+  })
+}
+
+export function useUploadAttachment(id: number) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (file: File) => uploadTicketAttachment(id, file),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: [TICKETS_KEY, 'detail', id],
+      })
     },
   })
 }

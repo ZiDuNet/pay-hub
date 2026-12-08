@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Send, Trash2, XCircle } from 'lucide-react'
+import { ArrowLeft, ImagePlus, Send, Trash2, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -19,6 +19,7 @@ import {
   usePostTicketMessage,
   useTicket,
   useUpdateTicketStatus,
+  useUploadAttachment,
 } from '../hooks'
 
 type Props = {
@@ -39,6 +40,7 @@ export function TicketDetailPage(props: Props) {
   const postMessage = usePostTicketMessage(props.ticketId)
   const updateStatus = useUpdateTicketStatus(props.ticketId)
   const remove = useDeleteTicket()
+  const upload = useUploadAttachment(props.ticketId)
 
   const [draft, setDraft] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -47,6 +49,32 @@ export function TicketDetailPage(props: Props) {
   const messages = detail.data?.messages ?? []
   const attachments = detail.data?.attachments ?? []
   const closed = ticket?.status === 'closed'
+
+  const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+  const MAX_UPLOAD_FILES = 6
+
+  const handleFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return
+
+    const picked = [...files].slice(0, MAX_UPLOAD_FILES)
+
+    for (const file of picked) {
+      if (!file.type.startsWith('image/')) {
+        toast.error(t('Only images are supported'))
+        continue
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        toast.error(t('Each image must be under 10 MB'))
+        continue
+      }
+
+      try {
+        await upload.mutateAsync(file)
+      } catch (error) {
+        handleServerError(error)
+      }
+    }
+  }
 
   const send = async () => {
     const body = draft.trim()
@@ -238,9 +266,33 @@ export function TicketDetailPage(props: Props) {
                     onChange={(event) => setDraft(event.target.value)}
                   />
                   <div className='flex items-center justify-between'>
-                    <span className='text-muted-foreground text-xs tabular-nums'>
-                      {draft.length}/{MAX_BODY}
-                    </span>
+                    <div className='flex items-center gap-2'>
+                      <Button
+                        variant='outline'
+                        size='sm'
+                        disabled={upload.isPending}
+                        onClick={() =>
+                          document.getElementById('ticket-upload')?.click()
+                        }
+                      >
+                        <ImagePlus className='h-4 w-4' />
+                        {t('Add images')}
+                      </Button>
+                      <input
+                        id='ticket-upload'
+                        type='file'
+                        accept='image/*'
+                        multiple
+                        className='hidden'
+                        onChange={(event) => {
+                          void handleFiles(event.target.files)
+                          event.target.value = ''
+                        }}
+                      />
+                      <span className='text-muted-foreground text-xs tabular-nums'>
+                        {draft.length}/{MAX_BODY}
+                      </span>
+                    </div>
                     <Button
                       size='sm'
                       onClick={send}
