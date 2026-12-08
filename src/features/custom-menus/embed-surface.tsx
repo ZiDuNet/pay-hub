@@ -146,6 +146,10 @@ export function EmbedSurface() {
   } | null>(null)
 
   const onPillPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    // Clicking a button must stay a click: capturing the pointer on the pill
+    // would retarget the subsequent click to the container and swallow it.
+    if ((event.target as HTMLElement).closest('button, a')) return
+
     const rect = event.currentTarget.getBoundingClientRect()
     pillDrag.current = {
       dx: event.clientX - rect.left,
