@@ -199,8 +199,15 @@ export function EmbedSurface() {
     if (meta.html !== undefined) {
       // Re-assigning srcdoc is the only way to reload an inline document.
       frame.srcdoc = meta.html
-    } else {
+      return
+    }
+
+    try {
       frame.contentWindow?.location.reload()
+    } catch {
+      // Cross-origin frame: `location` is not readable, so reload() throws a
+      // SecurityError. Re-assigning src is the only lever we have.
+      frame.src = meta.url ?? frame.src
     }
   }
 
