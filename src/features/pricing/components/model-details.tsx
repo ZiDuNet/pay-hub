@@ -116,7 +116,7 @@ import { ModelDetailsPerformance } from './model-details-performance'
 
 function SectionTitle(props: { children: React.ReactNode }) {
   return (
-    <h2 className='text-muted-foreground mb-3 text-xs font-semibold tracking-wider uppercase'>
+    <h2 className='text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase'>
       {props.children}
     </h2>
   )
@@ -144,7 +144,7 @@ function UnconfiguredTaskPricingNotice(props: { model: PricingModel }) {
   const enumFields = getTaskEnumFields(props.model.billing_usage_schema)
 
   return (
-    <div className='bg-muted/20 flex flex-col gap-3 rounded-lg border p-3'>
+    <div className='bg-muted/20 flex flex-col gap-2 rounded-lg border p-2.5'>
       <p className='text-muted-foreground text-sm'>
         {t(
           'This model is billed by usage, but the administrator has not configured its pricing yet.'
@@ -155,7 +155,7 @@ function UnconfiguredTaskPricingNotice(props: { model: PricingModel }) {
           {numberFields.map(([field, definition]) => (
             <div
               key={field}
-              className='flex items-baseline justify-between gap-3'
+              className='flex items-baseline justify-between gap-2'
             >
               <dt className='text-sm'>
                 {taskPriceLabel(definition.description, field, i18n.language)}
@@ -172,7 +172,7 @@ function UnconfiguredTaskPricingNotice(props: { model: PricingModel }) {
           {enumFields.map(([field, definition]) => (
             <div
               key={field}
-              className='flex items-baseline justify-between gap-3'
+              className='flex items-baseline justify-between gap-2'
             >
               <dt className='text-sm'>
                 <code>{field}</code>
@@ -493,7 +493,7 @@ function ModelBackendSignalsSection(props: { model: PricingModel }) {
         {(inputModalities.length > 0 || outputModalities.length > 0) && (
           <div className='grid gap-2 sm:grid-cols-2'>
             {inputModalities.length > 0 && (
-              <div className='flex items-center justify-between gap-3 rounded-lg border px-3 py-2'>
+              <div className='flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5'>
                 <span className='text-muted-foreground text-xs font-medium'>
                   {t('Input')}
                 </span>
@@ -503,7 +503,7 @@ function ModelBackendSignalsSection(props: { model: PricingModel }) {
               </div>
             )}
             {outputModalities.length > 0 && (
-              <div className='flex items-center justify-between gap-3 rounded-lg border px-3 py-2'>
+              <div className='flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5'>
                 <span className='text-muted-foreground text-xs font-medium'>
                   {t('Output')}
                 </span>
@@ -722,7 +722,7 @@ function PriceSection(props: {
       return (
         <section>
           <SectionTitle>{t('Base Price')}</SectionTitle>
-          <div className='rounded-lg border border-amber-200/70 bg-amber-50/70 p-3 dark:border-amber-500/20 dark:bg-amber-500/10'>
+          <div className='rounded-lg border border-amber-200/70 bg-amber-50/70 p-2.5 dark:border-amber-500/20 dark:bg-amber-500/10'>
             <div className='text-sm font-medium text-amber-800 dark:text-amber-200'>
               {t('Special billing expression')}
             </div>
@@ -779,12 +779,12 @@ function PriceSection(props: {
               return (
                 <div
                   key={entry.key}
-                  className='bg-muted/20 rounded-lg border p-3'
+                  className='bg-muted/20 rounded-md p-2'
                 >
                   <div className='text-muted-foreground text-xs'>
                     <DynamicPriceEntryLabel entry={entry} />
                   </div>
-                  <div className='text-foreground mt-1 font-mono text-base font-semibold tabular-nums'>
+                  <div className='text-foreground mt-0.5 font-mono text-sm font-semibold tabular-nums'>
                     {entry.formattedRange ?? entry.formatted}
                     <span className='text-muted-foreground/40 ml-1 text-xs font-normal'>
                       / {unitLabel}
@@ -802,7 +802,7 @@ function PriceSection(props: {
           </p>
         )}
         {dynamicSummary.secondaryEntries.length > 0 && (
-          <div className='bg-muted/20 mt-3 rounded-lg border px-3 py-2.5'>
+          <div className='bg-muted/20 mt-2 rounded-md px-2.5 py-1.5'>
             <div className='space-y-1.5'>
               {dynamicSummary.secondaryEntries.map((entry) => {
                 const unitLabelKey = getDynamicPriceUnitLabelKey(entry)
@@ -891,16 +891,16 @@ function PriceSection(props: {
       <SectionTitle>{t('Base Price')}</SectionTitle>
       <div className='grid grid-cols-2 gap-2'>
         {primaryPriceTypes.map((item) => (
-          <div key={item.type} className='bg-muted/20 rounded-lg border p-3'>
+          <div key={item.type} className='bg-muted/20 rounded-md p-2'>
             <div className='text-muted-foreground text-xs'>{item.label}</div>
-            <div className='text-foreground mt-1 font-mono text-base font-semibold tabular-nums'>
+            <div className='text-foreground mt-0.5 font-mono text-sm font-semibold tabular-nums'>
               {renderPrice(item.type)}
             </div>
           </div>
         ))}
       </div>
       {secondaryItems.length > 0 && (
-        <div className='bg-muted/20 mt-3 rounded-lg border px-3 py-2.5'>
+        <div className='bg-muted/20 mt-2 rounded-md px-2.5 py-1.5'>
           <div className='space-y-1.5'>
             {secondaryItems.map((item) => (
               <div
@@ -938,7 +938,7 @@ function AutoGroupChain(props: { model: PricingModel; autoGroups: string[] }) {
   if (autoChain.length === 0) return null
 
   return (
-    <div className='text-muted-foreground mb-3 flex flex-wrap items-center gap-1 text-xs'>
+    <div className='text-muted-foreground mb-2 flex flex-wrap items-center gap-1 text-xs'>
       <span className='font-medium'>{t('Auto Group Chain')}</span>
       <span className='text-muted-foreground/40'>→</span>
       {autoChain.map((g, idx) => (
@@ -1162,7 +1162,7 @@ function ProviderGroupPricingSection(
             <SectionTitle>{t('Pricing by Group')}</SectionTitle>
           )}
           <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
-          <div className='rounded-lg border border-amber-200/70 bg-amber-50/70 p-3 dark:border-amber-500/20 dark:bg-amber-500/10'>
+          <div className='rounded-lg border border-amber-200/70 bg-amber-50/70 p-2.5 dark:border-amber-500/20 dark:bg-amber-500/10'>
             <div className='text-sm font-medium text-amber-800 dark:text-amber-200'>
               {t('Special billing expression')}
             </div>
@@ -1225,7 +1225,7 @@ function ProviderGroupPricingSection(
           <SectionTitle>{t('Pricing by Group')}</SectionTitle>
         )}
         <AutoGroupChain model={props.model} autoGroups={props.autoGroups} />
-        <div className='space-y-3'>
+        <div className='space-y-2'>
           {availableGroups.map((group) => {
             const ratio = props.groupRatio[group] || 1
             const formattedPricesByTier =
