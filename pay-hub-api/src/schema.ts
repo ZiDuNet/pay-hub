@@ -7,6 +7,8 @@ import { z } from 'zod'
  * link: `url` is validated per type so a misconfigured entry can never render a
  * `javascript:` href.
  */
+export const MENU_EVENTS = ['session', 'logout'] as const
+
 export const MENU_TYPES = ['route', 'link', 'iframe', 'html'] as const
 export const MENU_ROLES = ['guest', 'user', 'admin'] as const
 
@@ -46,6 +48,8 @@ export const menuItemSchema = z
     minRole: z.enum(MENU_ROLES).optional(),
     enabled: z.boolean().optional(),
     shareSession: z.boolean().optional(),
+    /** Events pushed into the embedded page; empty means none. */
+    events: z.array(z.enum(MENU_EVENTS)).max(8).optional(),
   })
   .superRefine((item, ctx) => {
     // Inline HTML carries its own document; a url would never be used.

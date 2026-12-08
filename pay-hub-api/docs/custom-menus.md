@@ -132,6 +132,19 @@ allow   = 与 iframe 相同的 Permissions Policy
 }
 ```
 
+**菜单里的「事件」是多选**
+
+打开 `iframe` 菜单时会看到一个「事件」下拉，两个可选项：
+
+| 事件 | 作用 |
+| --- | --- |
+| `共享登录态` | 推送 `newapi:session`（含 token，轮换时重推） |
+| `通知注销` | 推送 `newapi:logout` |
+
+**没勾选的事件不会投递**。两个都不勾，这个页面就是完全隔离的普通嵌入。
+
+旧配置只有 `shareSession: true` 的，会被当作 `session + logout` 处理，行为不变。
+
 **两道锁都得开**：`shareSession` 是单菜单开关，`origins` 是全局白名单。
 只开一个不会有任何效果。
 

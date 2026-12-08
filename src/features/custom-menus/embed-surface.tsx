@@ -88,7 +88,7 @@ export function EmbedSurface() {
     }
 
     for (const [id, meta] of Object.entries(mounted)) {
-      if (!meta.shareSession || !meta.url) continue
+      if (!meta.events?.includes('session') || !meta.url) continue
 
       const frame = frames.current[id]
       if (!frame) continue
@@ -125,6 +125,7 @@ export function EmbedSurface() {
           sandbox={meta.html !== undefined ? HTML_SANDBOX : EMBED_SANDBOX}
           allow={EMBED_ALLOW}
           title={meta.title}
+          data-share-events={(meta.events ?? []).join(',')}
           className='h-full w-full overflow-hidden rounded-xl border-0'
           style={{ display: id === activeId ? 'block' : 'none' }}
           referrerPolicy='no-referrer-when-downgrade'

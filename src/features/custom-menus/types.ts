@@ -8,6 +8,15 @@
 export const MENU_TYPES = ['route', 'link', 'iframe', 'html'] as const
 export type MenuType = (typeof MENU_TYPES)[number]
 
+/**
+ * Events the host may push into an embedded page.
+ *
+ * `session` pushes the access token (and re-pushes on rotation); `logout`
+ * signals that the token is dead. Both are opt-in per menu.
+ */
+export const MENU_EVENTS = ['session', 'logout'] as const
+export type MenuEvent = (typeof MENU_EVENTS)[number]
+
 export const MENU_ROLES = ['guest', 'user', 'admin'] as const
 export type MenuRole = (typeof MENU_ROLES)[number]
 
@@ -23,6 +32,8 @@ export type CustomMenuItem = {
   minRole?: MenuRole
   enabled?: boolean
   shareSession?: boolean
+  /** Events to deliver; when omitted it is derived from `shareSession`. */
+  events?: MenuEvent[]
 }
 
 export type CustomMenuGroup = {
@@ -71,4 +82,18 @@ export function visibleGroups(config: CustomMenusConfig | null): CustomMenuGroup
   return config.groups
     .filter((group) => group.menus.some((menu) => menu.enabled !== false))
     .sort((a, b) => (a.order ?? 100) - (b.order ?? 100))
+}
+
+/**
+ * Effective event list for a menu.
+ *
+ * Legacy configs only carry `shareSession`; treat it as "session + logout" so
+ * existing entries keep working after the switch to multi-select.
+ */
+export function resolveMenuEvents(menu: {
+  shareSession?: boolean
+  events?: MenuEvent[]
+}): MenuEvent[] {
+  if (menu.events) return menu.events
+  return menu.shareSession ? ['session', 'logout'] : []
 }

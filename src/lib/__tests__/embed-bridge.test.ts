@@ -7,9 +7,17 @@ type FakeFrame = {
   contentWindow: { postMessage: ReturnType<typeof vi.fn> } | null
 }
 
-function makeFrame(src: string | null, withWindow = true): FakeFrame {
+function makeFrame(
+  src: string | null,
+  events = 'session,logout',
+  withWindow = true
+): FakeFrame {
   return {
-    getAttribute: (name: string) => (name === 'src' ? src : null),
+    getAttribute: (name: string) => {
+      if (name === 'src') return src
+      if (name === 'data-share-events') return events
+      return null
+    },
     contentWindow: withWindow ? { postMessage: vi.fn() } : null,
   }
 }
@@ -69,10 +77,19 @@ describe('broadcastEmbedLogout', () => {
   })
 
   it('skips frames whose contentWindow is gone', () => {
-    const frame = makeFrame('https://tools.example.com', false)
+    const frame = makeFrame('https://tools.example.com', 'logout', false)
     stubFrames([frame])
 
     expect(() => broadcastEmbedLogout()).not.toThrow()
+  })
+
+  it('does not notify frames that did not opt into logout', () => {
+    const frame = makeFrame('https://tools.example.com', 'session')
+    stubFrames([frame])
+
+    broadcastEmbedLogout()
+
+    expect(frame.contentWindow?.postMessage).not.toHaveBeenCalled()
   })
 
   it('handles an unparseable src by falling back to the host origin', () => {

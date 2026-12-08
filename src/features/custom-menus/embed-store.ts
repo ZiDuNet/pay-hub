@@ -1,9 +1,13 @@
 import { create } from 'zustand'
 
+import type { MenuEvent } from './types'
+
 export type EmbedMeta = {
   title: string
   /** Mirrors the menu flag; only these frames receive session payloads. */
   shareSession?: boolean
+  /** Events this frame opted into; empty means it receives nothing. */
+  events?: MenuEvent[]
   /** Set for `type: 'iframe'`. */
   url?: string
   /** Set for `type: 'html'`; rendered as srcdoc so no network request is made. */

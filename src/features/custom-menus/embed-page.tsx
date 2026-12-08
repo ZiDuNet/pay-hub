@@ -13,6 +13,7 @@ import { ExternalLink } from 'lucide-react'
 
 import { useEmbedStore } from './embed-store'
 import { useCustomMenus } from './hooks'
+import { resolveMenuEvents } from './types'
 
 type EmbedPageProps = {
   menuId: string
@@ -48,6 +49,7 @@ export function EmbedPage(props: EmbedPageProps) {
     activate(menu.id, {
       title: menu.title,
       shareSession: menu.shareSession === true,
+      events: resolveMenuEvents(menu),
       ...(menu.type === 'html' ? { html: menu.html } : { url: menu.url }),
     })
     return () => deactivate()

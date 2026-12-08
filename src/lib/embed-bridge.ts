@@ -25,6 +25,12 @@ export function broadcastEmbedLogout(): void {
   const message: LogoutMessage = { type: 'newapi:logout' }
 
   document.querySelectorAll('iframe').forEach((frame) => {
+    // Only frames that opted into the logout event get told about it.
+    const optedIn = (frame.getAttribute('data-share-events') ?? '')
+      .split(',')
+      .includes('logout')
+    if (!optedIn) return
+
     let targetOrigin = window.location.origin
     const src = frame.getAttribute('src')
 

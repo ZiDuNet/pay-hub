@@ -1,4 +1,4 @@
-import { GripVertical, Plus, Save, Trash2 } from 'lucide-react'
+import { ChevronDown, GripVertical, Plus, Save, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -8,6 +8,12 @@ import { SectionPageLayout } from '@/components/layout'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -32,10 +38,12 @@ import { MENU_ICON_OPTIONS, resolveMenuIcon } from '../menu-icon'
 import {
   EMPTY_CUSTOM_MENUS,
   MENU_ROLES,
+  resolveMenuEvents,
   MENU_TYPES,
   type CustomMenuGroup,
   type CustomMenuItem,
   type CustomMenusConfig,
+  type MenuEvent,
   type MenuRole,
   type MenuType,
 } from '../types'
@@ -510,6 +518,17 @@ function MenuRow(props: MenuRowProps) {
   const { t } = useTranslation()
   const Icon = resolveMenuIcon(props.menu.icon)
   const isExternal = props.menu.type === 'link' || props.menu.type === 'iframe'
+  const menuEventList = resolveMenuEvents(props.menu)
+  const selectedCount = menuEventList.length
+
+  const toggleEvent = (event: MenuEvent, checked: boolean) => {
+    const next = checked
+      ? [...new Set([...menuEventList, event])]
+      : menuEventList.filter((item) => item !== event)
+
+    // Keep the legacy boolean in sync so older payloads stay coherent.
+    props.onChange({ events: next, shareSession: next.includes('session') })
+  }
 
   return (
     <div
@@ -641,15 +660,33 @@ function MenuRow(props: MenuRowProps) {
       </Select>
 
       {props.menu.type === 'iframe' && (
-        <label className='flex items-center gap-1.5 text-xs'>
-          <Checkbox
-            checked={props.menu.shareSession === true}
-            onCheckedChange={(checked) =>
-              props.onChange({ shareSession: checked === true })
-            }
-          />
-          {t('Share session')}
-        </label>
+        <DropdownMenu>
+          <DropdownMenuTrigger>
+            <Button variant='outline' size='sm'>
+              {t('Events')}
+              {selectedCount > 0 ? ` (${selectedCount})` : ''}
+              <ChevronDown className='size-3.5' />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align='end'>
+            <DropdownMenuCheckboxItem
+              checked={menuEventList.includes('session')}
+              onCheckedChange={(checked) =>
+                toggleEvent('session', checked === true)
+              }
+            >
+              {t('Share session')}
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
+              checked={menuEventList.includes('logout')}
+              onCheckedChange={(checked) =>
+                toggleEvent('logout', checked === true)
+              }
+            >
+              {t('Notify logout')}
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
 
       <Button
