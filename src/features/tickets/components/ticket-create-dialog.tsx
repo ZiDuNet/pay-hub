@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
+
+import { ImagePlus, X } from 'lucide-react'
 
 import { Dialog } from '@/components/dialog'
 import { Button } from '@/components/ui/button'
@@ -15,7 +17,11 @@ import {
 } from '@/components/ui/select'
 import { handleServerError } from '@/lib/handle-server-error'
 
-import { TICKET_CATEGORIES, type TicketCategory } from '../api'
+import {
+  TICKET_CATEGORIES,
+  uploadTicketAttachment,
+  type TicketCategory,
+} from '../api'
 import { TICKET_CATEGORY_LABEL, useCreateTicket } from '../hooks'
 
 type Props = {
@@ -33,11 +39,38 @@ export function TicketCreateDialog(props: Props) {
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState<TicketCategory>('other')
   const [body, setBody] = useState('')
+  const [files, setFiles] = useState<File[]>([])
+  const fileInput = useRef<HTMLInputElement>(null)
 
   const reset = () => {
     setTitle('')
     setCategory('other')
     setBody('')
+    setFiles([])
+  }
+
+  const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+  const MAX_UPLOAD_FILES = 6
+
+  const addFiles = (picked: FileList | null) => {
+    if (!picked) return
+
+    const accepted: File[] = []
+    for (const file of picked) {
+      if (!file.type.startsWith('image/')) {
+        toast.error(t('Only images are supported'))
+        continue
+      }
+      if (file.size > MAX_UPLOAD_BYTES) {
+        toast.error(t('Each image must be under 10 MB'))
+        continue
+      }
+      accepted.push(file)
+    }
+
+    setFiles((previous) =>
+      [...previous, ...accepted].slice(0, MAX_UPLOAD_FILES)
+    )
   }
 
   const submit = async () => {
@@ -50,12 +83,32 @@ export function TicketCreateDialog(props: Props) {
     }
 
     try {
-      await create.mutateAsync({
+      // 先建工单再挂附件：附件路由需要 ticket id，顺序不能反。
+      const ticket = await create.mutateAsync({
         title: trimmedTitle,
         category,
         body: trimmedBody,
       })
-      toast.success(t('Ticket submitted'))
+
+      let failed = 0
+      for (const file of files) {
+        try {
+          await uploadTicketAttachment(ticket.id, file)
+        } catch {
+          failed += 1
+        }
+      }
+
+      if (failed > 0) {
+        toast.warning(
+          t('Ticket created, but {{count}} image(s) failed to upload', {
+            count: failed,
+          })
+        )
+      } else {
+        toast.success(t('Ticket submitted'))
+      }
+
       reset()
       props.onOpenChange(false)
     } catch (error) {
@@ -135,6 +188,54 @@ export function TicketCreateDialog(props: Props) {
           <div className='text-muted-foreground text-right text-xs tabular-nums'>
             {body.length}/{MAX_BODY}
           </div>
+        </div>
+
+        <div className='space-y-1.5'>
+          <Label>{t('Attachments')}</Label>
+          <div className='flex flex-wrap items-center gap-2'>
+            <Button
+              variant='outline'
+              size='sm'
+              disabled={files.length >= MAX_UPLOAD_FILES}
+              onClick={() => fileInput.current?.click()}
+            >
+              <ImagePlus className='h-4 w-4' />
+              {t('Add images')}
+            </Button>
+            <input
+              ref={fileInput}
+              type='file'
+              accept='image/*'
+              multiple
+              className='hidden'
+              onChange={(event) => {
+                addFiles(event.target.files)
+                event.target.value = ''
+              }}
+            />
+            {files.map((file) => (
+              <span
+                key={`${file.name}-${file.size}-${file.lastModified}`}
+                className='bg-muted flex items-center gap-1 rounded-full px-2 py-1 text-xs'
+              >
+                {file.name}
+                <button
+                  type='button'
+                  aria-label={t('Remove')}
+                  onClick={() =>
+                    setFiles((previous) =>
+                      previous.filter((item) => item !== file)
+                    )
+                  }
+                >
+                  <X className='h-3 w-3' />
+                </button>
+              </span>
+            ))}
+          </div>
+          <p className='text-muted-foreground text-xs'>
+            {t('Up to 6 images, 10 MB each')}
+          </p>
         </div>
       </div>
     </Dialog>
