@@ -332,7 +332,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         <div
           role='group'
           aria-label={t('Pricing')}
-          className='mt-auto flex min-w-0 flex-col gap-1.5'
+          className='flex min-w-0 flex-col gap-1.5'
         >
           <ModelBillingModeBadge model={props.model} appearance='caption' />
           {dynamicSummary?.providerCount && (
@@ -405,10 +405,12 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         >
           <Button
             variant='ghost'
-            size='sm'
+            size='icon'
+            className='size-6 shrink-0'
+            aria-label={t('Details')}
+            title={t('Details')}
             onClick={() => props.onClick(props.model.model_name || '')}
           >
-            {t('Details')}
             <ChevronRight aria-hidden className='size-3.5' />
           </Button>
         </ModelPerfBadge>

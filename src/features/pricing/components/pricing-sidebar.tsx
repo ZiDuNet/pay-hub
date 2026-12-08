@@ -263,7 +263,7 @@ export const PricingSidebar = memo(function PricingSidebar(
       <div className='mb-2 flex items-start justify-between gap-2'>
         <div>
           <h2 className='text-foreground text-sm font-bold'>{t('Filter')}</h2>
-          <p className='text-muted-foreground mt-0.5 text-[11px] leading-4'>
+          <p className='text-muted-foreground mt-0.5 text-[10px] leading-3.5'>
             {t('Refine models by provider, group, type, and tags.')}
           </p>
         </div>
