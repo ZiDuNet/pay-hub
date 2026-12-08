@@ -21,19 +21,17 @@ export type AdminExtension = {
 
 export const ADMIN_EXTENSIONS: AdminExtension[] = [
   {
-    id: 'custom-menus',
-    titleKey: 'Custom Menus',
-    url: '/admin/custom-menus',
-    icon: Menu,
-    requiredRole: ROLE.ADMIN,
-  },
-  {
     id: 'tickets',
     titleKey: 'Support Tickets',
     url: '/admin/tickets',
     icon: LifeBuoy,
     requiredRole: ROLE.ADMIN,
-    // Enabled when the ticket module lands.
-    enabled: false,
+  },
+  {
+    id: 'custom-menus',
+    titleKey: 'Custom Menus',
+    url: '/admin/custom-menus',
+    icon: Menu,
+    requiredRole: ROLE.ADMIN,
   },
 ]

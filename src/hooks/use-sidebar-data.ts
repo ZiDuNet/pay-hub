@@ -98,12 +98,18 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
 
   const extraAdminItems = ADMIN_EXTENSIONS.filter(
     (extension) => extension.enabled !== false
-  ).map((extension) => ({
-    title: t(extension.titleKey),
-    url: extension.url,
-    icon: extension.icon,
-    requiredRole: extension.requiredRole,
-  }))
+  ).map((extension) => {
+    const badge =
+      extension.id === 'tickets' ? badges.ticketsAdmin : undefined
+
+    return {
+      title: t(extension.titleKey),
+      url: extension.url,
+      icon: extension.icon,
+      requiredRole: extension.requiredRole,
+      ...(badge ? { badge } : {}),
+    }
+  })
 
   const customGroups = customMenus.groups
     .filter((group) => group.menus.some((menu) => menu.enabled !== false))
@@ -180,6 +186,12 @@ export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
             title: t('Wallet'),
             url: '/wallet',
             icon: Wallet,
+          },
+          {
+            title: t('My tickets'),
+            url: '/tickets',
+            icon: Ticket,
+            ...(badges.tickets ? { badge: badges.tickets } : {}),
           },
           {
             title: t('Profile'),

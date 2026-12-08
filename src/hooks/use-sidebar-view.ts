@@ -18,6 +18,8 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useLocation } from '@tanstack/react-router'
 import { useMemo } from 'react'
+
+import { useUnreadTickets } from '@/features/tickets/hooks'
 import { useTranslation } from 'react-i18next'
 
 import { resolveSidebarView } from '@/components/layout/lib/sidebar-view-registry'
@@ -54,7 +56,17 @@ export function useSidebarView(): ResolvedSidebarView {
   const pathname = useLocation({ select: (l) => l.pathname })
   const userRole = useAuthStore((s) => s.auth.user?.role)
   const modelPricingBadge = useModelPricingIssueBadge()
-  const badges: SidebarBadges = { modelPricing: modelPricingBadge }
+  const unreadTickets = useUnreadTickets()
+
+  const badges: SidebarBadges = {
+    modelPricing: modelPricingBadge,
+    ...(unreadTickets.user > 0
+      ? { tickets: String(unreadTickets.user) }
+      : {}),
+    ...(unreadTickets.admin > 0
+      ? { ticketsAdmin: String(unreadTickets.admin) }
+      : {}),
+  }
   const rootSidebarData = useSidebarData(badges)
   const configFilteredRoot = useSidebarConfig(rootSidebarData.navGroups)
 

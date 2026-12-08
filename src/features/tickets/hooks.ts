@@ -1,0 +1,139 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import {
+  createTicket,
+  deleteTicket,
+  fetchAdminTickets,
+  fetchTicket,
+  fetchTickets,
+  fetchUnreadCounts,
+  postTicketMessage,
+  updateTicketStatus,
+  type Ticket,
+  type TicketCategory,
+  type TicketStatus,
+} from './api'
+
+export const TICKETS_KEY = 'tickets'
+export const TICKETS_UNREAD_KEY = 'tickets-unread'
+
+/** 未读数变化频繁但量小：轮询 30 秒，切回标签页立即刷。 */
+export function useUnreadTickets() {
+  const query = useQuery({
+    queryKey: [TICKETS_UNREAD_KEY],
+    queryFn: fetchUnreadCounts,
+    // 失败时按钮不显示数字即可，不必打扰用户
+    meta: { errorToast: false },
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
+    staleTime: 15_000,
+  })
+
+  return query.data ?? { admin: 0, user: 0 }
+}
+
+export function useTickets(status?: TicketStatus) {
+  return useQuery({
+    queryKey: [TICKETS_KEY, 'mine', status ?? 'all'],
+    queryFn: () => fetchTickets(status),
+  })
+}
+
+export function useAdminTickets(filters?: {
+  status?: TicketStatus
+  category?: TicketCategory
+}) {
+  return useQuery({
+    queryKey: [TICKETS_KEY, 'admin', filters ?? {}],
+    queryFn: () => fetchAdminTickets(filters),
+  })
+}
+
+export function useTicket(id: number) {
+  return useQuery({
+    queryKey: [TICKETS_KEY, 'detail', id],
+    queryFn: () => fetchTicket(id),
+    enabled: Number.isFinite(id) && id > 0,
+  })
+}
+
+export function useCreateTicket() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: createTicket,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY] })
+      void queryClient.invalidateQueries({ queryKey: [TICKETS_UNREAD_KEY] })
+    },
+  })
+}
+
+export function usePostTicketMessage(id: number) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (body: string) => postTicketMessage(id, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY] })
+      void queryClient.invalidateQueries({ queryKey: [TICKETS_UNREAD_KEY] })
+    },
+  })
+}
+
+export function useUpdateTicketStatus(id: number) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (status: TicketStatus) => updateTicketStatus(id, status),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY] })
+      void queryClient.invalidateQueries({ queryKey: [TICKETS_UNREAD_KEY] })
+    },
+  })
+}
+
+export function useDeleteTicket() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (id: number) => deleteTicket(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [TICKETS_KEY] })
+      void queryClient.invalidateQueries({ queryKey: [TICKETS_UNREAD_KEY] })
+    },
+  })
+}
+
+/** 状态徽章的文案与配色，列表和详情共用。 */
+export const TICKET_STATUS_META: Record<
+  TicketStatus,
+  { labelKey: string; className: string }
+> = {
+  open: {
+    labelKey: 'Awaiting reply',
+    className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  },
+  answered: {
+    labelKey: 'Replied',
+    className: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  },
+  closed: {
+    labelKey: 'Closed',
+    className: 'bg-muted text-muted-foreground',
+  },
+}
+
+export const TICKET_CATEGORY_LABEL: Record<TicketCategory, string> = {
+  account: 'Account & Billing',
+  api: 'API errors',
+  model: 'Models & Pricing',
+  token: 'Tokens & Groups',
+  invoice: 'Invoices',
+  partner: 'Partnership',
+  other: 'Other',
+}
+
+export function sortByUpdated(tickets: Ticket[]): Ticket[] {
+  return [...tickets].sort((a, b) => b.updatedAt - a.updatedAt)
+}
