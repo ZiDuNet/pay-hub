@@ -271,7 +271,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
 
   return (
     <Card
-      className='hover:ring-foreground/20 h-full min-w-0 cursor-pointer gap-2.5 transition-colors'
+      className='hover:ring-foreground/20 relative h-full min-w-0 cursor-pointer gap-2.5 overflow-hidden transition-colors'
       role='button'
       tabIndex={0}
       onClick={() => props.onClick(props.model.model_name || '')}
@@ -281,6 +281,17 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
         props.onClick(props.model.model_name || '')
       }}
     >
+      {/* 同一枚 logo 放大做底纹：装饰用途，不参与点击与可访问性 */}
+      <div
+        aria-hidden
+        className='pointer-events-none absolute -right-10 -bottom-10 size-48 opacity-10 select-none [&>*]:size-full'
+      >
+        {modelIcon ?? (
+          <span className='flex size-full items-center justify-center text-8xl font-black'>
+            {initial}
+          </span>
+        )}
+      </div>
       <CardHeader className='flex flex-row items-start gap-3'>
         <div
           aria-hidden
