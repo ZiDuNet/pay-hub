@@ -1588,26 +1588,24 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
         <TabsContent value='overview' className='space-y-4 outline-none'>
           <OverviewSummaryGrid model={props.model} />
 
-          <section className='bg-card/60 rounded-xl border p-3 shadow-sm'>
-            <div className='grid gap-4 @3xl/details:grid-cols-2 @3xl/details:items-start'>
-              <ModelBackendProviderSection model={props.model} />
+          <section className='bg-card/60 space-y-3 rounded-xl border p-3 shadow-sm'>
+            <ModelBackendProviderSection model={props.model} />
 
-              <div className='space-y-3'>
-                <SectionTitle>{t('Pricing')}</SectionTitle>
-                {showBasePrices && (
-                  <PriceSection
-                    model={baseModel}
-                    priceRate={props.priceRate}
-                    usdExchangeRate={props.usdExchangeRate}
-                    tokenUnit={props.tokenUnit}
-                    showRechargePrice={showRechargePrice}
-                  />
-                )}
-              </div>
+            <div className='space-y-3'>
+              <SectionTitle>{t('Pricing')}</SectionTitle>
+              {showBasePrices && (
+                <PriceSection
+                  model={baseModel}
+                  priceRate={props.priceRate}
+                  usdExchangeRate={props.usdExchangeRate}
+                  tokenUnit={props.tokenUnit}
+                  showRechargePrice={showRechargePrice}
+                />
+              )}
             </div>
 
-            {/* 分档表与分组定价是宽表格，通栏放置，避免在半列里挤出滚动条 */}
-            <div className='mt-3 space-y-3'>
+            {/* 分档表与分组定价是宽表格，通栏放置 */}
+            <div className='space-y-3'>
               {isDynamic && !simpleTaskPricing && (
                 <DynamicPricingBreakdown
                   modelName={baseModel.model_name}
