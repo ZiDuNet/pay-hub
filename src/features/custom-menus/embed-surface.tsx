@@ -1,4 +1,4 @@
-import { ExternalLink, RotateCw } from 'lucide-react'
+import { ExternalLink, Maximize2, Minimize2, RotateCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -116,6 +116,28 @@ export function EmbedSurface() {
 
   // Keep the container mounted whenever any frame exists: returning null here
   // would unmount every iframe and lose their state on the way to another page.
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
+
+  const toggleFullscreen = () => {
+    const element = containerRef.current
+    if (!element) return
+
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => undefined)
+      return
+    }
+
+    // Rejection (no user gesture, policy) is silent: the button just does nothing.
+    void element.requestFullscreen().catch(() => undefined)
+  }
+
   const [pillPos, setPillPos] = useState<{ x: number; y: number } | null>(null)
   const pillDrag = useRef<{
     dx: number
@@ -182,7 +204,11 @@ export function EmbedSurface() {
 
   return (
     <div
-      className='bg-background absolute inset-0 z-30 p-1.5 sm:p-2'
+      ref={containerRef}
+      className={cn(
+        'bg-background z-30',
+        isFullscreen ? 'fixed inset-0' : 'absolute inset-0'
+      )}
       style={{ display: activeId ? 'block' : 'none' }}
     >
       {Object.entries(mounted).map(([id, meta]) => (
@@ -233,6 +259,20 @@ export function EmbedSurface() {
           onPointerUp={onPillPointerUp}
           onPointerCancel={onPillPointerUp}
         >
+          <Button
+            variant='ghost'
+            size='icon'
+            className='size-7 rounded-full'
+            aria-label={isFullscreen ? t('Exit fullscreen') : t('Enter fullscreen')}
+            title={isFullscreen ? t('Exit fullscreen') : t('Enter fullscreen')}
+            onClick={toggleFullscreen}
+          >
+            {isFullscreen ? (
+              <Minimize2 className='size-3.5' aria-hidden='true' />
+            ) : (
+              <Maximize2 className='size-3.5' aria-hidden='true' />
+            )}
+          </Button>
           <Button
             variant='ghost'
             size='icon'
