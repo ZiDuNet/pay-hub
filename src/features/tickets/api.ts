@@ -76,6 +76,14 @@ export class TicketsError extends Error {
   }
 }
 
+/** 只校验 success，不要求 data —— 用于 PATCH/DELETE 这类无响应体的接口。 */
+function assertSuccess(payload: Envelope<unknown>): void {
+  if (!payload || payload.success !== true) {
+    const message = (payload as { message?: string } | undefined)?.message
+    throw new TicketsError(message ?? 'Request failed')
+  }
+}
+
 function unwrap<T>(payload: Envelope<T>): T {
   if (!payload || payload.success !== true || payload.data === undefined) {
     const message = (payload as { message?: string } | undefined)?.message
@@ -120,7 +128,7 @@ export async function postTicketMessage(
     `/custom-api/tickets/${id}/messages`,
     { body }
   )
-  unwrap(response.data)
+  assertSuccess(response.data)
 }
 
 export async function updateTicketStatus(
@@ -131,14 +139,14 @@ export async function updateTicketStatus(
     `/custom-api/tickets/${id}`,
     { status }
   )
-  unwrap(response.data)
+  assertSuccess(response.data)
 }
 
 export async function deleteTicket(id: number): Promise<void> {
   const response = await api.delete<Envelope<unknown>>(
     `/custom-api/tickets/${id}`
   )
-  unwrap(response.data)
+  assertSuccess(response.data)
 }
 
 export async function uploadTicketAttachment(
