@@ -1560,29 +1560,33 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
                     showRechargePrice={showRechargePrice}
                   />
                 )}
-                {isDynamic && !simpleTaskPricing && (
-                  <DynamicPricingBreakdown
-                    modelName={baseModel.model_name}
-                    billingExpr={baseModel.billing_expr}
-                    usageSchema={baseModel.billing_usage_schema}
-                    taskPriceOptions={{
-                      showRechargePrice,
-                      priceRate: props.priceRate,
-                      usdExchangeRate: props.usdExchangeRate,
-                    }}
-                  />
-                )}
-                <GroupPricingSection
-                  model={props.model}
-                  groupRatio={props.groupRatio}
-                  usableGroup={props.usableGroup}
-                  autoGroups={props.autoGroups}
-                  priceRate={props.priceRate}
-                  usdExchangeRate={props.usdExchangeRate}
-                  tokenUnit={props.tokenUnit}
-                  showRechargePrice={showRechargePrice}
-                />
               </div>
+            </div>
+
+            {/* 分档表与分组定价是宽表格，通栏放置，避免在半列里挤出滚动条 */}
+            <div className='mt-3 space-y-3'>
+              {isDynamic && !simpleTaskPricing && (
+                <DynamicPricingBreakdown
+                  modelName={baseModel.model_name}
+                  billingExpr={baseModel.billing_expr}
+                  usageSchema={baseModel.billing_usage_schema}
+                  taskPriceOptions={{
+                    showRechargePrice,
+                    priceRate: props.priceRate,
+                    usdExchangeRate: props.usdExchangeRate,
+                  }}
+                />
+              )}
+              <GroupPricingSection
+                model={props.model}
+                groupRatio={props.groupRatio}
+                usableGroup={props.usableGroup}
+                autoGroups={props.autoGroups}
+                priceRate={props.priceRate}
+                usdExchangeRate={props.usdExchangeRate}
+                tokenUnit={props.tokenUnit}
+                showRechargePrice={showRechargePrice}
+              />
             </div>
           </section>
 
