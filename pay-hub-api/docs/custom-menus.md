@@ -145,6 +145,20 @@ allow   = 与 iframe 相同的 Permissions Policy
 
 旧配置只有 `shareSession: true` 的，会被当作 `session + logout` 处理，行为不变。
 
+**完整的消息清单**
+
+父页面只往内嵌页发两条；`newapi:ready` 是反方向、由子页面发起，
+所以不在选项里。
+
+| 消息 | 方向 | 需要勾选 |
+| --- | --- | --- |
+| `newapi:ready` | 子 → 父 | 否，子页面主动发 |
+| `newapi:session` | 父 → 子 | 「共享登录态」 |
+| `newapi:logout` | 父 → 子 | 「通知注销」 |
+
+投递时按 iframe 上的 `data-share-events` 属性过滤（值为 `session,logout` 这样的
+逗号分隔串），所以没勾的事件即使别的菜单勾了，这个页面也收不到。
+
 **两道锁都得开**：`shareSession` 是单菜单开关，`origins` 是全局白名单。
 只开一个不会有任何效果。
 
