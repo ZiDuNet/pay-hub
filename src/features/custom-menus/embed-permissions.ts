@@ -11,6 +11,8 @@ export const EMBED_SANDBOX = [
   'allow-downloads',
   'allow-forms',
   'allow-modals',
+  'allow-orientation-lock',
+  'allow-pointer-lock',
   'allow-popups',
   'allow-popups-to-escape-sandbox',
   'allow-presentation',
@@ -29,6 +31,7 @@ export const EMBED_ALLOW = [
   'microphone',
   'geolocation',
   'display-capture',
+  'screen-wake-lock',
 ].join('; ')
 
 /** Payload broadcast to trusted embedded pages. */
@@ -52,6 +55,8 @@ export const HTML_SANDBOX = [
   'allow-downloads',
   'allow-forms',
   'allow-modals',
+  'allow-orientation-lock',
+  'allow-pointer-lock',
   'allow-popups',
   'allow-same-origin',
   'allow-scripts',

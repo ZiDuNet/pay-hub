@@ -49,6 +49,8 @@ allow = autoplay; fullscreen; encrypted-media; picture-in-picture;
 | `allow-popups` | `window.open`、`target=_blank` | 跳转链接失效 |
 | `allow-popups-to-escape-sandbox` | 弹出的窗口不受父级限制 | 弹窗是白板 |
 | `allow-modals` | `alert` / `confirm` / `prompt` | 静默失败 |
+| `allow-pointer-lock` | 拖拽时锁住光标（画布、3D、FPS） | 鼠标移出边界就中断拖拽 |
+| `allow-orientation-lock` | 锁定屏幕方向（移动端横版） | 转屏后布局错乱 |
 | `allow-downloads` | **用户点击**触发的下载 | 下载按钮无反应 |
 | `allow-presentation` | 演示 / 投屏 | 投屏不可用 |
 | `allow-top-navigation-by-user-activation` | 用户点击后可跳整个页面 | 支付完跳不回主站 |
@@ -74,6 +76,7 @@ allow = autoplay; fullscreen; encrypted-media; picture-in-picture;
 | `camera` / `microphone` | 摄像头 / 麦克风（弹权限框） |
 | `geolocation` | 定位（弹权限框） |
 | `display-capture` | 屏幕共享（弹权限框） |
+| `screen-wake-lock` | 防息屏（长时间作画/观看） |
 
 **没有给**：`clipboard-read`（能偷复制过的密码）、`local-fonts`（指纹）、
 `usb` / `serial` / `hid` / `bluetooth`（硬件）、`payment`（需要时单独评估）。
