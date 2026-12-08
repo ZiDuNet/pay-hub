@@ -85,7 +85,7 @@ export const ModelPerfBadge = memo(function ModelPerfBadge(
       )}
     >
       <dl className='flex min-w-0 flex-1 items-start gap-x-3 text-xs tabular-nums'>
-        <div className='min-w-0 flex-[1.6]'>
+        <div className='min-w-0 flex-1'>
           <dt
             title={t(
               'Success rate excludes business rejections and includes the current partial hour.'
@@ -101,7 +101,7 @@ export const ModelPerfBadge = memo(function ModelPerfBadge(
             role='img'
             aria-label={statusLabel}
             title={statusLabel}
-            className='mt-1 flex h-3 w-full items-center gap-px'
+            className='mt-1 flex h-3 items-center gap-px'
           >
             {statusSamples.length > 0 ? (
               statusSamples.map((sample) => (
@@ -109,7 +109,7 @@ export const ModelPerfBadge = memo(function ModelPerfBadge(
                   key={sample.ts}
                   aria-hidden
                   className={cn(
-                    'h-full flex-1 rounded-xs',
+                    'h-full w-[3px] shrink-0 rounded-xs',
                     getSuccessRateDotClass(sample.success_rate)
                   )}
                 />
