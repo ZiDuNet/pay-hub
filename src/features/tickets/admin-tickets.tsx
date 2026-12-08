@@ -16,6 +16,7 @@ import {
   TICKET_STATUS_META,
   useAdminTickets,
 } from '@/features/tickets/hooks'
+import { formatQuota } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 /**
@@ -115,9 +116,20 @@ export function AdminTicketsPage() {
                           <span className='bg-primary size-2 shrink-0 rounded-full' />
                         )}
                       </div>
-                      <div className='text-muted-foreground mt-0.5 text-xs'>
-                        #{ticket.id} · {ticket.username} ·{' '}
-                        {t(TICKET_CATEGORY_LABEL[ticket.category])}
+                      <div className='text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 text-xs'>
+                        <span>#{ticket.id}</span>
+                        <span>{ticket.username}</span>
+                        {ticket.userInfo?.quota != null && (
+                          <span className='font-medium text-foreground/80'>
+                            {formatQuota(ticket.userInfo.quota)}
+                          </span>
+                        )}
+                        {ticket.userInfo?.group && (
+                          <span className='rounded bg-muted px-1'>
+                            {ticket.userInfo.group}
+                          </span>
+                        )}
+                        <span>{t(TICKET_CATEGORY_LABEL[ticket.category])}</span>
                       </div>
                     </div>
 

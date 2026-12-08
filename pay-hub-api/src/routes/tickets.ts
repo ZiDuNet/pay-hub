@@ -7,6 +7,8 @@ import { randomUUID } from 'node:crypto'
 
 import { config, ROLE_ADMIN } from '../config.js'
 import { db, recordAudit } from '../db.js'
+import { extractBearer } from '../auth.js'
+import { fetchUserInfos } from '../user-info.js'
 import { requireUser } from './guard.js'
 
 export const TICKET_CATEGORIES = [
@@ -474,6 +476,19 @@ export const ticketRoutes: FastifyPluginAsync = async (app) => {
       .prepare(`SELECT * FROM tickets ${where} ORDER BY updated_at DESC`)
       .all(...values) as TicketRow[]
 
-    return { success: true, data: rows.map(toTicket) }
+    // 工单本身只存 user_id/username；余额这类信息按需旁路查询并缓存 60 秒。
+    const token = extractBearer(request.headers.authorization) ?? ''
+    const infos = await fetchUserInfos(
+      token,
+      rows.map((row) => row.user_id)
+    )
+
+    return {
+      success: true,
+      data: rows.map((row) => ({
+        ...toTicket(row),
+        userInfo: infos.get(row.user_id) ?? null,
+      })),
+    }
   })
 }

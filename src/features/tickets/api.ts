@@ -28,6 +28,12 @@ export type Ticket = {
   updatedAt: number
   closedAt: number | null
   closedBy: string | null
+  /** 仅管理端列表返回：旁路查询的 new-api 用户信息 */
+  userInfo?: {
+    quota: number | null
+    group: string | null
+    status: number | null
+  } | null
 }
 
 export type TicketMessage = {
