@@ -1526,10 +1526,10 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
     taskTiers.length === 0
 
   return (
-    <div className='@container/details space-y-4'>
+    <div className='@container/details space-y-3'>
       <ModelHeader model={props.model} />
 
-      <Tabs defaultValue='overview' className='gap-4'>
+      <Tabs defaultValue='overview' className='gap-3'>
         <TabsList className='bg-muted/60 grid w-full grid-cols-3 gap-1 rounded-lg p-1 group-data-horizontal/tabs:h-auto'>
           {TAB_VALUES.map((value) => {
             const Icon = TAB_META[value].icon

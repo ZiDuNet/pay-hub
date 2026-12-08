@@ -96,7 +96,7 @@ function FilterChip(props: {
       size='sm'
       onClick={props.onClick}
       aria-pressed={props.active}
-      className='h-auto max-w-full gap-1.5 px-2 py-1 text-xs'
+      className='h-auto max-w-full gap-1 px-1.5 py-0.5 text-[11px]'
       title={props.option.label}
     >
       {props.option.icon && (
@@ -123,16 +123,16 @@ function FilterSection(props: FilterSectionProps) {
   return (
     <Collapsible
       defaultOpen
-      className='border-border/70 border-b pb-3 last:border-b-0'
+      className='border-border/70 border-b pb-2 last:border-b-0'
     >
-      <CollapsibleTrigger className='group flex w-full items-center justify-between py-2.5 text-left'>
+      <CollapsibleTrigger className='group flex w-full items-center justify-between py-1.5 text-left'>
         <span className='text-foreground text-sm font-semibold'>
           {props.title}
         </span>
         <ChevronDown className='text-muted-foreground size-4 transition-transform group-data-[panel-open]:rotate-180' />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className='flex flex-wrap gap-1.5'>
+        <div className='flex flex-wrap gap-1'>
           {props.options.map((option) => (
             <FilterChip
               key={option.value}
@@ -259,11 +259,11 @@ export const PricingSidebar = memo(function PricingSidebar(
   ]
 
   return (
-    <aside className={cn('bg-card rounded-xl border p-3', props.className)}>
-      <div className='mb-2.5 flex items-center justify-between gap-2'>
+    <aside className={cn('bg-card rounded-xl border p-2.5', props.className)}>
+      <div className='mb-2 flex items-start justify-between gap-2'>
         <div>
           <h2 className='text-foreground text-sm font-bold'>{t('Filter')}</h2>
-          <p className='text-muted-foreground mt-1 text-xs'>
+          <p className='text-muted-foreground mt-0.5 text-[11px] leading-4'>
             {t('Refine models by provider, group, type, and tags.')}
           </p>
         </div>

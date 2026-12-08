@@ -305,7 +305,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           iconClassName='size-3.5'
         />
       </CardHeader>
-      <CardContent className='flex flex-1 flex-col gap-3'>
+      <CardContent className='flex flex-1 flex-col gap-2'>
         <div className='flex min-w-0 flex-col gap-1.5'>
           {/* 固定两行高度：有无描述卡片都对齐，省掉「暂无描述」的噪音 */}
           <p className='text-muted-foreground line-clamp-2 min-h-10 text-[13px] leading-5 break-words'>
