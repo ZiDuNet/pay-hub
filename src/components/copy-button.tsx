@@ -65,7 +65,11 @@ export function CopyButton({
       variant={variant}
       size={size}
       className={cn('shrink-0', className)}
-      onClick={() => copyToClipboard(value)}
+      onClick={(event) => {
+        // 卡片整体可点进详情，复制按钮不能把点击传上去
+        event.stopPropagation()
+        copyToClipboard(value)
+      }}
       aria-label={isCopied ? copiedAriaLabel : resolvedAriaLabel}
     >
       {isCopied ? (

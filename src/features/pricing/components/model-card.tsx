@@ -169,7 +169,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
                       {label}
                     </span>
                   )}
-                  <span className='flex flex-wrap items-baseline gap-x-1 font-mono text-sm font-semibold tabular-nums'>
+                  <span className='flex flex-wrap items-baseline gap-x-1 font-mono text-xs font-semibold tabular-nums'>
                     <span>{entry.formattedRange ?? entry.formatted}</span>
                     <span className='text-muted-foreground text-xs font-normal whitespace-nowrap'>
                       {' '}
@@ -232,7 +232,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     priceSummary = prices.map((price) => (
       <div key={price.type} className='flex min-w-0 flex-col gap-1'>
         <span className='text-muted-foreground text-xs'>{price.label}</span>
-        <span className='font-mono text-sm font-semibold tabular-nums'>
+        <span className='font-mono text-xs font-semibold tabular-nums'>
           {formatPrice(
             model,
             price.type,
@@ -252,7 +252,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   } else {
     priceSummary = (
       <div className='col-span-full flex min-w-0 flex-col gap-1'>
-        <span className='font-mono text-sm font-semibold tabular-nums'>
+        <span className='font-mono text-xs font-semibold tabular-nums'>
           {formatRequestPrice(
             model,
             showRechargePrice,
@@ -270,14 +270,27 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
   }
 
   return (
-    <Card className='hover:ring-foreground/20 h-full min-w-0 gap-3 transition-colors'>
+    <Card
+      className='hover:ring-foreground/20 h-full min-w-0 cursor-pointer gap-2.5 transition-colors'
+      role='button'
+      tabIndex={0}
+      onClick={() => props.onClick(props.model.model_name || '')}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return
+        event.preventDefault()
+        props.onClick(props.model.model_name || '')
+      }}
+    >
       <CardHeader className='flex flex-row items-start gap-3'>
         <div
           aria-hidden
           className='bg-muted/50 flex size-10 shrink-0 items-center justify-center rounded-lg'
         >
           {modelIcon || (
-            <span className='text-muted-foreground text-sm font-bold'>
+            <span
+              className='text-muted-foreground line-clamp-1 text-[13px] leading-5 font-bold break-all'
+              title={props.model.model_name}
+            >
               {initial}
             </span>
           )}
@@ -409,7 +422,10 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
             className='size-6 shrink-0'
             aria-label={t('Details')}
             title={t('Details')}
-            onClick={() => props.onClick(props.model.model_name || '')}
+            onClick={(event) => {
+              event.stopPropagation()
+              props.onClick(props.model.model_name || '')
+            }}
           >
             <ChevronRight aria-hidden className='size-3.5' />
           </Button>
