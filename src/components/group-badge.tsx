@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { resolveGroupIcon } from '@/lib/group-icon'
 import { cn } from '@/lib/utils'
 
 import { StatusBadge, type StatusBadgeProps } from './status-badge'
@@ -63,6 +64,8 @@ type GroupBadgeProps = Omit<
   ratio?: number | null
   ratioLabel?: string
   containerClassName?: string
+  /** 显示品牌图标（按分组名关键词匹配）。仅密钥相关界面开启。 */
+  showBrandIcon?: boolean
 }
 
 function getGroupLabel(params: {
@@ -86,6 +89,7 @@ export function GroupBadge(props: GroupBadgeProps) {
     ratio,
     ratioLabel,
     containerClassName,
+    showBrandIcon = false,
     copyable = false,
     showDot,
     className,
@@ -103,16 +107,25 @@ export function GroupBadge(props: GroupBadgeProps) {
     t,
   })
 
+  const brandIcon = showBrandIcon ? resolveGroupIcon(groupName, 13) : null
+
   const badge = (
     <StatusBadge
       {...badgeProps}
       copyable={copyable}
-      label={label}
+      label={brandIcon ? undefined : label}
       showDot={showDot ?? (isSpecialGroup ? false : undefined)}
       variant={isSpecialGroup ? 'neutral' : undefined}
       autoColor={isSpecialGroup ? undefined : groupName}
       className={cn('min-w-0 shrink overflow-hidden', className)}
-    />
+    >
+      {brandIcon ? (
+        <span className='flex min-w-0 items-center gap-1.5'>
+          {brandIcon}
+          <span className='min-w-0 truncate leading-normal'>{label}</span>
+        </span>
+      ) : undefined}
+    </StatusBadge>
   )
 
   if (ratio == null && !ratioLabel) {

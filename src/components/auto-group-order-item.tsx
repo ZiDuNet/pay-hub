@@ -26,6 +26,7 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { resolveGroupIcon } from '@/lib/group-icon'
 
 type AutoGroupOrderItemProps = {
   group: string
@@ -42,6 +43,7 @@ type AutoGroupOrderItemProps = {
 export function AutoGroupOrderItem(props: AutoGroupOrderItemProps) {
   const { t } = useTranslation()
   const dragControls = useDragControls()
+  const brandIcon = resolveGroupIcon(props.group, 13)
 
   const handleDragStart = (event: PointerEvent<HTMLButtonElement>) => {
     dragControls.start(event)
@@ -80,6 +82,7 @@ export function AutoGroupOrderItem(props: AutoGroupOrderItemProps) {
       </Button>
       {props.leading}
       <div className='flex min-w-0 flex-1 flex-wrap items-center gap-2'>
+        {brandIcon}
         <span
           className='min-w-0 truncate text-xs font-medium'
           title={props.group}
