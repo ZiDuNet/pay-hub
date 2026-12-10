@@ -35,6 +35,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { useMediaQuery } from '@/hooks'
+import { resolveGroupIcon } from '@/lib/group-icon'
 import { cn } from '@/lib/utils'
 
 import {
@@ -187,6 +188,11 @@ export function ApiKeyGroupCombobox({
                         value === option.value ? 'opacity-100' : 'opacity-0'
                       )}
                     />
+                    {resolveGroupIcon(option.value, 16) && (
+                      <span className='mt-0.5 shrink-0'>
+                        {resolveGroupIcon(option.value, 16)}
+                      </span>
+                    )}
                     <span className='min-w-0 flex-1'>
                       <span className='block truncate font-medium'>
                         {option.label}
