@@ -69,6 +69,10 @@ import { JsonEditor } from '@/components/json-editor'
 import { LearnMore } from '@/components/learn-more'
 import { LoadingState } from '@/components/loading-state'
 import { MultiSelect } from '@/components/multi-select'
+import {
+  formatRatioHint,
+  useGroupRatios,
+} from '../../hooks/use-group-ratios'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -800,15 +804,22 @@ export function ChannelMutateDrawer({
     [prefillGroupsData]
   )
 
+  const { ratios } = useGroupRatios(open && !showProviderPicker)
+
   // Transform groups to multi-select options
   const groupOptions = useMemo(() => {
     if (!groupsData?.data) return []
     const allGroups = new Set([...groupsData.data, ...(currentGroups || [])])
-    return [...allGroups].map((group) => ({
-      value: group,
-      label: group,
-    }))
-  }, [groupsData, currentGroups])
+    return [...allGroups].map((group) => {
+      // 倍率只作为下拉项的次要文字，不改变 value/label
+      const hint = formatRatioHint(ratios.get(group))
+      return {
+        value: group,
+        label: group,
+        ...(hint ? { hint } : {}),
+      }
+    })
+  }, [groupsData, currentGroups, ratios])
 
   // Parse current models as array
   const currentModelsArray = useMemo(

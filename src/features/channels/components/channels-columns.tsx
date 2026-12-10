@@ -34,6 +34,10 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { BadgeListCell } from '@/components/data-table'
 import { GroupBadge } from '@/components/group-badge'
+import {
+  formatRatioHint,
+  useGroupRatios,
+} from '../hooks/use-group-ratios'
 import { ProviderBadge } from '@/components/provider-badge'
 import { StatusBadge, type StatusBadgeProps } from '@/components/status-badge'
 import { TableId } from '@/components/table-id'
@@ -676,6 +680,7 @@ export function useChannelsColumns(
 ): ColumnDef<Channel>[] {
   const { t, i18n } = useTranslation()
   const { sensitiveVisible } = useChannels()
+  const { ratios } = useGroupRatios()
   const enableSelection = options.enableSelection ?? true
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   // The column definitions only depend on the translation function, the active
@@ -1156,16 +1161,32 @@ export function useChannelsColumns(
           const group = row.getValue('group') as string
           const groupArray = parseGroupsList(group)
           return (
-            <BadgeListCell
-              items={groupArray.map((g) => (
-                <GroupBadge
-                  key={g}
-                  group={g}
-                  label={sensitiveVisible ? undefined : SENSITIVE_MASK}
-                  size='sm'
-                />
-              ))}
-            />
+            <div className='flex min-w-0 flex-col gap-0.5'>
+              <BadgeListCell
+                items={groupArray.map((g) => (
+                  <GroupBadge
+                    key={g}
+                    group={g}
+                    label={sensitiveVisible ? undefined : SENSITIVE_MASK}
+                    size='sm'
+                  />
+                ))}
+              />
+              {/* 倍率只在这里展示，其他位置不出现 */}
+              {sensitiveVisible &&
+                groupArray.map((g) => {
+                  const hint = formatRatioHint(ratios.get(g))
+                  if (!hint) return null
+                  return (
+                    <span
+                      key={`ratio-${g}`}
+                      className='text-muted-foreground font-mono text-[11px] tabular-nums'
+                    >
+                      {hint}
+                    </span>
+                  )
+                })}
+            </div>
           )
         },
         filterFn: (row, id, value) => {
@@ -1319,6 +1340,6 @@ export function useChannelsColumns(
         meta: { pinned: 'right' as const },
       },
     ],
-    [enableSelection, t, locale, sensitiveVisible]
+    [enableSelection, t, locale, sensitiveVisible, ratios]
   )
 }
