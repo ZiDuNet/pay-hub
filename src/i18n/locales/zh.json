@@ -10,6 +10,8 @@
     "Add menu": "添加菜单",
     "Administrators": "管理员",
     "Allowed origins (one per line)": "允许的来源（每行一个）",
+    "Auto group": "自动分组",
+    "Automatically picks a group and falls back in order": "自动选择分组，失败时按顺序降级",
     "Awaiting reply": "待回复",
     "Cheaper": "便宜",
     "Close ticket": "关闭工单",

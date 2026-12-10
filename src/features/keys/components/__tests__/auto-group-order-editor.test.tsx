@@ -165,11 +165,7 @@ describe('Auto group order editor', () => {
     ).toBeInTheDocument()
     expect(findButton(container, 'Drag default to reorder').type).toBe('button')
 
-    fireEvent.click(findButton(container, 'Move default down'))
-    expect(within(container).getByTestId('order')).toHaveTextContent(
-      'vip,default'
-    )
-
+    // 上下移动按钮已移除：拖拽为主交互，键盘用方向键
     fireEvent.keyDown(findButton(container, 'Drag vip to reorder'), {
       key: 'ArrowDown',
     })
@@ -229,22 +225,23 @@ describe('Auto group order editor', () => {
     if (!order) {
       throw new Error('Expected inherited Auto group order')
     }
-    expect(order).toHaveClass('overflow-y-auto', 'flex-wrap')
+    // 继承与自定义统一为纵向列表，可滚动；不再使用横向 chip + 箭头
+    expect(order).toHaveClass('overflow-y-auto', 'flex-col')
+    expect(order).not.toHaveClass('flex-wrap')
 
     const items = [...order.querySelectorAll('li')]
     expect(items.length).toBe(3)
     expect(
       order.querySelectorAll('[data-slot="global-auto-order-connector"]').length
-    ).toBe(2)
+    ).toBe(0)
     expect(
       items.map((item) => ({
         index: item.querySelector('[data-slot="global-auto-order-index"]')
           ?.textContent,
         name: item.querySelector('[data-slot="global-auto-order-name"]')
           ?.textContent,
-        title: item
-          .querySelector('[data-slot="global-auto-order-chip"]')
-          ?.getAttribute('title'),
+        // title 现在挂在 li 本身，不再是内部 chip
+        title: item.getAttribute('title'),
         description: item.querySelector(
           '[data-slot="global-auto-order-description"]'
         )?.textContent,
@@ -275,23 +272,18 @@ describe('Auto group order editor', () => {
     ])
 
     for (const item of items) {
-      const chip = item.querySelector('[data-slot="global-auto-order-chip"]')
-      expect(chip).toBeInTheDocument()
+      // 每行本身就是 chip，不再有内层容器
+      expect(item).toHaveAttribute('data-slot', 'global-auto-order-chip')
       const description = item.querySelector(
         '[data-slot="global-auto-order-description"]'
       )
       expect(description).toHaveClass('sr-only')
     }
 
+    // 纵向列表用序号表达顺序，箭头连接符已移除
     expect(
-      items[0]?.querySelector('[data-slot="global-auto-order-connector"]')
+      container.querySelector('[data-slot="global-auto-order-connector"]')
     ).toBe(null)
-    for (const item of items.slice(1)) {
-      const connector = item.querySelector(
-        '[data-slot="global-auto-order-connector"]'
-      )
-      expect(connector).toHaveAttribute('aria-hidden', 'true')
-    }
 
     expect(container.querySelector('[aria-label^="Drag "]')).toBe(null)
     expect(container.querySelector('[aria-label^="Move "]')).toBe(null)

@@ -212,7 +212,7 @@ describe('API keys mutate drawer Auto group integration', () => {
     await renderCreateDrawer()
 
     const groupTrigger = getControlByLabel('Group')
-    expect(groupTrigger.textContent?.includes('auto')).toBe(true)
+    expect(groupTrigger.textContent?.includes('Auto group')).toBe(true)
     expect(
       document.body.textContent?.includes(
         'Using the complete global Auto order (2 groups)'
@@ -264,7 +264,10 @@ describe('API keys mutate drawer Auto group integration', () => {
     const groupTrigger = getControlByLabel('Group')
     selectComboboxOption(groupTrigger, 'Standard access')
     expect(document.querySelector('button[aria-label="Remove vip"]')).toBe(null)
-    selectComboboxOption(groupTrigger, 'Automatic routing')
+    selectComboboxOption(
+      groupTrigger,
+      'Automatically picks a group and falls back in order'
+    )
 
     expect(
       document.querySelector('button[aria-label="Remove vip"]')

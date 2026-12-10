@@ -17,8 +17,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import {
-  ArrowDown01Icon,
-  ArrowUp01Icon,
   Cancel01Icon,
   Drag01Icon,
 } from '@hugeicons/core-free-icons'
@@ -66,7 +64,7 @@ export function AutoGroupOrderItem(props: AutoGroupOrderItemProps) {
       dragListener={false}
       dragMomentum={false}
       dragControls={dragControls}
-      className='bg-background relative flex min-w-0 items-center gap-2 rounded-lg border p-2'
+      className='bg-background relative flex min-w-0 items-center gap-2 rounded-lg border px-2 py-1.5'
     >
       <Button
         type='button'
@@ -83,42 +81,14 @@ export function AutoGroupOrderItem(props: AutoGroupOrderItemProps) {
       {props.leading}
       <div className='flex min-w-0 flex-1 flex-wrap items-center gap-2'>
         <span
-          className='min-w-0 truncate text-sm font-medium'
+          className='min-w-0 truncate text-xs font-medium'
           title={props.group}
         >
           {props.group}
         </span>
         {props.children}
       </div>
-      <div className='flex shrink-0 gap-1'>
-        <Button
-          type='button'
-          variant='ghost'
-          size='icon-sm'
-          disabled={props.index === 0}
-          aria-label={t('Move {{group}} up', { group: props.group })}
-          onClick={() => props.onMove(props.index, 'up')}
-        >
-          <HugeiconsIcon
-            icon={ArrowUp01Icon}
-            strokeWidth={2}
-            aria-hidden='true'
-          />
-        </Button>
-        <Button
-          type='button'
-          variant='ghost'
-          size='icon-sm'
-          disabled={props.index === props.count - 1}
-          aria-label={t('Move {{group}} down', { group: props.group })}
-          onClick={() => props.onMove(props.index, 'down')}
-        >
-          <HugeiconsIcon
-            icon={ArrowDown01Icon}
-            strokeWidth={2}
-            aria-hidden='true'
-          />
-        </Button>
+      <div className='flex shrink-0 items-center gap-0.5'>
         <Button
           type='button'
           variant='ghost'

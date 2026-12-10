@@ -164,12 +164,24 @@ export function ApiKeysMutateDrawer({
   const models = modelsData?.data || []
   const groups = useMemo<ApiKeyGroupOption[]>(
     () =>
-      Object.entries(groupsData?.data || {}).map(([key, info]) => ({
-        value: key,
-        label: key,
-        desc: info.desc ? translateServerText(t, info.desc) : key,
-        ratio: info.ratio,
-      })),
+      Object.entries(groupsData?.data || {}).map(([key, info]) => {
+        const isAuto = key === 'auto'
+        let desc = key
+
+        if (isAuto) {
+          desc = t('Automatically picks a group and falls back in order')
+        } else if (info.desc) {
+          desc = translateServerText(t, info.desc)
+        }
+
+        return {
+          value: key,
+          // auto 是特殊分组，显示中文名而不是原始标识
+          label: isAuto ? t('Auto group') : key,
+          desc,
+          ratio: info.ratio,
+        }
+      }),
     [groupsData, t]
   )
   const backendHasAuto = groups.some((g) => g.value === 'auto')
@@ -391,9 +403,9 @@ export function ApiKeysMutateDrawer({
             onSubmit={form.handleSubmit(onSubmit, onInvalid)}
             aria-busy={!isFormInitialized}
             inert={!isFormInitialized || isSubmitting ? true : undefined}
-            className={sideDrawerFormClassName('gap-5')}
+            className={sideDrawerFormClassName('gap-4 py-3')}
           >
-            <SideDrawerSection>
+            <SideDrawerSection className='gap-3 pb-4'>
               <SideDrawerSectionHeader
                 title={t('Basic Information')}
                 description={t('Set API key basic information')}
@@ -604,7 +616,7 @@ export function ApiKeysMutateDrawer({
               )}
             </SideDrawerSection>
 
-            <SideDrawerSection>
+            <SideDrawerSection className='gap-3 pb-4'>
               <SideDrawerSectionHeader
                 title={t('Quota Settings')}
                 description={t('Set quota amount and limits')}
@@ -669,7 +681,7 @@ export function ApiKeysMutateDrawer({
             </SideDrawerSection>
 
             <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
-              <SideDrawerSection>
+              <SideDrawerSection className='gap-3 pb-4'>
                 <CollapsibleTrigger
                   render={
                     <button

@@ -16,8 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
-import { HugeiconsIcon } from '@hugeicons/react'
 import { Reorder } from 'motion/react'
 import { useMemo, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -97,7 +95,7 @@ export function AutoGroupOrderEditor(props: AutoGroupOrderEditorProps) {
       aria-label={props['aria-label'] || t('Auto group order')}
       aria-describedby={props['aria-describedby']}
       aria-invalid={props['aria-invalid']}
-      className={cn('flex flex-col gap-3', props.className)}
+      className={cn('flex flex-col gap-2', props.className)}
     >
       <div className='flex items-center justify-between gap-3'>
         <p className='text-muted-foreground text-xs' aria-live='polite'>
@@ -150,47 +148,34 @@ export function AutoGroupOrderEditor(props: AutoGroupOrderEditorProps) {
         <ol
           data-slot='global-auto-order'
           aria-label={t('Inherit global Auto order')}
-          className='flex max-h-24 flex-wrap content-start gap-1.5 overflow-y-auto'
+          className='flex max-h-52 flex-col gap-1 overflow-y-auto'
         >
           {props.globalOptions.map((option, index) => (
-            <li key={option.value} className='flex min-w-0 items-center gap-1'>
-              {index > 0 && (
-                <HugeiconsIcon
-                  icon={ArrowRight01Icon}
-                  strokeWidth={2}
-                  aria-hidden='true'
-                  data-slot='global-auto-order-connector'
-                  className='text-muted-foreground size-3.5 shrink-0'
-                />
-              )}
+            <li
+              key={option.value}
+              data-slot='global-auto-order-chip'
+              title={option.desc}
+              className='bg-muted/20 flex min-w-0 items-center gap-2 rounded-md px-2 py-1.5'
+            >
               <span
-                data-slot='global-auto-order-chip'
-                title={option.desc}
-                className='bg-muted/30 flex min-w-0 items-center gap-1.5 rounded-md border px-2 py-1'
+                data-slot='global-auto-order-index'
+                aria-hidden='true'
+                className='bg-primary/10 text-primary flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums'
               >
-                <span
-                  data-slot='global-auto-order-index'
-                  aria-hidden='true'
-                  className='bg-primary/10 text-primary flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums'
-                >
-                  {index + 1}
-                </span>
-                <span
-                  data-slot='global-auto-order-name'
-                  className='max-w-40 truncate text-xs font-medium'
-                >
-                  {option.label}
-                </span>
-                {option.desc && (
-                  <span
-                    data-slot='global-auto-order-description'
-                    className='sr-only'
-                  >
-                    {option.desc}
-                  </span>
-                )}
-                <GroupRatioBadge ratio={option.ratio} />
+                {index + 1}
               </span>
+              <span
+                data-slot='global-auto-order-name'
+                className='min-w-0 flex-1 truncate text-xs font-medium'
+              >
+                {option.label}
+              </span>
+              {option.desc && (
+                <span data-slot='global-auto-order-description' className='sr-only'>
+                  {option.desc}
+                </span>
+              )}
+              <GroupRatioBadge ratio={option.ratio} />
             </li>
           ))}
         </ol>
@@ -214,7 +199,7 @@ export function AutoGroupOrderEditor(props: AutoGroupOrderEditorProps) {
           axis='y'
           values={props.value}
           onReorder={(groups) => props.onChange({ groups, mode: 'custom' })}
-          className='flex flex-col gap-2'
+          className='flex max-h-52 flex-col gap-1 overflow-y-auto'
         >
           {props.value.map((group, index) => (
             <AutoGroupOrderItem
