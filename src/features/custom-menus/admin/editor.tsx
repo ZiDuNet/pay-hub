@@ -112,17 +112,23 @@ export function CustomMenusAdmin() {
   >(null)
   const [dropHint, setDropHint] = useState<DropHint | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  // 来源列表按「每行一个」编辑，但空行会被归一化掉。保留一份原始文本，
+  // 否则用户按下回车后下一帧就被 join 回去，永远换不了行。
+  const [originsText, setOriginsText] = useState('')
 
   useEffect(() => {
     let cancelled = false
     fetchCustomMenus()
       .then((config) => {
-        if (!cancelled) setDraft(config)
+        if (cancelled) return
+        setDraft(config)
+        setOriginsText((config.sessionSharing?.origins ?? []).join('\n'))
       })
       .catch((error: unknown) => {
         if (cancelled) return
         setLoadError(error instanceof Error ? error.message : String(error))
         setDraft(EMPTY_CUSTOM_MENUS)
+        setOriginsText('')
       })
     return () => {
       cancelled = true
@@ -237,6 +243,7 @@ export function CustomMenusAdmin() {
     try {
       const saved = await saveCustomMenus(draft)
       setDraft(saved)
+      setOriginsText((saved.sessionSharing?.origins ?? []).join('\n'))
       await queryClient.invalidateQueries({ queryKey: CUSTOM_MENUS_QUERY_KEY })
       toast.success(t('Saved'))
     } catch (error) {
@@ -306,9 +313,11 @@ export function CustomMenusAdmin() {
                 </Label>
                 <textarea
                   className='border-input focus-visible:ring-ring mt-1 min-h-20 w-full rounded-md border bg-transparent p-2 font-mono text-xs outline-none focus-visible:ring-2'
-                  value={(draft.sessionSharing?.origins ?? []).join('\n')}
-                  placeholder={'https://ai.leefun.top'}
-                  onChange={(event) =>
+                  value={originsText}
+                  placeholder="https://ai.leefun.top"
+                  onChange={(event) => {
+                    const raw = event.target.value
+                    setOriginsText(raw)
                     setDraft((prev) =>
                       prev
                         ? {
@@ -316,7 +325,7 @@ export function CustomMenusAdmin() {
                             sessionSharing: {
                               ...prev.sessionSharing,
                               enabled: prev.sessionSharing?.enabled === true,
-                              origins: event.target.value
+                              origins: raw
                                 .split('\n')
                                 .map((value) => value.trim())
                                 .filter(Boolean),
@@ -324,7 +333,7 @@ export function CustomMenusAdmin() {
                           }
                         : prev
                     )
-                  }
+                  }}
                 />
               </div>
             </CardContent>
