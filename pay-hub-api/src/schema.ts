@@ -115,8 +115,10 @@ export const sessionSharingSchema = z.object({
         .string()
         .trim()
         .refine(
-          (value) => /^https?:\/\/[^/]+$/i.test(value),
-          'origin must look like https://host[:port]'
+          // 只接受精确来源。通配符（如 https://*.example.com）不予支持：
+          // 运行时按字符串精确比对，存进去也永远匹配不上，不如直接拒绝。
+          (value) => /^https?:\/\/[^/*\s]+$/i.test(value),
+          'origin must look like https://host[:port]; wildcards are not supported'
         )
     )
     .max(20)
