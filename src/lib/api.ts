@@ -70,9 +70,18 @@ export async function getUserGroups(): Promise<{
 // System APIs
 // ============================================================================
 
-export async function getStatus() {
+export async function getStatus(): Promise<Record<string, unknown> | null> {
   const res = await api.get('/api/status')
-  return requireServerSuccess(res.data)?.data as Record<string, unknown>
+  const payload = requireServerSuccess(res.data)
+
+  // 会话过期或网关返回错误页时，这里拿到的可能是字符串 / 空对象。
+  // 返回 null 而不是 undefined：queryFn 返回 undefined 会让 React Query
+  // 抛出「["status"] data is undefined」这种对用户毫无意义的错误。
+  if (!payload || typeof payload !== 'object') return null
+  const data = (payload as { data?: unknown }).data
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null
+
+  return data as Record<string, unknown>
 }
 
 export async function getNotice(): Promise<{

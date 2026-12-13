@@ -86,6 +86,7 @@
     "Support Tickets": "Support Tickets",
     "Team": "Team",
     "The conversation and its attachments will be removed permanently.": "The conversation and its attachments will be removed permanently.",
+    "The server returned an unexpected response. Please refresh and retry.": "The server returned an unexpected response. Please refresh and retry.",
     "This menu entry is missing from the configuration or is not an embedded page.": "This menu entry is missing from the configuration or is not an embedded page.",
     "This ticket is closed. Reopen it to continue the conversation.": "This ticket is closed. Reopen it to continue the conversation.",
     "Ticket": "Ticket",

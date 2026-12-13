@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { t } from 'i18next'
 import { toast } from 'sonner'
 
 import {
@@ -41,8 +42,13 @@ export function handleServerError(
   const reported = sources.some((source) => reportedErrors.has(source))
   markServerErrorHandled(error)
   if (reported) return
-  const message =
+  const rawMessage =
     presentation?.title || getServerErrorMessage(error, fallbackMessage)
+  // React Query 在 queryFn 返回 undefined 时会抛 `<queryHash> data is undefined`。
+  // 那是库内部诊断，对用户没有意义，换成可操作的提示。
+  const message = rawMessage.endsWith('data is undefined')
+    ? t('The server returned an unexpected response. Please refresh and retry.')
+    : rawMessage
   if (presentation?.description) {
     toast.error(message, { description: presentation.description })
   } else {

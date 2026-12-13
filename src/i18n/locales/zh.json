@@ -85,6 +85,7 @@
     "Support": "支持",
     "Support Tickets": "支持工单",
     "The conversation and its attachments will be removed permanently.": "对话记录和附件将被永久删除。",
+    "The server returned an unexpected response. Please refresh and retry.": "服务返回了无法识别的响应，请刷新后重试。",
     "This menu entry is missing from the configuration or is not an embedded page.": "该菜单项在配置中不存在，或不是内嵌页面类型。",
     "This ticket is closed. Reopen it to continue the conversation.": "工单已关闭，重新打开后可继续对话。",
     "Ticket": "工单",
