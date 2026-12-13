@@ -93,6 +93,8 @@ import {
   type ApiKeyGroupOption,
 } from './api-key-group-combobox'
 import { useApiKeys } from './api-keys-provider'
+import { useGroupModels } from '../hooks/use-group-models'
+
 import { AutoGroupOrderEditor } from './auto-group-order-editor'
 
 type ApiKeyMutateDrawerProps = {
@@ -162,6 +164,8 @@ export function ApiKeysMutateDrawer({
   })
 
   const models = modelsData?.data || []
+  const modelsByGroup = useGroupModels(open)
+
   const groups = useMemo<ApiKeyGroupOption[]>(
     () =>
       Object.entries(groupsData?.data || {}).map(([key, info]) => {
@@ -183,9 +187,10 @@ export function ApiKeysMutateDrawer({
           label: isAuto ? t('Auto group') : key,
           desc,
           ratio: info.ratio,
+          models: isAuto ? undefined : modelsByGroup.get(key),
         }
       }),
-    [groupsData, t]
+    [groupsData, t, modelsByGroup]
   )
 
   // 便宜的排前面：倍率是选分组时唯一要权衡的量，1x 和 0.03x 差 30 倍成本。

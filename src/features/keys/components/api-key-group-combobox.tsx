@@ -20,6 +20,7 @@ import { Check, ChevronsUpDown } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { GroupLetterAvatar } from '@/components/group-letter-avatar'
 import { Button } from '@/components/ui/button'
 import {
   Command,
@@ -34,8 +35,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { useMediaQuery } from '@/hooks'
-import { GroupLetterAvatar } from '@/components/group-letter-avatar'
 import { resolveGroupIcon } from '@/lib/group-icon'
 import { cn } from '@/lib/utils'
 
@@ -50,6 +55,8 @@ export type ApiKeyGroupOption = {
   label: string
   desc?: string
   ratio?: number | string
+  /** 该分组可用的模型名；用于提示"这个分组能调哪些模型" */
+  models?: string[]
 }
 
 type ApiKeyGroupComboboxProps = {
@@ -58,6 +65,12 @@ type ApiKeyGroupComboboxProps = {
   onValueChange: (value: string) => void
   placeholder?: string
   disabled?: boolean
+}
+
+/** 悬停提示里最多列 8 个模型，超出用「等 N 个」收尾。 */
+function summarizeModels(models: string[]): string {
+  if (models.length <= 8) return models.join(', ')
+  return `${models.slice(0, 8).join(', ')} …`
 }
 
 export function ApiKeyGroupCombobox({
@@ -189,12 +202,15 @@ export function ApiKeyGroupCombobox({
                         value === option.value ? 'opacity-100' : 'opacity-0'
                       )}
                     />
-                    <span className='mt-0.5 shrink-0'>
-                      {/* 命中品牌就显示 logo，否则用首字兜底，不留空位 */}
-                      {resolveGroupIcon(option.value, 16) ?? (
-                        <GroupLetterAvatar group={option.value} size={16} />
-                      )}
-                    </span>
+                    {/* auto 是特殊分组，已有「自动」徽章，不再叠一个字母头像 */}
+                    {!isAutoOption && (
+                      <span className='mt-0.5 shrink-0'>
+                        {/* 命中品牌就显示 logo，否则用首字兜底，不留空位 */}
+                        {resolveGroupIcon(option.value, 16) ?? (
+                          <GroupLetterAvatar group={option.value} size={16} />
+                        )}
+                      </span>
+                    )}
                     <span className='min-w-0 flex-1'>
                       <span className='block truncate font-medium'>
                         {option.label}
@@ -205,6 +221,29 @@ export function ApiKeyGroupCombobox({
                         </span>
                       )}
                     </span>
+                    {option.models && option.models.length > 0 && (
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <span className='text-muted-foreground shrink-0 cursor-help font-mono text-[11px] tabular-nums' />
+                          }
+                        >
+                          {t('{{count}} models', {
+                            count: option.models.length,
+                          })}
+                        </TooltipTrigger>
+                        <TooltipContent className='max-w-72'>
+                          <div className='flex flex-col gap-1 text-xs'>
+                            <span className='font-medium'>
+                              {t('Models in this group')}
+                            </span>
+                            <span className='text-muted-foreground leading-relaxed break-all'>
+                              {summarizeModels(option.models)}
+                            </span>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
                     <GroupRatioBadge
                       ratio={option.ratio}
                       isAuto={isAutoOption}
