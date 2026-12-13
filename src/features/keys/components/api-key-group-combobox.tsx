@@ -35,6 +35,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { useMediaQuery } from '@/hooks'
+import { GroupLetterAvatar } from '@/components/group-letter-avatar'
 import { resolveGroupIcon } from '@/lib/group-icon'
 import { cn } from '@/lib/utils'
 
@@ -168,7 +169,7 @@ export function ApiKeyGroupCombobox({
                     data-auto-group-effect={isAutoOption ? 'option' : undefined}
                     onSelect={() => handleSelect(option.value)}
                     className={cn(
-                      'data-[selected=true]:bg-muted items-start gap-3 rounded-lg px-3 py-3 transition-colors',
+                      'data-[selected=true]:bg-muted items-center gap-2.5 rounded-md px-2.5 py-2 transition-colors',
                       isAutoOption &&
                         cn(
                           AUTO_GROUP_FRAME_CLASS_NAME,
@@ -188,16 +189,17 @@ export function ApiKeyGroupCombobox({
                         value === option.value ? 'opacity-100' : 'opacity-0'
                       )}
                     />
-                    {resolveGroupIcon(option.value, 16) && (
-                      <span className='mt-0.5 shrink-0'>
-                        {resolveGroupIcon(option.value, 16)}
-                      </span>
-                    )}
+                    <span className='mt-0.5 shrink-0'>
+                      {/* 命中品牌就显示 logo，否则用首字兜底，不留空位 */}
+                      {resolveGroupIcon(option.value, 16) ?? (
+                        <GroupLetterAvatar group={option.value} size={16} />
+                      )}
+                    </span>
                     <span className='min-w-0 flex-1'>
                       <span className='block truncate font-medium'>
                         {option.label}
                       </span>
-                      {option.desc && (
+                      {option.desc && option.desc !== option.label && (
                         <span className='text-muted-foreground block truncate text-xs'>
                           {option.desc}
                         </span>

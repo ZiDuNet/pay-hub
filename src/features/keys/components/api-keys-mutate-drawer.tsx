@@ -166,12 +166,15 @@ export function ApiKeysMutateDrawer({
     () =>
       Object.entries(groupsData?.data || {}).map(([key, info]) => {
         const isAuto = key === 'auto'
-        let desc = key
+        // 描述留空时下拉只显示一行；上游把描述填成同名的情况一并收敛掉，
+        // 否则每个选项都会重复显示两遍相同文字。
+        let desc = ''
 
         if (isAuto) {
           desc = t('Automatically picks a group and falls back in order')
         } else if (info.desc) {
-          desc = translateServerText(t, info.desc)
+          const translated = translateServerText(t, info.desc)
+          if (translated.trim() !== key.trim()) desc = translated
         }
 
         return {
@@ -183,6 +186,26 @@ export function ApiKeysMutateDrawer({
         }
       }),
     [groupsData, t]
+  )
+
+  // 便宜的排前面：倍率是选分组时唯一要权衡的量，1x 和 0.03x 差 30 倍成本。
+  // `auto` 不是具体倍率，固定置顶，避免它被推到列表最底部。
+  const sortedGroups = useMemo(
+    () =>
+      [...groups].sort((a, b) => {
+        const aAuto = a.value === 'auto'
+        const bAuto = b.value === 'auto'
+        if (aAuto !== bAuto) return aAuto ? -1 : 1
+
+        const aRatio =
+          typeof a.ratio === 'number' ? a.ratio : Number.POSITIVE_INFINITY
+        const bRatio =
+          typeof b.ratio === 'number' ? b.ratio : Number.POSITIVE_INFINITY
+        if (aRatio !== bRatio) return aRatio - bRatio
+
+        return a.label.localeCompare(b.label)
+      }),
+    [groups]
   )
   const backendHasAuto = groups.some((g) => g.value === 'auto')
   const availableAutoGroupNames = useMemo(
@@ -412,19 +435,47 @@ export function ApiKeysMutateDrawer({
                 icon={<KeyRound className='size-4' />}
                 iconTone='info'
               />
-              <FormField
-                control={form.control}
-                name='name'
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('Name')}</FormLabel>
-                    <FormControl>
-                      <Input {...field} placeholder={t('Enter a name')} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+              <div className='grid gap-3 sm:grid-cols-[minmax(0,1fr)_7.5rem]'>
+                <FormField
+                  control={form.control}
+                  name='name'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('Name')}</FormLabel>
+                      <FormControl>
+                        <Input {...field} placeholder={t('Enter a name')} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                {!isUpdate && (
+                  <FormField
+                    control={form.control}
+                    name='tokenCount'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('Quantity')}</FormLabel>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            type='number'
+                            min='1'
+                            placeholder={t('Number of keys to create')}
+                            onChange={(e) =>
+                              field.onChange(
+                                Number.parseInt(e.target.value, 10) || 1
+                              )
+                            }
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 )}
-              />
+              </div>
 
               <FormField
                 control={form.control}
@@ -434,7 +485,7 @@ export function ApiKeysMutateDrawer({
                     <FormLabel>{t('Group')}</FormLabel>
                     <FormControl>
                       <ApiKeyGroupCombobox
-                        options={groups}
+                        options={sortedGroups}
                         value={field.value}
                         onValueChange={(group) => {
                           field.onChange(group)
@@ -472,7 +523,7 @@ export function ApiKeysMutateDrawer({
                         <AutoGroupOrderEditor
                           value={field.value}
                           mode={autoGroupsMode}
-                          options={groups}
+                          options={sortedGroups}
                           globalOptions={globalAutoGroupOptions}
                           maxCount={maxAutoGroups}
                           onChange={(value) => {
@@ -583,37 +634,6 @@ export function ApiKeysMutateDrawer({
                   </FormItem>
                 )}
               />
-
-              {!isUpdate && (
-                <FormField
-                  control={form.control}
-                  name='tokenCount'
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('Quantity')}</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type='number'
-                          min='1'
-                          placeholder={t('Number of keys to create')}
-                          onChange={(e) =>
-                            field.onChange(
-                              Number.parseInt(e.target.value, 10) || 1
-                            )
-                          }
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        {t(
-                          'Create multiple API keys at once (random suffix will be added to names)'
-                        )}
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              )}
             </SideDrawerSection>
 
             <SideDrawerSection className='gap-3 pb-4'>

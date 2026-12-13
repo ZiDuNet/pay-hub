@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { GroupLetterAvatar } from '@/components/group-letter-avatar'
 import { resolveGroupIcon } from '@/lib/group-icon'
 import { cn } from '@/lib/utils'
 
@@ -107,7 +108,11 @@ export function GroupBadge(props: GroupBadgeProps) {
     t,
   })
 
-  const brandIcon = showBrandIcon ? resolveGroupIcon(groupName, 13) : null
+  const brandIcon = showBrandIcon
+    ? (resolveGroupIcon(groupName, 13) ?? (
+        <GroupLetterAvatar group={groupName ?? ''} size={13} />
+      ))
+    : null
 
   const badge = (
     <StatusBadge
