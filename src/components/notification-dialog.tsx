@@ -48,6 +48,10 @@ import { formatDateTimeObject } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
+/** 弹窗内容区固定高度：没有内容时也不塌缩，避免弹窗大小跳变。 */
+const TAB_CONTENT_CLASS =
+  'mt-2 h-[min(52vh,28rem)] flex-none shrink-0'
+
 interface AnnouncementItem {
   id?: number | string
   type?: string
@@ -168,7 +172,7 @@ function EmptyState({
   description?: string
 }) {
   return (
-    <Empty className='min-h-48 border-0 p-4'>
+    <Empty className='h-full min-h-48 border-0 p-4'>
       <EmptyHeader>
         <EmptyMedia variant='icon'>{icon}</EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
@@ -209,7 +213,7 @@ function NoticeContent({
   }
 
   return (
-    <ScrollArea className='h-[min(52vh,28rem)] pr-3'>
+    <ScrollArea className='h-full pr-3'>
       <RichContent breaks content={notice} />
     </ScrollArea>
   )
@@ -244,7 +248,7 @@ function AnnouncementsContent({
   }
 
   return (
-    <ScrollArea className='h-[min(52vh,28rem)] pr-3'>
+    <ScrollArea className='h-full pr-3'>
       <div className='flex flex-col'>
         {announcements.map((item, idx) => {
           const announcementKey = getAnnouncementRenderKey(item)
@@ -338,7 +342,7 @@ function TicketsContent({ t }: { t: TFunction }) {
   }
 
   return (
-    <ScrollArea className='h-[min(52vh,28rem)] pr-3'>
+    <ScrollArea className='h-full pr-3'>
       <div className='flex flex-col gap-1'>
         {unread.map((ticket) => {
           const meta = TICKET_STATUS_META[ticket.status]
@@ -365,9 +369,7 @@ function TicketsContent({ t }: { t: TFunction }) {
               </div>
               <div className='text-muted-foreground flex items-center gap-2 pl-3.5 text-xs'>
                 <span>#{ticket.id}</span>
-                <span>
-                  {formatDateTimeObject(new Date(ticket.updatedAt))}
-                </span>
+                <span>{formatDateTimeObject(new Date(ticket.updatedAt))}</span>
               </div>
             </Link>
           )
@@ -403,6 +405,7 @@ export function NotificationDialog({
       description={t('Latest platform updates and notices')}
       contentClassName='sm:max-w-lg'
       headerClassName='pr-8'
+      initialFocus={false}
       trigger={
         <Button
           variant='ghost'
@@ -451,15 +454,15 @@ export function NotificationDialog({
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value='notice' className='mt-2'>
+        <TabsContent value='notice' className={TAB_CONTENT_CLASS}>
           <NoticeContent notice={notice} loading={loading} t={t} />
         </TabsContent>
 
-        <TabsContent value='tickets' className='mt-2'>
+        <TabsContent value='tickets' className={TAB_CONTENT_CLASS}>
           <TicketsContent t={t} />
         </TabsContent>
 
-        <TabsContent value='announcements' className='mt-2'>
+        <TabsContent value='announcements' className={TAB_CONTENT_CLASS}>
           <AnnouncementsContent
             announcements={announcements}
             loading={loading}

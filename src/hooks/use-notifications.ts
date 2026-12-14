@@ -170,19 +170,6 @@ export function useNotifications() {
 
   const loading = noticeLoading || statusLoading
 
-  useEffect(() => {
-    if (loading) return
-    if (signature === autoPopupSignature) return
-
-    setAutoPopupSignature(signature)
-    writeAutoPopupSignature(signature)
-
-    // 只在有未读时弹；已经读过的内容变化（如刚读完后计数归零）不弹
-    if (unreadCounts.total > 0) {
-      setPopoverOpen(true)
-    }
-  }, [loading, signature, autoPopupSignature, unreadCounts.total])
-
   const markAnnouncementsAsRead = () => {
     if (announcements.length > 0) {
       const allKeys = announcements.map((item: Record<string, unknown>) =>
@@ -192,16 +179,17 @@ export function useNotifications() {
     }
   }
 
+  // 有未读的页签优先：通知 > 工单 > 时间线；全读完了回到通知
+  const resolveDefaultTab = (): 'notice' | 'announcements' | 'tickets' => {
+    if (unreadCounts.notice > 0) return 'notice'
+    if (unreadCounts.tickets > 0) return 'tickets'
+    if (unreadCounts.announcements > 0) return 'announcements'
+    return 'notice'
+  }
+
   // Handle popover open
   const handleOpenPopover = (tab?: 'notice' | 'announcements' | 'tickets') => {
-    // 有通知时先看通知；否则有未读工单就看工单；都没有才落到时间线。
-    let defaultTab: 'notice' | 'announcements' | 'tickets' = 'announcements'
-    if (noticeContent) {
-      defaultTab = 'notice'
-    } else if (ticketUnread > 0) {
-      defaultTab = 'tickets'
-    }
-    const nextTab = tab ?? defaultTab
+    const nextTab = tab ?? resolveDefaultTab()
 
     // Mark currently visible content as read when opening the notification center
     if (noticeContent) {
@@ -224,6 +212,22 @@ export function useNotifications() {
 
     setPopoverOpen(false)
   }
+
+  // 自动弹窗：内容签名变了且有未读时，按默认页签打开一次
+  useEffect(() => {
+    if (loading) return
+    if (signature === autoPopupSignature) return
+
+    setAutoPopupSignature(signature)
+    writeAutoPopupSignature(signature)
+
+    // 只在有未读时弹；读完后的计数归零不算新内容
+    if (unreadCounts.total > 0) {
+      handleOpenPopover()
+    }
+    // handleOpenPopover 每次渲染都会重建，用 ref 语义会引入额外复杂度
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, signature, autoPopupSignature, unreadCounts.total])
 
   // Handle tab change - mark announcements as read when switching to that tab
   const handleTabChange = (tab: 'notice' | 'announcements' | 'tickets') => {

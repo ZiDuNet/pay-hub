@@ -8,21 +8,22 @@ import { useNotificationStore } from '@/stores/notification-store'
 
 import { useNotifications } from '../use-notifications'
 
+const useUnreadTicketsForTest = vi.fn(() => ({ admin: 0, user: 0 }))
+const useStatusForTest = vi.fn(() => ({
+  status: { announcements: [], announcements_enabled: false },
+  loading: false,
+}))
+
 vi.mock('@/lib/api', () => ({
   getNotice: vi.fn(),
 }))
-
-const useUnreadTicketsForTest = vi.fn(() => ({ admin: 0, user: 0 }))
 
 vi.mock('@/features/tickets/hooks', () => ({
   useUnreadTickets: () => useUnreadTicketsForTest(),
 }))
 
 vi.mock('@/hooks/use-status', () => ({
-  useStatus: () => ({
-    status: { announcements: [], announcements_enabled: false },
-    loading: false,
-  }),
+  useStatus: () => useStatusForTest(),
 }))
 
 const mockedGetNotice = vi.mocked(getNotice)
@@ -38,33 +39,35 @@ function wrapper(props: { children: ReactNode }) {
   )
 }
 
-function resetNotificationStore() {
-  useNotificationStore.setState({
-    lastReadNotice: '',
-    readAnnouncementKeys: [],
-  })
+function setAnnouncements(items: Record<string, unknown>[]) {
+  useStatusForTest.mockReturnValue({
+    status: { announcements: items, announcements_enabled: true },
+    loading: false,
+  } as never)
 }
 
-describe('useNotifications default tab on open', () => {
+describe('useNotifications default tab', () => {
   beforeEach(() => {
-    resetNotificationStore()
     localStorage.clear()
+    useNotificationStore.setState({
+      lastReadNotice: '',
+      readAnnouncementKeys: [],
+    })
+    useUnreadTicketsForTest.mockReturnValue({ admin: 0, user: 0 })
+    setAnnouncements([])
   })
 
   afterEach(() => {
     vi.clearAllMocks()
   })
 
-  it('opens on the notice tab when a notice exists', async () => {
+  it('opens on the notice tab when a notice is unread', async () => {
     mockedGetNotice.mockResolvedValue({
       success: true,
-      data: '系统将在今晚维护',
+      data: '系统维护',
     } as never)
 
-    const { result } = renderHook(() => useNotifications(), {
-      wrapper,
-    })
-
+    const { result } = renderHook(() => useNotifications(), { wrapper })
     await waitFor(() => expect(result.current.notice).not.toBe(''))
 
     act(() => {
@@ -74,14 +77,12 @@ describe('useNotifications default tab on open', () => {
     expect(result.current.activeTab).toBe('notice')
   })
 
-  it('opens on the timeline tab when there is no notice', async () => {
+  it('opens on the announcements tab when only timeline items are unread', async () => {
     mockedGetNotice.mockResolvedValue({ success: true, data: '' } as never)
+    setAnnouncements([{ id: 1, type: 'info', content: '新版本' }])
 
-    const { result } = renderHook(() => useNotifications(), {
-      wrapper,
-    })
-
-    await waitFor(() => expect(result.current.loading).toBe(false))
+    const { result } = renderHook(() => useNotifications(), { wrapper })
+    await waitFor(() => expect(result.current.unreadAnnouncementsCount).toBe(1))
 
     act(() => {
       result.current.setPopoverOpen(true)
@@ -89,50 +90,50 @@ describe('useNotifications default tab on open', () => {
 
     expect(result.current.activeTab).toBe('announcements')
   })
-})
 
-describe('ticket unread in the notification center', () => {
-  const ticketMock = vi.mocked(useUnreadTicketsForTest)
-
-  beforeEach(() => {
-    resetNotificationStore()
-    localStorage.clear()
-    ticketMock.mockReturnValue({ admin: 9, user: 0 })
-  })
-
-  afterEach(() => {
-    vi.clearAllMocks()
-  })
-
-  it('counts admin-side unread tickets as well', async () => {
+  it('opens on the ticket tab when both tickets and timeline are unread', async () => {
     mockedGetNotice.mockResolvedValue({ success: true, data: '' } as never)
+    setAnnouncements([{ id: 1, type: 'info', content: '新版本' }])
+    useUnreadTicketsForTest.mockReturnValue({ admin: 0, user: 2 })
 
     const { result } = renderHook(() => useNotifications(), { wrapper })
-
-    await waitFor(() => expect(result.current.unreadTicketCount).toBe(9))
-
-    // 管理员有待处理工单时同样进通知中心，并默认落到工单页签
-    expect(result.current.unreadCount).toBe(9)
-
-    act(() => {
-      result.current.setPopoverOpen(true)
-    })
-
-    expect(result.current.activeTab).toBe('tickets')
-  })
-
-  it('opens the ticket tab when the user has unread ticket replies', async () => {
-    ticketMock.mockReturnValue({ admin: 0, user: 2 })
-    mockedGetNotice.mockResolvedValue({ success: true, data: '' } as never)
-
-    const { result } = renderHook(() => useNotifications(), { wrapper })
-
     await waitFor(() => expect(result.current.unreadTicketCount).toBe(2))
 
     act(() => {
       result.current.setPopoverOpen(true)
     })
 
+    // 优先级：通知 > 工单 > 时间线
     expect(result.current.activeTab).toBe('tickets')
+  })
+
+  it('lets the notice outrank the ticket tab when both are unread', async () => {
+    mockedGetNotice.mockResolvedValue({
+      success: true,
+      data: '系统维护',
+    } as never)
+    useUnreadTicketsForTest.mockReturnValue({ admin: 3, user: 0 })
+
+    const { result } = renderHook(() => useNotifications(), { wrapper })
+    await waitFor(() => expect(result.current.unreadTicketCount).toBe(3))
+
+    act(() => {
+      result.current.setPopoverOpen(true)
+    })
+
+    expect(result.current.activeTab).toBe('notice')
+  })
+
+  it('falls back to the notice tab when nothing is unread', async () => {
+    mockedGetNotice.mockResolvedValue({ success: true, data: '' } as never)
+
+    const { result } = renderHook(() => useNotifications(), { wrapper })
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    act(() => {
+      result.current.setPopoverOpen(true)
+    })
+
+    expect(result.current.activeTab).toBe('notice')
   })
 })
