@@ -12,6 +12,12 @@ vi.mock('@/lib/api', () => ({
   getNotice: vi.fn(),
 }))
 
+const useUnreadTicketsForTest = vi.fn(() => ({ admin: 0, user: 0 }))
+
+vi.mock('@/features/tickets/hooks', () => ({
+  useUnreadTickets: () => useUnreadTicketsForTest(),
+}))
+
 vi.mock('@/hooks/use-status', () => ({
   useStatus: () => ({
     status: { announcements: [], announcements_enabled: false },
@@ -82,5 +88,51 @@ describe('useNotifications default tab on open', () => {
     })
 
     expect(result.current.activeTab).toBe('announcements')
+  })
+})
+
+describe('ticket unread in the notification center', () => {
+  const ticketMock = vi.mocked(useUnreadTicketsForTest)
+
+  beforeEach(() => {
+    resetNotificationStore()
+    localStorage.clear()
+    ticketMock.mockReturnValue({ admin: 9, user: 0 })
+  })
+
+  afterEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('counts admin-side unread tickets as well', async () => {
+    mockedGetNotice.mockResolvedValue({ success: true, data: '' } as never)
+
+    const { result } = renderHook(() => useNotifications(), { wrapper })
+
+    await waitFor(() => expect(result.current.unreadTicketCount).toBe(9))
+
+    // 管理员有待处理工单时同样进通知中心，并默认落到工单页签
+    expect(result.current.unreadCount).toBe(9)
+
+    act(() => {
+      result.current.setPopoverOpen(true)
+    })
+
+    expect(result.current.activeTab).toBe('tickets')
+  })
+
+  it('opens the ticket tab when the user has unread ticket replies', async () => {
+    ticketMock.mockReturnValue({ admin: 0, user: 2 })
+    mockedGetNotice.mockResolvedValue({ success: true, data: '' } as never)
+
+    const { result } = renderHook(() => useNotifications(), { wrapper })
+
+    await waitFor(() => expect(result.current.unreadTicketCount).toBe(2))
+
+    act(() => {
+      result.current.setPopoverOpen(true)
+    })
+
+    expect(result.current.activeTab).toBe('tickets')
   })
 })

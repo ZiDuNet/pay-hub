@@ -17,12 +17,31 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useQuery } from '@tanstack/react-query'
-import { useState, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
+import { useUnreadTickets } from '@/features/tickets/hooks'
 import { useStatus } from '@/hooks/use-status'
 import { getNotice } from '@/lib/api'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { useNotificationStore } from '@/stores/notification-store'
+
+const AUTO_POPUP_SIGNATURE_KEY = 'new-api:notification-auto-popup-signature'
+
+function readAutoPopupSignature(): string {
+  try {
+    return window.localStorage.getItem(AUTO_POPUP_SIGNATURE_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function writeAutoPopupSignature(signature: string): void {
+  try {
+    window.localStorage.setItem(AUTO_POPUP_SIGNATURE_KEY, signature)
+  } catch {
+    // 隐私模式或存储被禁用：忽略，退化成每次都会弹
+  }
+}
 
 function hashString(input: string): string {
   let hash = 0
@@ -65,9 +84,9 @@ export function getAnnouncementKey(item: Record<string, unknown>): string {
  */
 export function useNotifications() {
   const [popoverOpen, setPopoverOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState<'notice' | 'announcements'>(
-    'notice'
-  )
+  const [activeTab, setActiveTab] = useState<
+    'notice' | 'announcements' | 'tickets'
+  >('notice')
 
   // Fetch Notice from API
   const {
@@ -104,6 +123,11 @@ export function useNotifications() {
     ? (noticeResponse.data || '').trim()
     : ''
 
+  // 工单未读：用户侧=我的工单有新回复；管理员侧=有待处理的新工单。
+  // 接口已按角色返回，普通用户的 admin 恒为 0。
+  const unreadTickets = useUnreadTickets()
+  const ticketUnread = unreadTickets.user + unreadTickets.admin
+
   // Calculate unread counts
   const unreadCounts = useMemo(() => {
     const noticeUnread =
@@ -119,9 +143,45 @@ export function useNotifications() {
     return {
       notice: noticeUnread,
       announcements: announcementsUnread,
-      total: noticeUnread + announcementsUnread,
+      tickets: ticketUnread,
+      total: noticeUnread + announcementsUnread + ticketUnread,
     }
-  }, [noticeContent, lastReadNotice, announcements, isAnnouncementRead])
+  }, [
+    noticeContent,
+    lastReadNotice,
+    announcements,
+    isAnnouncementRead,
+    ticketUnread,
+  ])
+
+  // 通知内容 / 公告 / 工单未读的"快照"，变了才考虑弹一次
+  const signature = useMemo(() => {
+    const noticePart = noticeContent ? hashString(noticeContent) : ''
+    const announcementPart = announcements
+      .map((item: Record<string, unknown>) => getAnnouncementKey(item))
+      .sort()
+      .join(',')
+    return `${noticePart}|${announcementPart}|${ticketUnread}`
+  }, [noticeContent, announcements, ticketUnread])
+
+  const [autoPopupSignature, setAutoPopupSignature] = useState(
+    readAutoPopupSignature
+  )
+
+  const loading = noticeLoading || statusLoading
+
+  useEffect(() => {
+    if (loading) return
+    if (signature === autoPopupSignature) return
+
+    setAutoPopupSignature(signature)
+    writeAutoPopupSignature(signature)
+
+    // 只在有未读时弹；已经读过的内容变化（如刚读完后计数归零）不弹
+    if (unreadCounts.total > 0) {
+      setPopoverOpen(true)
+    }
+  }, [loading, signature, autoPopupSignature, unreadCounts.total])
 
   const markAnnouncementsAsRead = () => {
     if (announcements.length > 0) {
@@ -133,11 +193,14 @@ export function useNotifications() {
   }
 
   // Handle popover open
-  const handleOpenPopover = (tab?: 'notice' | 'announcements') => {
-    // 有通知时先看通知，没有通知时直接落到时间线，避免弹出一个空页签。
-    const defaultTab: 'notice' | 'announcements' = noticeContent
-      ? 'notice'
-      : 'announcements'
+  const handleOpenPopover = (tab?: 'notice' | 'announcements' | 'tickets') => {
+    // 有通知时先看通知；否则有未读工单就看工单；都没有才落到时间线。
+    let defaultTab: 'notice' | 'announcements' | 'tickets' = 'announcements'
+    if (noticeContent) {
+      defaultTab = 'notice'
+    } else if (ticketUnread > 0) {
+      defaultTab = 'tickets'
+    }
     const nextTab = tab ?? defaultTab
 
     // Mark currently visible content as read when opening the notification center
@@ -163,7 +226,7 @@ export function useNotifications() {
   }
 
   // Handle tab change - mark announcements as read when switching to that tab
-  const handleTabChange = (tab: 'notice' | 'announcements') => {
+  const handleTabChange = (tab: 'notice' | 'announcements' | 'tickets') => {
     setActiveTab(tab)
 
     if (tab === 'announcements') {
@@ -181,6 +244,7 @@ export function useNotifications() {
     unreadCount: unreadCounts.total,
     unreadNoticeCount: unreadCounts.notice,
     unreadAnnouncementsCount: unreadCounts.announcements,
+    unreadTicketCount: unreadCounts.tickets,
 
     // Popover state
     popoverOpen,

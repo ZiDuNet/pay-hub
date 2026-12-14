@@ -16,8 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { Link } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
-import { Bell, Megaphone } from 'lucide-react'
+import { Bell, Megaphone, Ticket as TicketIcon } from 'lucide-react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Dialog } from '@/components/dialog'
@@ -34,9 +36,17 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  TICKET_STATUS_META,
+  sortByUpdated,
+  useAdminTickets,
+  useTickets,
+} from '@/features/tickets/hooks'
 import { getAnnouncementColorClass } from '@/lib/colors'
+import { ROLE } from '@/lib/roles'
 import { formatDateTimeObject } from '@/lib/time'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/stores/auth-store'
 
 interface AnnouncementItem {
   id?: number | string
@@ -50,10 +60,11 @@ interface NotificationDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   unreadCount: number
-  activeTab: 'notice' | 'announcements'
-  onTabChange: (tab: 'notice' | 'announcements') => void
+  activeTab: 'notice' | 'announcements' | 'tickets'
+  onTabChange: (tab: 'notice' | 'announcements' | 'tickets') => void
   notice: string
   announcements: AnnouncementItem[]
+  unreadTicketCount?: number
   loading: boolean
   className?: string
 }
@@ -282,7 +293,92 @@ function AnnouncementsContent({
 }
 
 /**
- * 通知中心弹窗：一个 Dialog + 两个页签（通知 / 时间线）。
+ * Tickets tab content：只展示"用户侧未读"的工单。
+ * 管理员的待处理工单不进这里——那是后台看板的事。
+ */
+function TicketsContent({ t }: { t: TFunction }) {
+  const user = useAuthStore((state) => state.auth.user)
+  const isAdmin = (user?.role ?? 0) >= ROLE.ADMIN
+
+  // 用户视角：我的工单有新回复；管理员视角：有用户提了新工单/新回复。
+  const mine = useTickets()
+  const adminList = useAdminTickets(undefined, isAdmin)
+
+  const unread = useMemo(() => {
+    const merged = new Map<number, NonNullable<typeof mine.data>[number]>()
+    for (const ticket of mine.data ?? []) {
+      if (ticket.unreadForUser) merged.set(ticket.id, ticket)
+    }
+    if (isAdmin) {
+      for (const ticket of adminList.data ?? []) {
+        if (ticket.unreadForAdmin) merged.set(ticket.id, ticket)
+      }
+    }
+    return sortByUpdated([...merged.values()])
+  }, [mine.data, adminList.data, isAdmin])
+
+  if (mine.isPending || (isAdmin && adminList.isPending)) {
+    return (
+      <EmptyState
+        icon={<TicketIcon />}
+        title={t('Loading...')}
+        description={t('Latest platform updates and notices')}
+      />
+    )
+  }
+
+  if (unread.length === 0) {
+    return (
+      <EmptyState
+        icon={<TicketIcon />}
+        title={t('No unread tickets')}
+        description={t('New tickets and replies will show up here')}
+      />
+    )
+  }
+
+  return (
+    <ScrollArea className='h-[min(52vh,28rem)] pr-3'>
+      <div className='flex flex-col gap-1'>
+        {unread.map((ticket) => {
+          const meta = TICKET_STATUS_META[ticket.status]
+          return (
+            <Link
+              key={ticket.id}
+              to='/tickets/$ticketId'
+              params={{ ticketId: String(ticket.id) }}
+              className='hover:bg-muted/60 flex flex-col gap-1 rounded-md px-2 py-2 transition-colors'
+            >
+              <div className='flex items-center gap-2'>
+                <span className='bg-primary size-1.5 shrink-0 rounded-full' />
+                <span className='min-w-0 flex-1 truncate text-sm font-medium'>
+                  {ticket.title}
+                </span>
+                <span
+                  className={cn(
+                    'shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-medium',
+                    meta.className
+                  )}
+                >
+                  {t(meta.labelKey)}
+                </span>
+              </div>
+              <div className='text-muted-foreground flex items-center gap-2 pl-3.5 text-xs'>
+                <span>#{ticket.id}</span>
+                <span>
+                  {formatDateTimeObject(new Date(ticket.updatedAt))}
+                </span>
+              </div>
+            </Link>
+          )
+        })}
+      </div>
+    </ScrollArea>
+  )
+}
+
+/**
+ * 通知中心弹窗：一个 Dialog + 三个页签（通知 / 时间线 / 工单）。
  * 触发仍是顶栏的铃铛按钮，未读数量用角标表示。
  */
 export function NotificationDialog({
@@ -293,6 +389,7 @@ export function NotificationDialog({
   onTabChange,
   notice,
   announcements,
+  unreadTicketCount = 0,
   loading,
   className,
 }: NotificationDialogProps) {
@@ -334,10 +431,19 @@ export function NotificationDialog({
         value={activeTab}
         onValueChange={onTabChange as (value: string) => void}
       >
-        <TabsList className='grid w-full grid-cols-2'>
+        <TabsList className='grid w-full grid-cols-3'>
           <TabsTrigger value='notice' className='gap-1.5'>
             <Bell className='size-3.5' />
             {t('Notice')}
+          </TabsTrigger>
+          <TabsTrigger value='tickets' className='gap-1.5'>
+            <TicketIcon className='size-3.5' />
+            {t('Tickets')}
+            {unreadTicketCount > 0 ? (
+              <Badge variant='secondary' className='h-4 px-1 text-[10px]'>
+                {unreadTicketCount}
+              </Badge>
+            ) : null}
           </TabsTrigger>
           <TabsTrigger value='announcements' className='gap-1.5'>
             <Megaphone className='size-3.5' />
@@ -347,6 +453,10 @@ export function NotificationDialog({
 
         <TabsContent value='notice' className='mt-2'>
           <NoticeContent notice={notice} loading={loading} t={t} />
+        </TabsContent>
+
+        <TabsContent value='tickets' className='mt-2'>
+          <TicketsContent t={t} />
         </TabsContent>
 
         <TabsContent value='announcements' className='mt-2'>

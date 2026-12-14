@@ -319,6 +319,7 @@ export function PublicHeader(props: PublicHeaderProps) {
                   onTabChange={notifications.setActiveTab}
                   notice={notifications.notice}
                   announcements={notifications.announcements}
+                  unreadTicketCount={notifications.unreadTicketCount}
                   loading={notifications.loading}
                 />
               )}

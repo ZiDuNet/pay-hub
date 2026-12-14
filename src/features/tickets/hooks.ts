@@ -33,20 +33,25 @@ export function useUnreadTickets() {
   return query.data ?? { admin: 0, user: 0 }
 }
 
-export function useTickets(status?: TicketStatus) {
+export function useTickets(status?: TicketStatus, enabled = true) {
   return useQuery({
     queryKey: [TICKETS_KEY, 'mine', status ?? 'all'],
     queryFn: () => fetchTickets(status),
+    enabled,
   })
 }
 
-export function useAdminTickets(filters?: {
-  status?: TicketStatus
-  category?: TicketCategory
-}) {
+export function useAdminTickets(
+  filters?: {
+    status?: TicketStatus
+    category?: TicketCategory
+  },
+  enabled = true
+) {
   return useQuery({
     queryKey: [TICKETS_KEY, 'admin', filters ?? {}],
     queryFn: () => fetchAdminTickets(filters),
+    enabled,
   })
 }
 
