@@ -43,6 +43,12 @@ export type TopNavLink = {
  *   about: true
  * }
  */
+/**
+ * 顶部导航是否显示「企业开票」入口。
+ * 现阶段先隐藏，/invoice 路由本身保持可用。
+ */
+const INVOICE_NAV_ENABLED = false
+
 export function useTopNavLinks(): TopNavLink[] {
   const { t } = useTranslation()
   const { status } = useStatus()
@@ -100,8 +106,11 @@ export function useTopNavLinks(): TopNavLink[] {
     links.push({ title: t('About'), href: '/about' })
   }
 
-  // 企业开票（我们自己的业务页）
-  links.push({ title: t('Enterprise Invoicing'), href: '/invoice' })
+  // 企业开票暂不在导航中露出；路由 /invoice 仍可直接访问。
+  // 需要恢复时把下面这行改回无条件 push 即可。
+  if (INVOICE_NAV_ENABLED) {
+    links.push({ title: t('Enterprise Invoicing'), href: '/invoice' })
+  }
 
   return links
 }
