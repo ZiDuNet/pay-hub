@@ -134,7 +134,11 @@ export function useNotifications() {
 
   // Handle popover open
   const handleOpenPopover = (tab?: 'notice' | 'announcements') => {
-    const nextTab = tab || activeTab
+    // 有通知时先看通知，没有通知时直接落到时间线，避免弹出一个空页签。
+    const defaultTab: 'notice' | 'announcements' = noticeContent
+      ? 'notice'
+      : 'announcements'
+    const nextTab = tab ?? defaultTab
 
     // Mark currently visible content as read when opening the notification center
     if (noticeContent) {
@@ -150,7 +154,8 @@ export function useNotifications() {
 
   const handlePopoverOpenChange = (open: boolean) => {
     if (open) {
-      handleOpenPopover(activeTab)
+      // 每次打开都按当前是否有通知决定默认页签，而不是沿用上次停留的页签。
+      handleOpenPopover()
       return
     }
 
