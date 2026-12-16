@@ -8022,6 +8022,7 @@
     "Zoom": "缩放",
     "Plugin routes": "插件路由",
     "{{on}} of {{total}} on": "已开启 {{on}}/{{total}}",
-    "Secure, stable, low-fee aggregated payment technology provider": "安全·稳定·低费率的聚合支付技术服务商"
+    "Secure, stable, low-fee aggregated payment technology provider": "安全·稳定·低费率的聚合支付技术服务商",
+    "Amounts are charged in whole units of {{unit}}; you will pay {{amount}}.": "按 {{unit}} 的整数倍计费，本次实际支付 {{amount}}。"
   }
 }

@@ -109,13 +109,17 @@ interface RechargeFormCardProps {
  * 把输入框里的展示货币金额换回系统内部的 USD 额度。
  *
  * 后端 `/api/user/amount` 和 `/api/user/pay` 的 `amount` 固定是整数 USD，
- * 人民币展示时要按汇率折回去并向下取整，避免提交小数导致接口拒绝。
+ * 人民币展示时要按汇率折回去。接口只接受整数，所以按就近取整换算，
+ * 实际支付金额以「待支付金额」为准；输入框本身不再被改写。
  */
 function displayAmountToUsd(text: string, rate: number): number {
   if (text.trim() === '') return 0
   const value = Number(text)
   if (!Number.isFinite(value) || value <= 0) return 0
-  return Math.floor(value / (rate > 0 ? rate : 1))
+  const units = Math.round(value / (rate > 0 ? rate : 1))
+  // 接口只收整数额度，且 0 会被后端判为无效。小于半个单位的输入按 1 个单位算，
+  // 否则输入 1 元会退化成 0、支付按钮变灰且无法继续。
+  return units > 0 ? units : 1
 }
 
 /** 把内部 USD 额度写成输入框里的展示货币数值。 */
@@ -221,6 +225,14 @@ export function RechargeFormCard(props: RechargeFormCardProps) {
     setLocalAmount(value)
     props.onTopupAmountChange(displayAmountToUsd(value, displayRate))
   }
+
+  // 接口以整数额度计价，非整数倍金额会被就近折算，需要如实告知实付金额。
+  const roundedNotice = (() => {
+    const typed = Number(localAmount)
+    if (!Number.isFinite(typed) || typed <= 0 || props.calculating) return false
+    if (!(props.paymentAmount > 0)) return false
+    return Math.abs(typed - props.paymentAmount) >= 0.01
+  })()
 
   const hasConfigurableTopup =
     props.topupInfo?.enable_online_topup ||
@@ -397,11 +409,6 @@ export function RechargeFormCard(props: RechargeFormCardProps) {
                       type='number'
                       value={localAmount}
                       onChange={(e) => handleAmountChange(e.target.value)}
-                      onBlur={() =>
-                        setLocalAmount(
-                          usdToDisplayAmount(props.topupAmount, displayRate)
-                        )
-                      }
                       min={minTopup * displayRate}
                       placeholder={t('Minimum {{amount}}', {
                         amount: formatCredits(minTopup),
@@ -431,6 +438,17 @@ export function RechargeFormCard(props: RechargeFormCardProps) {
                     )}
                   </div>
                 </div>
+                {roundedNotice ? (
+                  <p className='text-muted-foreground text-[11px] leading-tight'>
+                    {t(
+                      'Amounts are charged in whole units of {{unit}}; you will pay {{amount}}.',
+                      {
+                        unit: formatPaymentAmount(displayRate),
+                        amount: formatPaymentAmount(props.paymentAmount),
+                      }
+                    )}
+                  </p>
+                ) : null}
               </div>
 
               <div className='space-y-2.5'>
@@ -447,13 +465,17 @@ export function RechargeFormCard(props: RechargeFormCardProps) {
                         getMinTopupAmount(props.topupInfo)
                       )
                       const disabled = methodMin > props.topupAmount
+                      // 后台配的 min_topup 单位是美元额度，展示时要换成当前货币。
+                      const methodMinDisplay = formatPaymentAmount(
+                        methodMin * displayRate
+                      )
                       const disabledReason = disabled
                         ? t('Minimum topup amount: {{amount}}', {
-                            amount: methodMin,
+                            amount: methodMinDisplay,
                           })
                         : undefined
                       const disabledLabel = disabled
-                        ? `${t('Minimum:')} ${methodMin}`
+                        ? `${t('Minimum:')} ${methodMinDisplay}`
                         : undefined
                       const selected = props.selectedPaymentType === method.type
 
@@ -536,13 +558,16 @@ export function RechargeFormCard(props: RechargeFormCardProps) {
                         const methodKey = `${method.payMethodType ?? 'unknown'}-${method.payMethodName ?? method.name}`
                         const waffoMin = props.waffoMinTopup || 0
                         const belowMin = waffoMin > props.topupAmount
+                        const waffoMinDisplay = formatPaymentAmount(
+                          waffoMin * displayRate
+                        )
                         const disabledReason = belowMin
                           ? t('Minimum topup amount: {{amount}}', {
-                              amount: waffoMin,
+                              amount: waffoMinDisplay,
                             })
                           : undefined
                         const disabledLabel = belowMin
-                          ? `${t('Minimum:')} ${waffoMin}`
+                          ? `${t('Minimum:')} ${waffoMinDisplay}`
                           : undefined
 
                         let methodIcon = getPaymentIcon('waffo')

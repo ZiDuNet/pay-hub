@@ -173,23 +173,20 @@ export function getMinTopupAmount(topupInfo: TopupInfo | null): number {
     return DEFAULT_MIN_TOPUP
   }
 
+  let raw: number = DEFAULT_MIN_TOPUP
   if (topupInfo.enable_online_topup) {
-    return topupInfo.min_topup
+    raw = topupInfo.min_topup
+  } else if (topupInfo.enable_stripe_topup) {
+    raw = topupInfo.stripe_min_topup
+  } else if (topupInfo.enable_waffo_topup) {
+    raw = topupInfo.waffo_min_topup ?? DEFAULT_MIN_TOPUP
+  } else if (topupInfo.enable_waffo_pancake_topup) {
+    raw = topupInfo.waffo_pancake_min_topup ?? DEFAULT_MIN_TOPUP
   }
 
-  if (topupInfo.enable_stripe_topup) {
-    return topupInfo.stripe_min_topup
-  }
-
-  if (topupInfo.enable_waffo_topup) {
-    return topupInfo.waffo_min_topup || DEFAULT_MIN_TOPUP
-  }
-
-  if (topupInfo.enable_waffo_pancake_topup) {
-    return topupInfo.waffo_pancake_min_topup || DEFAULT_MIN_TOPUP
-  }
-
-  return DEFAULT_MIN_TOPUP
+  // 后端 MinTopUp 是 int，后台填的小数（例如 0.1）在解析时会退化成 0。
+  // 这里按「至少 1 个额度单位」兜底，避免最小值变成 0 让整页支付方式全灰。
+  return Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_MIN_TOPUP
 }
 
 /**

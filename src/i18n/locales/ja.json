@@ -7950,6 +7950,7 @@
     "Zoom": "ズーム",
     "Plugin routes": "プラグインルート",
     "{{on}} of {{total}} on": "{{total}} 件中 {{on}} 件オン",
-    "Secure, stable, low-fee aggregated payment technology provider": "安全・安定・低手数料の集約決済テクノロジープロバイダー"
+    "Secure, stable, low-fee aggregated payment technology provider": "安全・安定・低手数料の集約決済テクノロジープロバイダー",
+    "Amounts are charged in whole units of {{unit}}; you will pay {{amount}}.": "{{unit}} 単位で課金されます。今回のお支払いは {{amount}} です。"
   }
 }

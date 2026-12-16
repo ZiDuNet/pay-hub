@@ -7950,6 +7950,7 @@
     "Zoom": "Zoom",
     "Plugin routes": "Routes du plugin",
     "{{on}} of {{total}} on": "{{on}} sur {{total}} activées",
-    "Secure, stable, low-fee aggregated payment technology provider": "Technologie de paiement agrégée sûre, stable et à faibles frais"
+    "Secure, stable, low-fee aggregated payment technology provider": "Technologie de paiement agrégée sûre, stable et à faibles frais",
+    "Amounts are charged in whole units of {{unit}}; you will pay {{amount}}.": "Facturation par unités entières de {{unit}} ; vous paierez {{amount}}."
   }
 }
