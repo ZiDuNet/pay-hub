@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useAuthStore } from '@/stores/auth-store'
+
 import {
   createTicket,
   deleteTicket,
@@ -18,11 +20,18 @@ import {
 export const TICKETS_KEY = 'tickets'
 export const TICKETS_UNREAD_KEY = 'tickets-unread'
 
-/** 未读数变化频繁但量小：轮询 30 秒，切回标签页立即刷。 */
+/**
+ * 未读数变化频繁但量小：轮询 30 秒，切回标签页立即刷。
+ *
+ * 只在已登录时请求：未读数接口要求鉴权，匿名访问公开页（首页、定价页）时
+ * 请求会拿到 401，进而触发全局的刷新/跳登录逻辑，把访客从首页踢到登录页。
+ */
 export function useUnreadTickets() {
+  const signedIn = useAuthStore((state) => Boolean(state.auth.user))
   const query = useQuery({
     queryKey: [TICKETS_UNREAD_KEY],
     queryFn: fetchUnreadCounts,
+    enabled: signedIn,
     // 失败时按钮不显示数字即可，不必打扰用户
     meta: { errorToast: false },
     refetchInterval: 30_000,

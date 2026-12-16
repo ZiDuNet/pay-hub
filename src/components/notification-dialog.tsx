@@ -49,8 +49,7 @@ import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 /** 弹窗内容区固定高度：没有内容时也不塌缩，避免弹窗大小跳变。 */
-const TAB_CONTENT_CLASS =
-  'mt-2 h-[min(52vh,28rem)] flex-none shrink-0'
+const TAB_CONTENT_CLASS = 'mt-2 h-[min(52vh,28rem)] flex-none shrink-0'
 
 interface AnnouncementItem {
   id?: number | string
@@ -303,9 +302,11 @@ function AnnouncementsContent({
 function TicketsContent({ t }: { t: TFunction }) {
   const user = useAuthStore((state) => state.auth.user)
   const isAdmin = (user?.role ?? 0) >= ROLE.ADMIN
+  const signedIn = Boolean(user)
 
   // 用户视角：我的工单有新回复；管理员视角：有用户提了新工单/新回复。
-  const mine = useTickets()
+  // 匿名访客打开通知弹窗时不要请求鉴权接口，避免 401 触发全局跳登录。
+  const mine = useTickets(undefined, signedIn)
   const adminList = useAdminTickets(undefined, isAdmin)
 
   const unread = useMemo(() => {
@@ -321,7 +322,7 @@ function TicketsContent({ t }: { t: TFunction }) {
     return sortByUpdated([...merged.values()])
   }, [mine.data, adminList.data, isAdmin])
 
-  if (mine.isPending || (isAdmin && adminList.isPending)) {
+  if (signedIn && (mine.isPending || (isAdmin && adminList.isPending))) {
     return (
       <EmptyState
         icon={<TicketIcon />}
