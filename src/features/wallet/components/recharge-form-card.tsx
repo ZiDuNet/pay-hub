@@ -16,14 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import {
-  Gift,
-  ExternalLink,
-  Loader2,
-  Receipt,
-  Coins,
-  WalletCards,
-} from 'lucide-react'
+import { Gift, ExternalLink, Loader2, Receipt, WalletCards } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -322,57 +315,44 @@ export function RechargeFormCard({
                           key={preset.value}
                           variant='outline'
                           className={cn(
-                            'group flex min-h-16 items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left whitespace-normal transition-colors sm:min-h-[76px] sm:gap-3 sm:p-4',
+                            'group flex h-auto flex-col items-stretch justify-center gap-0.5 rounded-xl border px-3 py-2.5 text-left whitespace-normal transition-colors sm:px-4 sm:py-3',
                             selectedPreset === preset.value
                               ? 'border-primary bg-primary/5 ring-1 ring-primary/25'
                               : 'border-border hover:border-foreground/25 hover:bg-accent/40'
                           )}
                           onClick={() => onSelectPreset(preset)}
                         >
-                          <span
-                            aria-hidden='true'
-                            className={cn(
-                              'flex size-8 shrink-0 items-center justify-center rounded-full transition-colors sm:size-9',
-                              selectedPreset === preset.value
-                                ? 'bg-primary text-primary-foreground'
-                                : 'bg-primary/10 text-primary group-hover:bg-primary/15'
-                            )}
-                          >
-                            <Coins className='size-4' />
-                          </span>
-                          <div className='flex min-w-0 flex-1 flex-col items-start gap-0.5'>
-                            <div className='flex w-full items-center justify-between gap-2'>
-                              <span
-                                className={cn(
-                                  'text-base font-semibold tabular-nums sm:text-lg',
-                                  selectedPreset === preset.value &&
-                                    'text-primary'
-                                )}
-                              >
-                                {formatPaymentAmount(actualPrice)}
-                              </span>
-                              {hasDiscount && (
-                                <span className='shrink-0 text-xs font-medium text-green-600'>
-                                  {getDiscountLabel(discount, t)}
-                                </span>
+                          <div className='flex w-full items-center justify-between gap-2'>
+                            <span
+                              className={cn(
+                                'text-base font-semibold tabular-nums sm:text-lg',
+                                selectedPreset === preset.value &&
+                                  'text-primary'
                               )}
-                            </div>
-                            <div className='text-muted-foreground w-full text-[11px] sm:text-xs'>
-                              <span>
-                                {t('Credits: {{amount}}', {
-                                  amount: formatCredits(preset.value),
+                            >
+                              {formatPaymentAmount(actualPrice)}
+                            </span>
+                            {hasDiscount && (
+                              <span className='shrink-0 text-xs font-medium text-green-600'>
+                                {getDiscountLabel(discount, t)}
+                              </span>
+                            )}
+                          </div>
+                          <div className='text-muted-foreground w-full truncate text-[11px] sm:text-xs'>
+                            <span>
+                              {t('Credits: {{amount}}', {
+                                amount: formatCredits(preset.value),
+                              })}
+                            </span>
+                            {hasDiscount && savedAmount > 0 ? (
+                              <span className='text-green-600'>
+                                {' '}
+                                ·{' '}
+                                {t('Save {{amount}}', {
+                                  amount: formatPaymentAmount(savedAmount),
                                 })}
                               </span>
-                              {hasDiscount && savedAmount > 0 ? (
-                                <span className='text-green-600'>
-                                  {' '}
-                                  ·{' '}
-                                  {t('Save {{amount}}', {
-                                    amount: formatPaymentAmount(savedAmount),
-                                  })}
-                                </span>
-                              ) : null}
-                            </div>
+                            ) : null}
                           </div>
                         </Button>
                       )
@@ -595,13 +575,12 @@ export function RechargeFormCard({
       ) : null}
 
       {!hasAnyTopup ? (
-        <Alert>
-          <AlertDescription>
-            {t(
-              'Online topup is not enabled. Please use redemption code or contact administrator.'
-            )}
-          </AlertDescription>
-        </Alert>
+        <p className='text-muted-foreground flex items-center gap-2 text-xs'>
+          <span className='bg-muted-foreground/50 size-1.5 shrink-0 rounded-full' />
+          {t(
+            'Online topup is not enabled. Please use redemption code or contact administrator.'
+          )}
+        </p>
       ) : null}
 
       {/* Creem Products Section */}

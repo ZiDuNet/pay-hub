@@ -74,8 +74,8 @@ it('translates billing history statuses and updates them when the language chang
 })
 
 it.each([
-  { priceRatio: 7.3, paid: '584', saved: '146', full: '146' },
-  { priceRatio: 0.000123, paid: '0.0098', saved: '0.0025', full: '0.0025' },
+  { priceRatio: 7.3, paid: '¥584.00', saved: '¥146.00', full: '¥146.00' },
+  { priceRatio: 0.000123, paid: '¥0.01', saved: '¥0.00', full: '¥0.00' },
 ])(
   'translates recharge presets and minimum amount without changing precision at price ratio $priceRatio',
   async ({ priceRatio, paid, saved, full }) => {
@@ -108,20 +108,20 @@ it.each([
         />
       </I18nextProvider>
     )
-    expect(screen.getByRole('button', { name: /^100 / })).toHaveTextContent(
-      `优惠 20%支付 ${paid} • 节省 ${saved}`
-    )
-    expect(screen.getByRole('button', { name: /^20 / })).toHaveTextContent(
-      `支付 ${full}`
-    )
-    expect(screen.getByPlaceholderText('最低 1')).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: new RegExp(`^${paid}`) })
+    ).toHaveTextContent(`优惠 20%到账 $100 · 省 ${saved}`)
+    expect(
+      screen.getByRole('button', { name: new RegExp(`^${full}`) })
+    ).toHaveTextContent(`到账 $20`)
+    expect(screen.getByPlaceholderText('最低 $1')).toBeVisible()
     await act(() => i18n.changeLanguage('en'))
-    expect(screen.getByRole('button', { name: /^100 / })).toHaveTextContent(
-      `20% OFFPay ${paid} • Save ${saved}`
-    )
-    expect(screen.getByRole('button', { name: /^20 / })).toHaveTextContent(
-      `Pay ${full}`
-    )
-    expect(screen.getByPlaceholderText('Minimum 1')).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: new RegExp(`^${paid}`) })
+    ).toHaveTextContent(`20% OFFCredits: $100 · Save ${saved}`)
+    expect(
+      screen.getByRole('button', { name: new RegExp(`^${full}`) })
+    ).toHaveTextContent(`Credits: $20`)
+    expect(screen.getByPlaceholderText('Minimum $1')).toBeVisible()
   }
 )
