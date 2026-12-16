@@ -24,7 +24,7 @@ import {
   Coins,
   WalletCards,
 } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -47,8 +47,16 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { formatPaymentAmount, formatUsdAmount } from '@/lib/currency'
+import {
+  formatCurrencyFromUSD,
+  formatPaymentAmount,
+  formatUsdAmount,
+} from '@/lib/currency'
 import { cn } from '@/lib/utils'
+import {
+  useSystemConfigStore,
+  type CurrencyConfig,
+} from '@/stores/system-config-store'
 
 import {
   getDiscountLabel,
@@ -95,6 +103,48 @@ interface RechargeFormCardProps {
   enableWaffoPancakeTopup?: boolean
 }
 
+/**
+ * 把输入框里的展示货币金额换回系统内部的 USD 额度。
+ *
+ * 后端 `/api/user/amount` 和 `/api/user/pay` 的 `amount` 固定是整数 USD，
+ * 人民币展示时要按汇率折回去并向下取整，避免提交小数导致接口拒绝。
+ */
+function displayAmountToUsd(text: string, rate: number): number {
+  if (text.trim() === '') return 0
+  const value = Number(text)
+  if (!Number.isFinite(value) || value <= 0) return 0
+  return Math.floor(value / (rate > 0 ? rate : 1))
+}
+
+/** 把内部 USD 额度写成输入框里的展示货币数值。 */
+function usdToDisplayAmount(usd: number, rate: number): string {
+  if (!Number.isFinite(usd) || usd <= 0) return '0'
+  return String(Number((usd * (rate > 0 ? rate : 1)).toFixed(2)))
+}
+
+/** 输入框 / 「到账」金额采用的展示货币符号与 USD 折算率。 */
+function resolveDisplayCurrency(currency: CurrencyConfig): {
+  symbol: string
+  rate: number
+  tokens: boolean
+} {
+  switch (currency.quotaDisplayType) {
+    case 'CNY':
+      return { symbol: '¥', rate: currency.usdExchangeRate, tokens: false }
+    case 'CUSTOM':
+      return {
+        symbol: currency.customCurrencySymbol,
+        rate: currency.customCurrencyExchangeRate,
+        tokens: false,
+      }
+    case 'TOKENS':
+      return { symbol: '$', rate: 1, tokens: true }
+    case 'USD':
+    default:
+      return { symbol: '$', rate: 1, tokens: false }
+  }
+}
+
 export function RechargeFormCard({
   topupInfo,
   presetAmounts,
@@ -125,21 +175,36 @@ export function RechargeFormCard({
   enableWaffoPancakeTopup,
 }: RechargeFormCardProps) {
   const { t } = useTranslation()
-  const [localAmount, setLocalAmount] = useState(topupAmount.toString())
+  // 输入框和「到账」跟随全站展示货币；USD/TOKENS 时分别回落为 $ 和原始美元。
+  const currencyConfig = useSystemConfigStore((state) => state.config.currency)
+  const display = resolveDisplayCurrency(currencyConfig)
+  const displayRate = display.rate
+  const displaySymbol = display.symbol
+  const formatCredits = (usd: number) =>
+    display.tokens ? formatUsdAmount(usd) : formatCurrencyFromUSD(usd)
+
+  const [localAmount, setLocalAmount] = useState(() =>
+    usdToDisplayAmount(topupAmount, displayRate)
+  )
 
   useEffect(() => {
-    // Empty string must survive, otherwise the field can never be cleared
-    setLocalAmount((prev) =>
-      prev === '' && topupAmount === 0 ? prev : topupAmount.toString()
-    )
-  }, [topupAmount])
+    // Empty string must survive, otherwise the field can never be cleared.
+    // 用户正在输入且换算后与当前额度一致时不要覆写，避免打断输入。
+    setLocalAmount((prev) => {
+      if (prev === '' && topupAmount === 0) return prev
+      if (
+        prev.trim() !== '' &&
+        displayAmountToUsd(prev, displayRate) === topupAmount
+      ) {
+        return prev
+      }
+      return usdToDisplayAmount(topupAmount, displayRate)
+    })
+  }, [topupAmount, displayRate])
 
   const handleAmountChange = (value: string) => {
     setLocalAmount(value)
-    const numValue = Number.parseInt(value) || 0
-    if (numValue >= 0) {
-      onTopupAmountChange(numValue)
-    }
+    onTopupAmountChange(displayAmountToUsd(value, displayRate))
   }
 
   const hasConfigurableTopup =
@@ -295,7 +360,7 @@ export function RechargeFormCard({
                             <div className='text-muted-foreground w-full text-[11px] sm:text-xs'>
                               <span>
                                 {t('Credits: {{amount}}', {
-                                  amount: formatUsdAmount(preset.value),
+                                  amount: formatCredits(preset.value),
                                 })}
                               </span>
                               {hasDiscount && savedAmount > 0 ? (
@@ -326,16 +391,21 @@ export function RechargeFormCard({
                 <div className='grid grid-cols-[minmax(0,1fr)_minmax(110px,0.55fr)] gap-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center'>
                   <InputGroup className='h-9 sm:h-10'>
                     <InputGroupAddon>
-                      <InputGroupText>$</InputGroupText>
+                      <InputGroupText>{displaySymbol}</InputGroupText>
                     </InputGroupAddon>
                     <InputGroupInput
                       id='topup-amount'
                       type='number'
                       value={localAmount}
                       onChange={(e) => handleAmountChange(e.target.value)}
-                      min={minTopup}
+                      onBlur={() =>
+                        setLocalAmount(
+                          usdToDisplayAmount(topupAmount, displayRate)
+                        )
+                      }
+                      min={minTopup * displayRate}
                       placeholder={t('Minimum {{amount}}', {
-                        amount: formatUsdAmount(minTopup, 0),
+                        amount: formatCredits(minTopup),
                       })}
                       className='text-base sm:text-lg'
                     />
@@ -343,7 +413,7 @@ export function RechargeFormCard({
                   <div className='bg-muted/30 flex min-h-9 flex-col justify-center gap-0.5 rounded-md border px-3 lg:min-w-52'>
                     <span className='text-muted-foreground truncate text-[11px]'>
                       {t('Credits: {{amount}}', {
-                        amount: formatUsdAmount(topupAmount),
+                        amount: formatCredits(topupAmount),
                       })}
                     </span>
                     {calculating ? (
