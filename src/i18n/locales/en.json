@@ -7951,6 +7951,7 @@
     "Plugin routes": "Plugin routes",
     "{{on}} of {{total}} on": "{{on}} of {{total}} on",
     "Secure, stable, low-fee aggregated payment technology provider": "Secure, stable, low-fee aggregated payment technology provider",
-    "Amounts are charged in whole units of {{unit}}; you will pay {{amount}}.": "Amounts are charged in whole units of {{unit}}; you will pay {{amount}}."
+    "Charged in whole {{unit}} units, minimum {{min}}.": "Charged in whole {{unit}} units, minimum {{min}}.",
+    "Amount to pay after rounding: {{amount}}.": "Amount to pay after rounding: {{amount}}."
   }
 }

@@ -7951,6 +7951,7 @@
     "Plugin routes": "外掛路由",
     "{{on}} of {{total}} on": "已開啟 {{on}}/{{total}}",
     "Secure, stable, low-fee aggregated payment technology provider": "安全·穩定·低費率的聚合支付技術服務商",
-    "Amounts are charged in whole units of {{unit}}; you will pay {{amount}}.": "按 {{unit}} 的整數倍計費，本次實際支付 {{amount}}。"
+    "Charged in whole {{unit}} units, minimum {{min}}.": "按 {{unit}} 的整數倍計費，最低 {{min}}。",
+    "Amount to pay after rounding: {{amount}}.": "就近取整後實付 {{amount}}。"
   }
 }

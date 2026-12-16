@@ -7951,6 +7951,7 @@
     "Plugin routes": "Маршруты плагина",
     "{{on}} of {{total}} on": "Включено {{on}} из {{total}}",
     "Secure, stable, low-fee aggregated payment technology provider": "Безопасный, стабильный и недорогой агрегатор платёжных технологий",
-    "Amounts are charged in whole units of {{unit}}; you will pay {{amount}}.": "Списание кратно {{unit}}; к оплате {{amount}}."
+    "Charged in whole {{unit}} units, minimum {{min}}.": "Списание кратно {{unit}}, минимум {{min}}.",
+    "Amount to pay after rounding: {{amount}}.": "К оплате после округления: {{amount}}."
   }
 }

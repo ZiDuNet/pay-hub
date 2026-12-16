@@ -107,3 +107,20 @@ it('shows payment method minimum in the display currency instead of raw USD', ()
   // 5 美元额度按汇率 7 展示，应是 ¥35 而不是 5。
   expect(screen.getByText(/最低.*¥35/)).toBeVisible()
 })
+
+it('follows the default rounding rule for amounts below one unit', () => {
+  render(<ControlledCard topupInfo={baseTopupInfo()} />)
+
+  const input = screen.getByLabelText('自定义金额') as HTMLInputElement
+  fireEvent.change(input, { target: { value: '1' } })
+  fireEvent.blur(input)
+
+  // 规则不变：1 元不足一个单位，折算为 0，不被强行放行，也不被改写。
+  expect(input.value).toBe('1')
+})
+
+it('always explains the billing unit and minimum amount', () => {
+  render(<ControlledCard topupInfo={baseTopupInfo()} />)
+
+  expect(screen.getByText(/按 ¥7\.00 的整数倍计费，最低 ¥7\.00/)).toBeVisible()
+})

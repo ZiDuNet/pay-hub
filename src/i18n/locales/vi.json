@@ -7951,6 +7951,7 @@
     "Plugin routes": "Tuyến của plugin",
     "{{on}} of {{total}} on": "Đã bật {{on}}/{{total}}",
     "Secure, stable, low-fee aggregated payment technology provider": "Nhà cung cấp công nghệ thanh toán tổng hợp an toàn, ổn định, phí thấp",
-    "Amounts are charged in whole units of {{unit}}; you will pay {{amount}}.": "Thanh toán theo bội số nguyên của {{unit}}; bạn sẽ trả {{amount}}."
+    "Charged in whole {{unit}} units, minimum {{min}}.": "Tính theo bội số nguyên của {{unit}}, tối thiểu {{min}}.",
+    "Amount to pay after rounding: {{amount}}.": "Số tiền thanh toán sau khi làm tròn: {{amount}}."
   }
 }

@@ -116,10 +116,7 @@ function displayAmountToUsd(text: string, rate: number): number {
   if (text.trim() === '') return 0
   const value = Number(text)
   if (!Number.isFinite(value) || value <= 0) return 0
-  const units = Math.round(value / (rate > 0 ? rate : 1))
-  // 接口只收整数额度，且 0 会被后端判为无效。小于半个单位的输入按 1 个单位算，
-  // 否则输入 1 元会退化成 0、支付按钮变灰且无法继续。
-  return units > 0 ? units : 1
+  return Math.round(value / (rate > 0 ? rate : 1))
 }
 
 /** 把内部 USD 额度写成输入框里的展示货币数值。 */
@@ -226,12 +223,14 @@ export function RechargeFormCard(props: RechargeFormCardProps) {
     props.onTopupAmountChange(displayAmountToUsd(value, displayRate))
   }
 
-  // 接口以整数额度计价，非整数倍金额会被就近折算，需要如实告知实付金额。
-  const roundedNotice = (() => {
+  // 接口以整数额度计价。这里如实告知计费单位、最小金额，
+  // 以及当前输入被就近折算后的实付金额，避免用户以为数字被偷偷改掉。
+  const roundingNotice = (() => {
     const typed = Number(localAmount)
-    if (!Number.isFinite(typed) || typed <= 0 || props.calculating) return false
-    if (!(props.paymentAmount > 0)) return false
-    return Math.abs(typed - props.paymentAmount) >= 0.01
+    if (!Number.isFinite(typed) || typed <= 0 || props.calculating) return null
+    if (!(props.paymentAmount > 0)) return null
+    if (Math.abs(typed - props.paymentAmount) < 0.01) return null
+    return formatPaymentAmount(props.paymentAmount)
   })()
 
   const hasConfigurableTopup =
@@ -438,17 +437,20 @@ export function RechargeFormCard(props: RechargeFormCardProps) {
                     )}
                   </div>
                 </div>
-                {roundedNotice ? (
-                  <p className='text-muted-foreground text-[11px] leading-tight'>
-                    {t(
-                      'Amounts are charged in whole units of {{unit}}; you will pay {{amount}}.',
-                      {
-                        unit: formatPaymentAmount(displayRate),
-                        amount: formatPaymentAmount(props.paymentAmount),
-                      }
-                    )}
-                  </p>
-                ) : null}
+                <p className='text-muted-foreground text-[11px] leading-tight'>
+                  {t('Charged in whole {{unit}} units, minimum {{min}}.', {
+                    unit: formatPaymentAmount(displayRate),
+                    min: formatPaymentAmount(minTopup * displayRate),
+                  })}
+                  {roundingNotice ? (
+                    <>
+                      {' '}
+                      {t('Amount to pay after rounding: {{amount}}.', {
+                        amount: roundingNotice,
+                      })}
+                    </>
+                  ) : null}
+                </p>
               </div>
 
               <div className='space-y-2.5'>

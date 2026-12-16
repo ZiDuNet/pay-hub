@@ -7951,6 +7951,7 @@
     "Plugin routes": "プラグインルート",
     "{{on}} of {{total}} on": "{{total}} 件中 {{on}} 件オン",
     "Secure, stable, low-fee aggregated payment technology provider": "安全・安定・低手数料の集約決済テクノロジープロバイダー",
-    "Amounts are charged in whole units of {{unit}}; you will pay {{amount}}.": "{{unit}} 単位で課金されます。今回のお支払いは {{amount}} です。"
+    "Charged in whole {{unit}} units, minimum {{min}}.": "{{unit}} 単位で課金されます（最低 {{min}}）。",
+    "Amount to pay after rounding: {{amount}}.": "端数調整後のご請求額は {{amount}} です。"
   }
 }
