@@ -49,10 +49,6 @@ function balanceHint(
   return formatUsdAmount(usd)
 }
 
-/** 余额卡的深色渐变底，带一点主色光晕（纯装饰）。 */
-const CARD_BACKGROUND =
-  'radial-gradient(circle at 82% 14%, color-mix(in oklch, var(--primary) 55%, transparent), transparent 62%), linear-gradient(135deg, oklch(0.24 0.03 260) 0%, oklch(0.18 0.02 260) 55%, oklch(0.14 0.015 260) 100%)'
-
 export function WalletBalanceCard(props: WalletBalanceCardProps) {
   const { t } = useTranslation()
   const { currency } = useSystemConfig()
@@ -60,7 +56,7 @@ export function WalletBalanceCard(props: WalletBalanceCardProps) {
   if (props.loading) {
     return (
       <div className='flex flex-col gap-4'>
-        <Skeleton className='h-52 rounded-2xl' />
+        <Skeleton className='h-56 rounded-2xl' />
         <Skeleton className='h-20 rounded-2xl' />
       </div>
     )
@@ -86,28 +82,48 @@ export function WalletBalanceCard(props: WalletBalanceCardProps) {
   return (
     <div className='flex flex-col gap-4'>
       <div
-        className='relative overflow-hidden rounded-2xl p-5 text-white shadow-sm sm:p-6'
-        style={{ backgroundImage: CARD_BACKGROUND }}
+        className='relative isolate flex flex-col overflow-hidden rounded-2xl p-5 shadow-lg sm:p-7'
+        style={{
+          backgroundImage:
+            'radial-gradient(120% 90% at 85% 0%, var(--wallet-card-glow), transparent 55%), linear-gradient(140deg, var(--wallet-card-from) 0%, var(--wallet-card-to) 100%)',
+          color: 'var(--wallet-card-ink)',
+        }}
       >
+        {/* 网格纹理 */}
         <div
           aria-hidden='true'
-          className='pointer-events-none absolute inset-0 opacity-[0.16]'
+          className='pointer-events-none absolute inset-0 opacity-[0.14]'
           style={{
             backgroundImage:
-              'linear-gradient(to right, rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.6) 1px, transparent 1px)',
-            backgroundSize: '28px 28px',
+              'linear-gradient(to right, var(--wallet-card-grid) 1px, transparent 1px), linear-gradient(to bottom, var(--wallet-card-grid) 1px, transparent 1px)',
+            backgroundSize: '32px 32px',
           }}
         />
-        <div className='relative'>
-          <div className='flex items-center gap-2 text-[11px] font-medium tracking-[0.16em] text-white/70 uppercase'>
-            <WalletCards className='size-3.5' aria-hidden='true' />
-            {t('Available Balance')}
+        {/* 左上角柔光 */}
+        <div
+          aria-hidden='true'
+          className='pointer-events-none absolute -top-24 -right-16 size-64 rounded-full opacity-30 blur-3xl'
+          style={{ background: 'var(--wallet-card-glow)' }}
+        />
+
+        <div className='relative flex flex-col'>
+          <div className='flex items-center justify-between gap-3'>
+            <div className='flex items-center gap-2 text-[11px] font-semibold tracking-[0.18em] uppercase opacity-75'>
+              <WalletCards className='size-3.5' aria-hidden='true' />
+              {t('Available Balance')}
+            </div>
+            <span className='rounded-full border border-black/10 bg-white/25 px-2 py-0.5 text-[10px] font-semibold tracking-wider backdrop-blur-sm'>
+              {currency?.quotaDisplayType === 'CNY' ? 'CNY' : 'USD'}
+            </span>
           </div>
 
-          <div className='mt-4 font-mono text-3xl font-bold tracking-tight break-all tabular-nums sm:text-4xl'>
+          <div className='mt-6 font-mono text-[2rem] leading-none font-bold tracking-tight break-all tabular-nums sm:text-[2.75rem]'>
             {formatQuota(props.user?.quota ?? 0)}
           </div>
-          <div className='mt-1.5 font-mono text-xs text-white/60 tabular-nums'>
+          <div
+            className='mt-2 font-mono text-xs tabular-nums'
+            style={{ color: 'var(--wallet-card-ink-muted)' }}
+          >
             {balanceHint(
               props.user?.quota ?? 0,
               currency?.quotaDisplayType,
@@ -115,24 +131,34 @@ export function WalletBalanceCard(props: WalletBalanceCardProps) {
             )}
           </div>
 
-          <div className='mt-8 flex items-center gap-2 text-[11px] text-white/50'>
-            <span className='size-1.5 rounded-full bg-emerald-400' />
-            {t('Remaining quota')}
+          <div
+            className='mt-9 flex items-center justify-between gap-3 border-t pt-4 text-[11px]'
+            style={{
+              borderColor:
+                'color-mix(in oklch, var(--wallet-card-ink) 16%, transparent)',
+              color: 'var(--wallet-card-ink-muted)',
+            }}
+          >
+            <span className='flex items-center gap-2'>
+              <span className='size-1.5 rounded-full bg-emerald-500' />
+              {t('Remaining quota')}
+            </span>
+            <span className='font-mono tracking-wider'>•••• •••• ••••</span>
           </div>
         </div>
       </div>
 
-      <div className='bg-card grid grid-cols-2 gap-3 rounded-2xl border p-4'>
+      <div className='bg-card grid grid-cols-2 gap-3 rounded-2xl border p-5 shadow-sm'>
         {stats.map((item) => (
           <div key={item.label} className='flex min-w-0 items-center gap-2.5'>
-            <span className='bg-muted text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-lg'>
+            <span className='bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl'>
               <item.icon className='size-4' aria-hidden='true' />
             </span>
             <div className='min-w-0'>
               <div className='text-muted-foreground truncate text-[11px] font-medium tracking-wider uppercase'>
                 {item.label}
               </div>
-              <div className='text-foreground truncate font-mono text-sm font-semibold tabular-nums'>
+              <div className='text-foreground truncate font-mono text-lg font-semibold tabular-nums'>
                 {item.value}
               </div>
             </div>

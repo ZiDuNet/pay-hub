@@ -288,7 +288,7 @@ export function Wallet(props: WalletProps) {
         <SectionPageLayout.Title>{t('Wallet')}</SectionPageLayout.Title>
         <SectionPageLayout.Content>
           <div className='mx-auto flex w-full max-w-7xl flex-col gap-5'>
-            <div className='grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] xl:items-start'>
+            <div className='grid gap-5 xl:grid-cols-[minmax(0,0.82fr)_minmax(0,1fr)] xl:items-start'>
               <div className='flex flex-col gap-4'>
                 <WalletBalanceCard user={user} loading={userLoading} />
 
@@ -316,6 +316,7 @@ export function Wallet(props: WalletProps) {
                     calculating={calculating}
                     onPaymentMethodSelect={handlePaymentMethodSelect}
                     paymentLoading={paymentLoading}
+                    selectedPaymentType={selectedPaymentMethod?.type}
                     redemptionCode={redemptionCode}
                     onRedemptionCodeChange={setRedemptionCode}
                     onRedeem={handleRedeem}

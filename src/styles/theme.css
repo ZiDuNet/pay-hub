@@ -176,6 +176,13 @@ For commercial licensing, please contact support@quantumnous.com
     var(--foreground) 16%,
     var(--background)
   );
+  /* Wallet balance card: bright champagne gold with dark ink, in both themes. */
+  --wallet-card-from: oklch(0.9 0.1 88);
+  --wallet-card-to: oklch(0.76 0.13 78);
+  --wallet-card-glow: oklch(1 0 0 / 0.55);
+  --wallet-card-grid: rgba(90, 60, 10, 0.1);
+  --wallet-card-ink: oklch(0.27 0.05 62);
+  --wallet-card-ink-muted: oklch(0.36 0.05 62 / 0.72);
 }
 
 .dark {
@@ -247,4 +254,10 @@ For commercial licensing, please contact support@quantumnous.com
     var(--foreground) 24%,
     var(--background)
   );
+  --wallet-card-from: oklch(0.88 0.1 88);
+  --wallet-card-to: oklch(0.72 0.13 76);
+  --wallet-card-glow: oklch(1 0 0 / 0.45);
+  --wallet-card-grid: rgba(90, 60, 10, 0.12);
+  --wallet-card-ink: oklch(0.25 0.045 62);
+  --wallet-card-ink-muted: oklch(0.34 0.045 62 / 0.72);
 }
