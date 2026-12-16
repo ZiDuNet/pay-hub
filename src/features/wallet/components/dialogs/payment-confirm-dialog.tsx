@@ -141,7 +141,7 @@ export function PaymentConfirmDialog({
           </div>
         </div>
 
-        <AlertDialogFooter className='mb-0 grid grid-cols-2 gap-2 rounded-b-none sm:flex'>
+        <AlertDialogFooter className='grid grid-cols-2 gap-2 sm:flex'>
           <AlertDialogCancel disabled={processing}>
             {t('Cancel')}
           </AlertDialogCancel>
@@ -150,20 +150,6 @@ export function PaymentConfirmDialog({
             {t('Confirm Payment')}
           </AlertDialogAction>
         </AlertDialogFooter>
-
-        <p className='bg-muted/50 -mx-4 -mt-4 -mb-4 rounded-b-xl border-t px-4 py-2 text-center text-[11px] leading-tight'>
-          <a
-            href='https://y1yun.net/'
-            target='_blank'
-            rel='noopener noreferrer'
-            className='text-primary underline-offset-2 hover:underline'
-          >
-            【屹芸付】 -{' '}
-            {t(
-              'Secure, stable, low-fee aggregated payment technology provider'
-            )}
-          </a>
-        </p>
       </AlertDialogContent>
     </AlertDialog>
   )

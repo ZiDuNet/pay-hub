@@ -618,6 +618,18 @@ export function RechargeFormCard(props: RechargeFormCardProps) {
         </p>
       ) : null}
 
+      <p className='text-muted-foreground -mt-4 mb-1 text-center text-[11px] leading-tight'>
+        <a
+          href='https://y1yun.net/'
+          target='_blank'
+          rel='noopener noreferrer'
+          className='text-primary underline-offset-2 hover:underline'
+        >
+          Powered by 【屹芸付】 -{' '}
+          {t('Secure, stable, low-fee aggregated payment technology provider')}
+        </a>
+      </p>
+
       {/* Creem Products Section */}
       {props.enableCreemTopup &&
         Array.isArray(props.creemProducts) &&
