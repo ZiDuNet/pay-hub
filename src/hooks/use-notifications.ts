@@ -181,37 +181,65 @@ export function useNotifications() {
     }
   }
 
-  // 有未读的页签优先：通知 > 工单 > 时间线；全读完了回到通知
+  // 默认页签只在「确实有可展示内容」的页签里挑选，避免自动弹窗停在空白页签上
+  // （常见场景：/api/notice 为空、只有时间线公告，却落在空的通知页）。
+  // 内容判定：通知看正文是否为空、工单看是否有未读、时间线看列表长度。
+  // 在有内容的页签中，仍按原来的未读优先级 通知 > 工单 > 时间线 取第一个。
   const resolveDefaultTab = (): 'notice' | 'announcements' | 'tickets' => {
-    if (unreadCounts.notice > 0) return 'notice'
-    if (unreadCounts.tickets > 0) return 'tickets'
-    if (unreadCounts.announcements > 0) return 'announcements'
+    const candidates: {
+      tab: 'notice' | 'tickets' | 'announcements'
+      unread: number
+    }[] = []
+
+    if (noticeContent !== '') {
+      candidates.push({ tab: 'notice', unread: unreadCounts.notice })
+    }
+    if (unreadCounts.tickets > 0) {
+      candidates.push({ tab: 'tickets', unread: unreadCounts.tickets })
+    }
+    if (announcements.length > 0) {
+      candidates.push({
+        tab: 'announcements',
+        unread: unreadCounts.announcements,
+      })
+    }
+
+    const firstUnread = candidates.find((item) => item.unread > 0)
+    if (firstUnread) return firstUnread.tab
+    if (candidates.length > 0) return candidates[0].tab
+    // 全都没有内容：停留在通知页，由空态给出提示。
     return 'notice'
   }
 
-  // Handle popover open
-  const handleOpenPopover = (tab?: 'notice' | 'announcements' | 'tickets') => {
-    const nextTab = tab ?? resolveDefaultTab()
-
-    // Mark currently visible content as read when opening the notification center
-    if (noticeContent) {
+  // 只把「用户真正看到的那个页签」标记为已读。
+  // 之前无论落到哪个页签都会顺手把通知标为已读，导致点开看工单时通知红点凭空消失。
+  const markTabRead = (tab: 'notice' | 'announcements' | 'tickets') => {
+    if (tab === 'notice' && noticeContent) {
       markNoticeRead(noticeContent)
     }
-    if (nextTab === 'announcements') {
+    if (tab === 'announcements') {
       markAnnouncementsAsRead()
     }
+  }
 
+  // Handle popover open
+  // 打开时不立即标记已读：自动弹窗刚出现时用户还没看，先消掉红点会让
+  // 后续很难再提醒；改成关闭时再按停留的页签标记。
+  const handleOpenPopover = (tab?: 'notice' | 'announcements' | 'tickets') => {
+    const nextTab = tab ?? resolveDefaultTab()
     setActiveTab(nextTab)
     setPopoverOpen(true)
   }
 
   const handlePopoverOpenChange = (open: boolean) => {
     if (open) {
-      // 每次打开都按当前是否有通知决定默认页签，而不是沿用上次停留的页签。
+      // 每次打开都按当前是否有未读内容决定默认页签，而不是沿用上次停留的页签。
       handleOpenPopover()
       return
     }
 
+    // 关闭时把用户停留的页签标记为已读。
+    markTabRead(activeTab)
     setPopoverOpen(false)
   }
 
@@ -235,13 +263,10 @@ export function useNotifications() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signedIn, loading, signature, autoPopupSignature, unreadCounts.total])
 
-  // Handle tab change - mark announcements as read when switching to that tab
+  // Handle tab change - 切到哪个页签就把哪个页签标记为已读
   const handleTabChange = (tab: 'notice' | 'announcements' | 'tickets') => {
     setActiveTab(tab)
-
-    if (tab === 'announcements') {
-      markAnnouncementsAsRead()
-    }
+    markTabRead(tab)
   }
 
   return {
