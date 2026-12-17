@@ -292,6 +292,17 @@ export function formatUseTime(seconds: number): string {
 }
 
 /**
+ * 调用日志「耗时」栏用的秒级展示：保留两位小数，例如 `4.98s`、`16.76s`。
+ * 只有超过 1 分钟才切换成 `Xm Ys`，避免长耗时被压成难读的小数。
+ */
+export function formatSeconds(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '-'
+  if (seconds < 60) return `${seconds.toFixed(2)}s`
+  const minutes = Math.floor(seconds / 60)
+  return `${minutes}m ${(seconds % 60).toFixed(2)}s`
+}
+
+/**
  * Format timestamp to date input value (YYYY-MM-DDTHH:mm)
  */
 export function formatTimestampForInput(timestamp: number): string {

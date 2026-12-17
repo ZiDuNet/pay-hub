@@ -30,10 +30,14 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { formatUseTime } from '@/lib/format'
+import { formatSeconds } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-import { getFirstResponseTimeColor, getResponseTimeColor } from '../lib/format'
+import {
+  getFirstResponseTimeColor,
+  getResponseTimeColor,
+  getThroughputColor,
+} from '../lib/format'
 import type { LogOtherData } from '../types'
 
 /**
@@ -55,6 +59,8 @@ interface TimingMetricsCellProps {
   completionTokens: number
   frtMs?: number
   isStream: boolean
+  /** 输出吞吐速度（tokens/秒），用于「输出 TPS」一行；缺省或非正值显示占位。 */
+  tokensPerSecond?: number | null
   className?: string
   /**
    * `bar` (default) draws a full-height color segment beside the labels,
@@ -81,8 +87,13 @@ export function TimingMetricsCell(props: TimingMetricsCellProps) {
     props.completionTokens
   )
   const firstTokenLabel =
-    firstTokenSeconds == null ? t('N/A') : formatUseTime(firstTokenSeconds)
-  const totalTimeLabel = formatUseTime(props.useTimeSec)
+    firstTokenSeconds == null ? t('N/A') : formatSeconds(firstTokenSeconds)
+  const totalTimeLabel = formatSeconds(props.useTimeSec)
+  const tpsValue =
+    props.tokensPerSecond != null && props.tokensPerSecond > 0
+      ? props.tokensPerSecond
+      : null
+  const tpsLabel = tpsValue == null ? '—' : tpsValue.toFixed(1)
 
   const labels = (
     <div
@@ -103,7 +114,12 @@ export function TimingMetricsCell(props: TimingMetricsCellProps) {
               )}
             />
           )}
-          <span className='text-muted-foreground shrink-0'>
+          <span
+            className={cn(
+              'text-muted-foreground shrink-0',
+              !props.compact && 'w-14'
+            )}
+          >
             {t('First token')}
           </span>
           <span className={cn('tabular-nums', textColorMap[firstTokenVariant])}>
@@ -121,11 +137,41 @@ export function TimingMetricsCell(props: TimingMetricsCellProps) {
             )}
           />
         )}
-        <span className='text-muted-foreground shrink-0'>{t('Duration')}</span>
+        <span
+          className={cn(
+            'text-muted-foreground shrink-0',
+            !props.compact && 'w-14'
+          )}
+        >
+          {t('Duration')}
+        </span>
         <span className={cn('tabular-nums', textColorMap[totalTimeVariant])}>
           {totalTimeLabel}
         </span>
       </div>
+      {tpsValue != null && (
+        <div className='flex items-baseline gap-1.5'>
+          {indicator === 'dot' && (
+            <span aria-hidden className='size-1.5 shrink-0 rounded-full' />
+          )}
+          <span
+            className={cn(
+              'text-muted-foreground shrink-0',
+              !props.compact && 'w-14'
+            )}
+          >
+            {t('Output TPS')}
+          </span>
+          <span
+            className={cn(
+              'tabular-nums',
+              textColorMap[getThroughputColor(tpsValue)]
+            )}
+          >
+            {`${tpsLabel} tok/s`}
+          </span>
+        </div>
+      )}
     </div>
   )
 

@@ -7967,6 +7967,7 @@
     "Read upstream resource": "讀取上游資源",
     "The upstream may still bill; you cover the loss yourself": "上游可能收費，你需要自行承擔虧損",
     "This price applies once per request, even for multiple images. Multiply by image_count to charge per image.": "一次請求產生多張圖片也只計費一次。如需按張計費，請將價格乘以 image_count。",
-    "Users are not charged when the upstream returns nothing. If the upstream still bills, you pay.": "上游什麼都沒回傳時不向使用者扣費。上游照樣收費的話，由你承擔。"
+    "Users are not charged when the upstream returns nothing. If the upstream still bills, you pay.": "上游什麼都沒回傳時不向使用者扣費。上游照樣收費的話，由你承擔。",
+    "Output TPS": "輸出 TPS"
   }
 }

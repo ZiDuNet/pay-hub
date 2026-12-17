@@ -209,6 +209,11 @@ export function CommonLogMobileCard<TData>(props: {
                   completionTokens={log.completion_tokens}
                   frtMs={other?.frt}
                   isStream={log.is_stream}
+                  tokensPerSecond={
+                    log.use_time > 0 && log.completion_tokens > 0
+                      ? log.completion_tokens / log.use_time
+                      : null
+                  }
                   indicator='dot'
                   compact
                   className='min-h-6 max-w-full min-w-0 items-center justify-end [&>div]:justify-end'
