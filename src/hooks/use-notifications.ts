@@ -23,6 +23,7 @@ import { useUnreadTickets } from '@/features/tickets/hooks'
 import { useStatus } from '@/hooks/use-status'
 import { getNotice } from '@/lib/api'
 import { requireServerSuccess } from '@/lib/server-error-message'
+import { useAuthStore } from '@/stores/auth-store'
 import { useNotificationStore } from '@/stores/notification-store'
 
 const AUTO_POPUP_SIGNATURE_KEY = 'new-api:notification-auto-popup-signature'
@@ -83,6 +84,7 @@ export function getAnnouncementKey(item: Record<string, unknown>): string {
  * Provides unread counts and read status management
  */
 export function useNotifications() {
+  const signedIn = useAuthStore((state) => Boolean(state.auth.user))
   const [popoverOpen, setPopoverOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<
     'notice' | 'announcements' | 'tickets'
@@ -213,8 +215,12 @@ export function useNotifications() {
     setPopoverOpen(false)
   }
 
-  // 自动弹窗：内容签名变了且有未读时，按默认页签打开一次
+  // 自动弹窗：内容签名变了且有未读时，按默认页签打开一次。
+  // 仅对已登录用户生效：公开首页/价格页等匿名浏览不打搅访客，
+  // 铃铛红点仍然保留，用户点开才看。匿名期间不写入签名，
+  // 这样登录后第一次进入仍会正常弹一次。
   useEffect(() => {
+    if (!signedIn) return
     if (loading) return
     if (signature === autoPopupSignature) return
 
@@ -227,7 +233,7 @@ export function useNotifications() {
     }
     // handleOpenPopover 每次渲染都会重建，用 ref 语义会引入额外复杂度
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, signature, autoPopupSignature, unreadCounts.total])
+  }, [signedIn, loading, signature, autoPopupSignature, unreadCounts.total])
 
   // Handle tab change - mark announcements as read when switching to that tab
   const handleTabChange = (tab: 'notice' | 'announcements' | 'tickets') => {

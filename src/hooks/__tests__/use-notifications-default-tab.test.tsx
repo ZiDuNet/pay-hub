@@ -26,6 +26,12 @@ vi.mock('@/hooks/use-status', () => ({
   useStatus: () => useStatusForTest(),
 }))
 
+// 自动弹窗只对已登录用户生效，测试默认按登录态跑默认页签逻辑。
+vi.mock('@/stores/auth-store', () => ({
+  useAuthStore: (selector: (state: { auth: { user: unknown } }) => unknown) =>
+    selector({ auth: { user: { id: 1 } } }),
+}))
+
 const mockedGetNotice = vi.mocked(getNotice)
 
 function wrapper(props: { children: ReactNode }) {
