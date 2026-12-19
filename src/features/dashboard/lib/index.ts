@@ -45,6 +45,7 @@ export { getPreviewText } from './text'
 export {
   summarizeByUser,
   buildUserUsageRows,
+  buildUserUsageDetails,
   summarizeDistribution,
   sumTotals,
   metricValue,
@@ -53,6 +54,9 @@ export {
 export type {
   UserUsageSummary,
   UserUsageRow,
+  UserUsageDetail,
+  PeriodDetail,
+  DimensionStat,
   DistributionSlice,
   UsageTotals,
 } from './user-usage'

@@ -16,8 +16,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { ArrowDown, ArrowUp, ChevronsUpDown, Users } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronRight,
+  Users,
+} from 'lucide-react'
+import { Fragment, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { IconBadge } from '@/components/ui/icon-badge'
@@ -35,7 +41,12 @@ import { formatQuotaWithCurrency } from '@/lib/currency'
 import { formatCompactNumber, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-import type { UserUsageRow } from '../../lib'
+import type {
+  DimensionStat,
+  PeriodDetail,
+  UserUsageDetail,
+  UserUsageRow,
+} from '../../lib'
 
 type SortKey =
   | 'username'
@@ -46,12 +57,13 @@ type SortKey =
   | 'totalRequests'
   | 'totalQuota'
 
+type SortDirection = 'asc' | 'desc'
+
 interface UserUsageTableProps {
   rows: UserUsageRow[]
+  details: Map<string, UserUsageDetail>
   loading?: boolean
 }
-
-type SortDirection = 'asc' | 'desc'
 
 const SKELETON_KEYS = ['a', 'b', 'c', 'd', 'e', 'f'] as const
 
@@ -64,7 +76,9 @@ const SORT_COLUMNS: { key: SortKey; labelKey: string }[] = [
   { key: 'totalQuota', labelKey: 'Total Cost' },
 ]
 
-/** 依据排序键取出用于比较的数值（用户名单独处理）。 */
+/** 表头 + 数据列总数（用户名 + 6 排序列 + 趋势列），供展开行的 colSpan 使用。 */
+const COLUMN_COUNT = 1 + SORT_COLUMNS.length + 1
+
 function sortValue(row: UserUsageRow, key: SortKey): number {
   switch (key) {
     case 'todayTokens':
@@ -84,12 +98,13 @@ function sortValue(row: UserUsageRow, key: SortKey): number {
   }
 }
 
-function SortIcon(props: {
-  active: boolean
-  direction: SortDirection
-}): React.ReactElement {
+function SortIcon(props: { active: boolean; direction: SortDirection }) {
   if (!props.active) {
-    return <ChevronsUpDown className='size-3' aria-hidden='true' />
+    return (
+      <span className='inline-block size-3' aria-hidden='true'>
+        <ArrowDown className='size-3 opacity-0' />
+      </span>
+    )
   }
   if (props.direction === 'desc') {
     return <ArrowDown className='size-3' aria-hidden='true' />
@@ -97,11 +112,115 @@ function SortIcon(props: {
   return <ArrowUp className='size-3' aria-hidden='true' />
 }
 
+/** 单个维度（模型/分组/渠道）的明细列：名称 + token + 请求 + 消费。 */
+function DimensionColumn(props: {
+  title: string
+  items: DimensionStat[]
+  locale: Intl.LocalesArgument
+}) {
+  const { t } = useTranslation()
+  return (
+    <div className='min-w-0'>
+      <div className='text-muted-foreground mb-1.5 text-[11px] font-medium tracking-wide uppercase'>
+        {props.title}
+      </div>
+      {props.items.length === 0 ? (
+        <div className='text-muted-foreground text-xs'>—</div>
+      ) : (
+        <div className='space-y-1.5'>
+          {props.items.map((item) => (
+            <div key={item.name} className='flex flex-col gap-0.5'>
+              <div className='flex items-center justify-between gap-2'>
+                <span
+                  className='min-w-0 flex-1 truncate text-xs'
+                  title={item.name}
+                >
+                  {item.name}
+                </span>
+                <span className='text-xs font-medium tabular-nums'>
+                  {formatCompactNumber(item.tokenUsed, props.locale)}
+                </span>
+              </div>
+              <div className='text-muted-foreground flex items-center justify-between gap-2 text-[11px] tabular-nums'>
+                <span>
+                  {formatNumber(item.count, props.locale)} {t('requests')}
+                </span>
+                <span>{formatQuotaWithCurrency(item.quota)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PeriodDetails(props: {
+  today: PeriodDetail
+  cumulative: PeriodDetail
+  locale: Intl.LocalesArgument
+}) {
+  const { t } = useTranslation()
+  const [scope, setScope] = useState<'today' | 'cumulative'>('today')
+  const detail = scope === 'today' ? props.today : props.cumulative
+
+  return (
+    <div className='bg-muted/20 rounded-lg p-3'>
+      <div className='mb-3 flex items-center gap-2'>
+        <div className='bg-muted inline-flex h-7 rounded-lg border p-0.5'>
+          <button
+            type='button'
+            onClick={() => setScope('today')}
+            className={cn(
+              'rounded-md px-2.5 text-xs font-medium transition-colors',
+              scope === 'today'
+                ? 'bg-background text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {t('Today')}
+          </button>
+          <button
+            type='button'
+            onClick={() => setScope('cumulative')}
+            className={cn(
+              'rounded-md px-2.5 text-xs font-medium transition-colors',
+              scope === 'cumulative'
+                ? 'bg-background text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {t('All-time')}
+          </button>
+        </div>
+      </div>
+      <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>
+        <DimensionColumn
+          title={t('By Model')}
+          items={detail.models}
+          locale={props.locale}
+        />
+        <DimensionColumn
+          title={t('By Group')}
+          items={detail.groups}
+          locale={props.locale}
+        />
+        <DimensionColumn
+          title={t('By Channel')}
+          items={detail.channels}
+          locale={props.locale}
+        />
+      </div>
+    </div>
+  )
+}
+
 export function UserUsageTable(props: UserUsageTableProps) {
   const { t, i18n } = useTranslation()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   const [sortKey, setSortKey] = useState<SortKey>('totalTokens')
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc')
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
   const sortedRows = useMemo(() => {
     const factor = sortDirection === 'desc' ? -1 : 1
@@ -122,6 +241,18 @@ export function UserUsageTable(props: UserUsageTableProps) {
     setSortDirection('desc')
   }
 
+  const toggleExpanded = (key: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) {
+        next.delete(key)
+      } else {
+        next.add(key)
+      }
+      return next
+    })
+  }
+
   const headButtonClass = (active: boolean) =>
     cn(
       'inline-flex items-center gap-1 whitespace-nowrap transition-colors',
@@ -129,6 +260,7 @@ export function UserUsageTable(props: UserUsageTableProps) {
     )
 
   const usernameActive = sortKey === 'username'
+
   let body: React.ReactNode
   if (props.loading) {
     body = (
@@ -150,7 +282,7 @@ export function UserUsageTable(props: UserUsageTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className='min-w-32'>
+              <TableHead className='min-w-36'>
                 <button
                   type='button'
                   onClick={() => toggleSort('username')}
@@ -175,67 +307,84 @@ export function UserUsageTable(props: UserUsageTableProps) {
                   </TableHead>
                 )
               })}
-              <TableHead className='min-w-40'>{t('Top Models')}</TableHead>
+              <TableHead className='w-32'>{t('Top Model')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {sortedRows.map((row) => {
-              const totalModelTokens = row.topModels.reduce(
-                (sum, model) => sum + model.tokenUsed,
-                0
-              )
+              const isOpen = expanded.has(row.key)
+              const detail = props.details.get(row.key)
+              const topModel = row.topModels[0]
               return (
-                <TableRow key={row.key}>
-                  <TableCell className='font-medium'>{row.username}</TableCell>
-                  <TableCell className='text-right tabular-nums'>
-                    {formatCompactNumber(row.today?.tokenUsed ?? 0, locale)}
-                  </TableCell>
-                  <TableCell className='text-right tabular-nums'>
-                    {formatNumber(row.today?.count ?? 0, locale)}
-                  </TableCell>
-                  <TableCell className='text-right tabular-nums'>
-                    {formatQuotaWithCurrency(row.today?.quota ?? 0)}
-                  </TableCell>
-                  <TableCell className='text-right font-medium tabular-nums'>
-                    {formatCompactNumber(row.tokenUsed, locale)}
-                  </TableCell>
-                  <TableCell className='text-right tabular-nums'>
-                    {formatNumber(row.count, locale)}
-                  </TableCell>
-                  <TableCell className='text-right tabular-nums'>
-                    {formatQuotaWithCurrency(row.quota)}
-                  </TableCell>
-                  <TableCell>
-                    <div className='flex flex-col gap-1 text-xs'>
-                      {row.topModels.length === 0 ? (
-                        <span className='text-muted-foreground'>—</span>
+                <Fragment key={row.key}>
+                  <TableRow
+                    className='cursor-pointer'
+                    onClick={() => toggleExpanded(row.key)}
+                    aria-expanded={isOpen}
+                  >
+                    <TableCell className='font-medium'>
+                      <span className='flex items-center gap-1.5'>
+                        {isOpen ? (
+                          <ChevronDown
+                            className='text-muted-foreground size-4 shrink-0'
+                            aria-hidden='true'
+                          />
+                        ) : (
+                          <ChevronRight
+                            className='text-muted-foreground size-4 shrink-0'
+                            aria-hidden='true'
+                          />
+                        )}
+                        {row.username}
+                      </span>
+                    </TableCell>
+                    <TableCell className='text-right tabular-nums'>
+                      {formatCompactNumber(row.today?.tokenUsed ?? 0, locale)}
+                    </TableCell>
+                    <TableCell className='text-right tabular-nums'>
+                      {formatNumber(row.today?.count ?? 0, locale)}
+                    </TableCell>
+                    <TableCell className='text-right tabular-nums'>
+                      {formatQuotaWithCurrency(row.today?.quota ?? 0)}
+                    </TableCell>
+                    <TableCell className='text-right font-medium tabular-nums'>
+                      {formatCompactNumber(row.tokenUsed, locale)}
+                    </TableCell>
+                    <TableCell className='text-right tabular-nums'>
+                      {formatNumber(row.count, locale)}
+                    </TableCell>
+                    <TableCell className='text-right tabular-nums'>
+                      {formatQuotaWithCurrency(row.quota)}
+                    </TableCell>
+                    <TableCell>
+                      {topModel ? (
+                        <span
+                          className='text-muted-foreground block max-w-32 truncate text-xs'
+                          title={topModel.modelName}
+                        >
+                          {topModel.modelName}
+                        </span>
                       ) : (
-                        row.topModels.map((model) => {
-                          const share =
-                            totalModelTokens > 0
-                              ? Math.round(
-                                  (model.tokenUsed / totalModelTokens) * 100
-                                )
-                              : 0
-                          return (
-                            <span
-                              key={model.modelName}
-                              className='flex items-center justify-between gap-2'
-                            >
-                              <span className='max-w-40 truncate'>
-                                {model.modelName}
-                              </span>
-                              <span className='text-muted-foreground tabular-nums'>
-                                {formatCompactNumber(model.tokenUsed, locale)}
-                                {share > 0 ? ` · ${share}%` : ''}
-                              </span>
-                            </span>
-                          )
-                        })
+                        <span className='text-muted-foreground text-xs'>—</span>
                       )}
-                    </div>
-                  </TableCell>
-                </TableRow>
+                    </TableCell>
+                  </TableRow>
+                  {isOpen && (
+                    <TableRow className='hover:bg-transparent'>
+                      <TableCell colSpan={COLUMN_COUNT} className='p-0'>
+                        {detail ? (
+                          <div className='px-3 pt-1 pb-3 sm:px-5'>
+                            <PeriodDetails
+                              today={detail.today}
+                              cumulative={detail.cumulative}
+                              locale={locale}
+                            />
+                          </div>
+                        ) : null}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </Fragment>
               )
             })}
           </TableBody>
@@ -252,7 +401,7 @@ export function UserUsageTable(props: UserUsageTableProps) {
         </IconBadge>
         <div className='text-sm font-semibold'>{t('User Usage Overview')}</div>
         <span className='text-muted-foreground text-xs'>
-          {t('Today vs. all-time tokens per user')}
+          {t('Click a row to see per-model, group and channel usage')}
         </span>
       </div>
       {body}

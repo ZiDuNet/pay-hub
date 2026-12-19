@@ -8053,6 +8053,13 @@
     "By Token": "按 Token",
     "By Cost": "按消费",
     "By Requests": "按请求数",
-    "Others": "其他"
+    "Others": "其他",
+    "Tokens · Share": "Token · 占比",
+    "Top Model": "主力模型",
+    "Click a row to see per-model, group and channel usage": "点击任意行可查看按模型、分组、渠道的明细",
+    "By Model": "按模型",
+    "By Group": "按分组",
+    "By Channel": "按渠道",
+    "requests": "请求"
   }
 }

@@ -7981,6 +7981,13 @@
     "By Token": "По токенам",
     "By Cost": "По расходам",
     "By Requests": "По запросам",
-    "Others": "Прочее"
+    "Others": "Прочее",
+    "Tokens · Share": "Токены · Доля",
+    "Top Model": "Основная модель",
+    "Click a row to see per-model, group and channel usage": "Нажмите на строку, чтобы увидеть разбивку по моделям, группам и каналам",
+    "By Model": "По моделям",
+    "By Group": "По группам",
+    "By Channel": "По каналам",
+    "requests": "запр."
   }
 }

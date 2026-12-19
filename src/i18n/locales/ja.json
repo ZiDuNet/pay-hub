@@ -7981,6 +7981,13 @@
     "By Token": "トークン別",
     "By Cost": "コスト別",
     "By Requests": "リクエスト別",
-    "Others": "その他"
+    "Others": "その他",
+    "Tokens · Share": "トークン · 割合",
+    "Top Model": "主要モデル",
+    "Click a row to see per-model, group and channel usage": "行をクリックするとモデル／グループ／チャネル別の内訳を表示",
+    "By Model": "モデル別",
+    "By Group": "グループ別",
+    "By Channel": "チャネル別",
+    "requests": "リクエスト"
   }
 }

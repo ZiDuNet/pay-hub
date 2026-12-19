@@ -7981,6 +7981,13 @@
     "By Token": "Theo Token",
     "By Cost": "Theo chi phí",
     "By Requests": "Theo yêu cầu",
-    "Others": "Khác"
+    "Others": "Khác",
+    "Tokens · Share": "Token · Tỷ lệ",
+    "Top Model": "Mô hình chính",
+    "Click a row to see per-model, group and channel usage": "Nhấn vào dòng để xem chi tiết theo mô hình, nhóm và kênh",
+    "By Model": "Theo mô hình",
+    "By Group": "Theo nhóm",
+    "By Channel": "Theo kênh",
+    "requests": "yêu cầu"
   }
 }

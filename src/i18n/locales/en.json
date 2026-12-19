@@ -7981,6 +7981,13 @@
     "By Token": "By Token",
     "By Cost": "By Cost",
     "By Requests": "By Requests",
-    "Others": "Others"
+    "Others": "Others",
+    "Tokens · Share": "Tokens · Share",
+    "Top Model": "Top Model",
+    "Click a row to see per-model, group and channel usage": "Click a row to see per-model, group and channel usage",
+    "By Model": "By Model",
+    "By Group": "By Group",
+    "By Channel": "By Channel",
+    "requests": "requests"
   }
 }

@@ -35,6 +35,7 @@ import {
   TIME_RANGE_PRESETS,
 } from '@/features/dashboard/constants'
 import {
+  buildUserUsageDetails,
   buildUserUsageRows,
   getDefaultDays,
   saveGranularity,
@@ -204,6 +205,12 @@ export function UserCharts(props: UserChartsProps) {
     [flowData]
   )
 
+  const usageDetails = useMemo(
+    () =>
+      buildUserUsageDetails(flowData?.cumulative ?? [], flowData?.today ?? []),
+    [flowData]
+  )
+
   const todayTotals = useMemo<UsageTotals>(
     () => sumTotals(flowData?.today ?? []),
     [flowData]
@@ -306,7 +313,11 @@ export function UserCharts(props: UserChartsProps) {
         cumulative={cumulativeTotals}
         loading={flowLoading}
       />
-      <UserUsageTable rows={usageRows} loading={flowLoading} />
+      <UserUsageTable
+        rows={usageRows}
+        details={usageDetails}
+        loading={flowLoading}
+      />
       <UserDistribution
         modelSlices={modelSlices}
         groupSlices={groupSlices}

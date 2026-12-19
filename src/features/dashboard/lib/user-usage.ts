@@ -195,6 +195,110 @@ export function metricValue(
   }
 }
 
+/** 单个维度（模型 / 分组 / 渠道）的用量统计。 */
+export interface DimensionStat {
+  name: string
+  tokenUsed: number
+  count: number
+  quota: number
+}
+
+/** 某个用户在某个区间内的多维明细。 */
+export interface PeriodDetail {
+  models: DimensionStat[]
+  groups: DimensionStat[]
+  channels: DimensionStat[]
+}
+
+/** 用户展开行里展示的明细：今日与累计各一份。 */
+export interface UserUsageDetail {
+  key: string
+  today: PeriodDetail
+  cumulative: PeriodDetail
+}
+
+type DimensionMaps = {
+  models: Map<string, DimensionStat>
+  groups: Map<string, DimensionStat>
+  channels: Map<string, DimensionStat>
+}
+
+function accumulateDimension(
+  map: Map<string, DimensionStat>,
+  name: string,
+  row: FlowQuotaDataItem
+) {
+  const safeName = name || 'unknown'
+  let stat = map.get(safeName)
+  if (!stat) {
+    stat = { name: safeName, tokenUsed: 0, count: 0, quota: 0 }
+    map.set(safeName, stat)
+  }
+  stat.tokenUsed += Number(row.token_used) || 0
+  stat.count += Number(row.count) || 0
+  stat.quota += Number(row.quota) || 0
+}
+
+function toSortedStats(map: Map<string, DimensionStat>): DimensionStat[] {
+  return [...map.values()].sort((a, b) => b.tokenUsed - a.tokenUsed)
+}
+
+function groupByUser(rows: FlowQuotaDataItem[]): Map<string, DimensionMaps> {
+  const result = new Map<string, DimensionMaps>()
+  for (const row of rows) {
+    const key = userKey(row)
+    let entry = result.get(key)
+    if (!entry) {
+      entry = {
+        models: new Map(),
+        groups: new Map(),
+        channels: new Map(),
+      }
+      result.set(key, entry)
+    }
+    accumulateDimension(entry.models, row.model_name || 'unknown', row)
+    accumulateDimension(entry.groups, row.use_group || 'unknown', row)
+    accumulateDimension(
+      entry.channels,
+      row.channel_name || row.node_name || 'unknown',
+      row
+    )
+  }
+  return result
+}
+
+function toPeriodDetail(entry: DimensionMaps | undefined): PeriodDetail {
+  if (!entry) return { models: [], groups: [], channels: [] }
+  return {
+    models: toSortedStats(entry.models),
+    groups: toSortedStats(entry.groups),
+    channels: toSortedStats(entry.channels),
+  }
+}
+
+/**
+ * 构建每个用户的展开明细：按模型 / 分组 / 渠道三个维度分别汇总今日与累计用量。
+ * 供用户用量总表点击行展开时使用。
+ */
+export function buildUserUsageDetails(
+  cumulativeRows: FlowQuotaDataItem[],
+  todayRows: FlowQuotaDataItem[]
+): Map<string, UserUsageDetail> {
+  const cumulative = groupByUser(cumulativeRows)
+  const today = groupByUser(todayRows)
+  const keys = new Set<string>([...cumulative.keys(), ...today.keys()])
+
+  const result = new Map<string, UserUsageDetail>()
+  for (const key of keys) {
+    result.set(key, {
+      key,
+      cumulative: toPeriodDetail(cumulative.get(key)),
+      today: toPeriodDetail(today.get(key)),
+    })
+  }
+  return result
+}
+
 /**
  * 计算「今日」自然日的时间戳区间（本地时区 00:00:00 到当下）。
  * 用于「每个用户今日 token 用量」口径。

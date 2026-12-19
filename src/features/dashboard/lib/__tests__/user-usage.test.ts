@@ -20,6 +20,7 @@ import { describe, expect, test } from 'vitest'
 
 import type { FlowQuotaDataItem } from '../../types'
 import {
+  buildUserUsageDetails,
   buildUserUsageRows,
   metricValue,
   summarizeByUser,
@@ -212,5 +213,70 @@ describe('todayRange', () => {
     expect(startDate.getMinutes()).toBe(0)
     expect(startDate.getDate()).toBe(19)
     expect(end).toBe(Math.floor(now.getTime() / 1000))
+  })
+})
+
+describe('buildUserUsageDetails', () => {
+  test('按模型/分组/渠道拆解今日与累计，各维度独立汇总', () => {
+    const cumulative = [
+      row({
+        username: 'alice',
+        model_name: 'gpt',
+        use_group: 'vip',
+        channel_name: 'ch-a',
+        token_used: 100,
+        count: 2,
+        quota: 10,
+      }),
+      row({
+        username: 'alice',
+        model_name: 'claude',
+        use_group: 'vip',
+        channel_name: 'ch-b',
+        token_used: 300,
+        count: 1,
+        quota: 30,
+      }),
+    ]
+    const today = [
+      row({
+        username: 'alice',
+        model_name: 'gpt',
+        use_group: 'vip',
+        channel_name: 'ch-a',
+        token_used: 40,
+        count: 1,
+        quota: 4,
+      }),
+    ]
+    const details = buildUserUsageDetails(cumulative, today)
+    const alice = details.get('id:1')
+    expect(alice).toBeTruthy()
+    // 累计：模型 2 个、分组 1 个、渠道 2 个
+    expect(alice?.cumulative.models).toHaveLength(2)
+    expect(alice?.cumulative.models[0].name).toBe('claude')
+    expect(alice?.cumulative.groups).toHaveLength(1)
+    expect(alice?.cumulative.groups[0]).toMatchObject({
+      name: 'vip',
+      tokenUsed: 400,
+      count: 3,
+      quota: 40,
+    })
+    expect(alice?.cumulative.channels).toHaveLength(2)
+    // 今日：只有 gpt / ch-a
+    expect(alice?.today.models).toHaveLength(1)
+    expect(alice?.today.models[0]).toMatchObject({ name: 'gpt', tokenUsed: 40 })
+    expect(alice?.today.channels[0].name).toBe('ch-a')
+  })
+
+  test('某用户只在今日出现时，累计明细为空数组', () => {
+    const details = buildUserUsageDetails(
+      [],
+      [row({ username: 'newbie', model_name: 'gpt', token_used: 5 })]
+    )
+    const newbie = details.get('id:1')
+    expect(newbie?.today.models).toHaveLength(1)
+    expect(newbie?.cumulative.models).toHaveLength(0)
+    expect(newbie?.cumulative.groups).toHaveLength(0)
   })
 })

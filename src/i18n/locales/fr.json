@@ -7981,6 +7981,13 @@
     "By Token": "Par jetons",
     "By Cost": "Par coût",
     "By Requests": "Par requêtes",
-    "Others": "Autres"
+    "Others": "Autres",
+    "Tokens · Share": "Jetons · Part",
+    "Top Model": "Modèle principal",
+    "Click a row to see per-model, group and channel usage": "Cliquez sur une ligne pour voir le détail par modèle, groupe et canal",
+    "By Model": "Par modèle",
+    "By Group": "Par groupe",
+    "By Channel": "Par canal",
+    "requests": "req."
   }
 }
