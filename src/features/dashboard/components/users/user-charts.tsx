@@ -26,23 +26,43 @@ import { IconBadge } from '@/components/ui/icon-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTheme } from '@/context/theme-provider'
-import { getUserQuotaDataByUsers } from '@/features/dashboard/api'
+import {
+  getFlowQuotaDates,
+  getUserQuotaDataByUsers,
+} from '@/features/dashboard/api'
 import {
   TIME_GRANULARITY_OPTIONS,
   TIME_RANGE_PRESETS,
 } from '@/features/dashboard/constants'
 import {
+  buildUserUsageRows,
   getDefaultDays,
   saveGranularity,
   processUserChartData,
+  sumTotals,
+  summarizeDistribution,
+  todayRange,
+  type DistributionSlice,
+  type UsageTotals,
+  type UserUsageRow,
 } from '@/features/dashboard/lib'
 import type {
+  FlowQuotaDataItem,
   ProcessedUserChartData,
   UserChartsFilters,
 } from '@/features/dashboard/types'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { getRollingDateRange, type TimeGranularity } from '@/lib/time'
 import { VCHART_OPTION } from '@/lib/vchart'
+
+import { UserDistribution, type DistributionMetric } from './user-distribution'
+import { UserUsageStats } from './user-usage-stats'
+import { UserUsageTable } from './user-usage-table'
+
+// 累计口径起点固定在 2020-01-01，避免把「全部历史」算成超长区间导致精度问题。
+const CUMULATIVE_START_TIMESTAMP = Math.floor(
+  new Date('2020-01-01T00:00:00').getTime() / 1000
+)
 
 let themeManagerPromise: Promise<
   (typeof import('@visactor/vchart'))['ThemeManager']
@@ -145,6 +165,63 @@ export function UserCharts(props: UserChartsProps) {
     staleTime: 60_000,
   })
 
+  // 今日区间（自然日 00:00 起）与累计区间，用于「今日 vs 累计」用户用量对照。
+  // 用惰性初始化固定一次时间窗口，避免每次渲染都重新取当前时间。
+  const [today] = useState(() => todayRange())
+  const cumulativeRange = useMemo(
+    () => ({
+      start_timestamp: CUMULATIVE_START_TIMESTAMP,
+      end_timestamp: today.end,
+    }),
+    [today]
+  )
+
+  const { data: flowData, isLoading: flowLoading } = useQuery({
+    queryKey: ['dashboard', 'user-usage-flow', cumulativeRange, today],
+    queryFn: async () => {
+      const [cumulativeRes, todayRes] = await Promise.all([
+        getFlowQuotaDates(cumulativeRange, true),
+        getFlowQuotaDates(
+          { start_timestamp: today.start, end_timestamp: today.end },
+          true
+        ),
+      ])
+      return {
+        cumulative: (cumulativeRes.success
+          ? cumulativeRes.data
+          : []) as FlowQuotaDataItem[],
+        today: (todayRes.success ? todayRes.data : []) as FlowQuotaDataItem[],
+      }
+    },
+    staleTime: 60_000,
+  })
+
+  const [distMetric, setDistMetric] = useState<DistributionMetric>('tokens')
+
+  const usageRows = useMemo<UserUsageRow[]>(
+    () =>
+      buildUserUsageRows(flowData?.cumulative ?? [], flowData?.today ?? [], 2),
+    [flowData]
+  )
+
+  const todayTotals = useMemo<UsageTotals>(
+    () => sumTotals(flowData?.today ?? []),
+    [flowData]
+  )
+  const cumulativeTotals = useMemo<UsageTotals>(
+    () => sumTotals(flowData?.cumulative ?? []),
+    [flowData]
+  )
+
+  const modelSlices = useMemo<DistributionSlice[]>(
+    () => summarizeDistribution(flowData?.today ?? [], 'model'),
+    [flowData]
+  )
+  const groupSlices = useMemo<DistributionSlice[]>(
+    () => summarizeDistribution(flowData?.today ?? [], 'group'),
+    [flowData]
+  )
+
   const chartData = useMemo(
     () =>
       processUserChartData(
@@ -218,10 +295,25 @@ export function UserCharts(props: UserChartsProps) {
           </TabsList>
         </Tabs>
 
-        {isLoading && (
+        {(isLoading || flowLoading) && (
           <Loader2 className='text-muted-foreground size-4 animate-spin' />
         )}
       </div>
+
+      {/* 今日 vs 累计的用户用量总览：KPI 卡 + 每用户总表 + 分布环形图。 */}
+      <UserUsageStats
+        today={todayTotals}
+        cumulative={cumulativeTotals}
+        loading={flowLoading}
+      />
+      <UserUsageTable rows={usageRows} loading={flowLoading} />
+      <UserDistribution
+        modelSlices={modelSlices}
+        groupSlices={groupSlices}
+        metric={distMetric}
+        onMetricChange={setDistMetric}
+        loading={flowLoading}
+      />
 
       <div className='grid gap-3'>
         {USER_CHARTS.map((chart) => {

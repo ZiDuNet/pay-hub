@@ -7968,6 +7968,19 @@
     "The upstream may still bill; you cover the loss yourself": "Upstream-сервер может всё равно взять плату; убыток ложится на вас",
     "This price applies once per request, even for multiple images. Multiply by image_count to charge per image.": "Цена взимается один раз за запрос, даже если создано несколько изображений. Для оплаты за каждое изображение умножьте цену на image_count.",
     "Users are not charged when the upstream returns nothing. If the upstream still bills, you pay.": "Если upstream-сервер ничего не вернул, с пользователя ничего не списывается. Если сервер всё равно берёт плату, платите вы.",
-    "Output TPS": "TPS вывода"
+    "Output TPS": "TPS вывода",
+    "User Usage Overview": "Обзор использования по пользователям",
+    "Today vs. all-time tokens per user": "Токены за сегодня и всего по пользователям",
+    "Today Tokens": "Токены сегодня",
+    "Today Requests": "Запросы сегодня",
+    "Today Cost": "Расход сегодня",
+    "Total Requests": "Всего запросов",
+    "Active Users Today": "Активные пользователи сегодня",
+    "Model Distribution": "Распределение по моделям",
+    "Group Distribution": "Распределение по группам",
+    "By Token": "По токенам",
+    "By Cost": "По расходам",
+    "By Requests": "По запросам",
+    "Others": "Прочее"
   }
 }

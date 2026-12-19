@@ -42,3 +42,17 @@ export {
 } from './flow'
 export { safeDivide, calculateDashboardStats } from './stats'
 export { getPreviewText } from './text'
+export {
+  summarizeByUser,
+  buildUserUsageRows,
+  summarizeDistribution,
+  sumTotals,
+  metricValue,
+  todayRange,
+} from './user-usage'
+export type {
+  UserUsageSummary,
+  UserUsageRow,
+  DistributionSlice,
+  UsageTotals,
+} from './user-usage'

@@ -8040,6 +8040,19 @@
     "The upstream may still bill; you cover the loss yourself": "上游可能收费，你需要自行承担亏损",
     "This price applies once per request, even for multiple images. Multiply by image_count to charge per image.": "一次请求生成多张图片也只计费一次。如需按张计费，请将价格乘以 image_count。",
     "Users are not charged when the upstream returns nothing. If the upstream still bills, you pay.": "上游什么都没返回时不向用户扣费。上游照样收费的话，由你承担。",
-    "Output TPS": "输出 TPS"
+    "Output TPS": "输出 TPS",
+    "User Usage Overview": "用户用量总览",
+    "Today vs. all-time tokens per user": "每个用户今日与累计 Token 对照",
+    "Today Tokens": "今日 Token",
+    "Today Requests": "今日请求",
+    "Today Cost": "今日消费",
+    "Total Requests": "累计请求",
+    "Active Users Today": "今日活跃用户",
+    "Model Distribution": "模型分布",
+    "Group Distribution": "分组分布",
+    "By Token": "按 Token",
+    "By Cost": "按消费",
+    "By Requests": "按请求数",
+    "Others": "其他"
   }
 }

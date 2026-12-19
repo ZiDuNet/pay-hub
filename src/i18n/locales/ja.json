@@ -7968,6 +7968,19 @@
     "The upstream may still bill; you cover the loss yourself": "上流が課金する可能性があり、その損失はご自身の負担になります",
     "This price applies once per request, even for multiple images. Multiply by image_count to charge per image.": "複数の画像を生成しても、1 リクエストにつき 1 回分の料金です。画像ごとに課金するには、価格に image_count を掛けてください。",
     "Users are not charged when the upstream returns nothing. If the upstream still bills, you pay.": "上流が何も返さない場合、ユーザーには課金しません。それでも上流が課金する場合はあなたの負担です。",
-    "Output TPS": "出力 TPS"
+    "Output TPS": "出力 TPS",
+    "User Usage Overview": "ユーザー使用量概要",
+    "Today vs. all-time tokens per user": "ユーザー別の本日／累計トークン",
+    "Today Tokens": "本日トークン",
+    "Today Requests": "本日のリクエスト",
+    "Today Cost": "本日のコスト",
+    "Total Requests": "累計リクエスト",
+    "Active Users Today": "本日のアクティブユーザー",
+    "Model Distribution": "モデル分布",
+    "Group Distribution": "グループ分布",
+    "By Token": "トークン別",
+    "By Cost": "コスト別",
+    "By Requests": "リクエスト別",
+    "Others": "その他"
   }
 }
