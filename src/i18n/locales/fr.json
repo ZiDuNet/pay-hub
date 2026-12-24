@@ -7989,5 +7989,8 @@
     "By Group": "Par groupe",
     "By Channel": "Par canal",
     "requests": "req."
-  }
+  },
+  "Effort": "Effort",
+  "Channel": "Canal",
+  "No channel found.": "Aucun canal trouvé."
 }

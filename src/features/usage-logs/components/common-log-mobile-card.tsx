@@ -32,7 +32,13 @@ import dayjs from '@/lib/dayjs'
 import { formatLogQuota, formatTimestampToDate } from '@/lib/format'
 
 import type { UsageLog } from '../data/schema'
-import { formatModelName, logTokenName, parseLogOther } from '../lib/format'
+import {
+  computeCacheHitRate,
+  computeTokensPerSecond,
+  formatModelName,
+  logTokenName,
+  parseLogOther,
+} from '../lib/format'
 import {
   getLogTypeConfig,
   isDisplayableLogType,
@@ -128,6 +134,10 @@ export function CommonLogMobileCard<TData>(props: {
   const contentCell = props.cells.get('content')
   const channelCell = props.cells.get('channel')
   const cacheRead = other?.cache_tokens || 0
+  const cacheHitRate = computeCacheHitRate({
+    promptTokens: log.prompt_tokens || 0,
+    cacheTokens: cacheRead,
+  })
   const cacheWrite =
     (other?.cache_creation_tokens_5m || 0) +
       (other?.cache_creation_tokens_1h || 0) ||
@@ -195,12 +205,13 @@ export function CommonLogMobileCard<TData>(props: {
                   isStream={log.is_stream}
                   isTask={other?.is_task === true}
                   isSyncTask={other?.task_sync === true}
-                  tokensPerSecond={
-                    log.use_time > 0 && log.completion_tokens > 0
-                      ? log.completion_tokens / log.use_time
-                      : null
-                  }
+                  tokensPerSecond={computeTokensPerSecond({
+                    useTimeSec: log.use_time,
+                    completionTokens: log.completion_tokens,
+                    frtMs: other?.frt,
+                  })}
                   streamStatus={other?.stream_status}
+                  reasoningEffort={other?.reasoning_effort}
                 />
               )}
               {props.cells.has('use_time') && (
@@ -209,11 +220,12 @@ export function CommonLogMobileCard<TData>(props: {
                   completionTokens={log.completion_tokens}
                   frtMs={other?.frt}
                   isStream={log.is_stream}
-                  tokensPerSecond={
-                    log.use_time > 0 && log.completion_tokens > 0
-                      ? log.completion_tokens / log.use_time
-                      : null
-                  }
+                  tokensPerSecond={computeTokensPerSecond({
+                    useTimeSec: log.use_time,
+                    completionTokens: log.completion_tokens,
+                    frtMs: other?.frt,
+                  })}
+                  reasoningEffort={other?.reasoning_effort}
                   indicator='dot'
                   compact
                   className='min-h-6 max-w-full min-w-0 items-center justify-end [&>div]:justify-end'
@@ -310,6 +322,7 @@ export function CommonLogMobileCard<TData>(props: {
           {cacheRead > 0 && (
             <span>
               {t('Cache')} ↓ {cacheRead.toLocaleString()}
+              {cacheHitRate != null && ` · ${Math.round(cacheHitRate * 100)}%`}
             </span>
           )}
           {cacheWrite > 0 && (

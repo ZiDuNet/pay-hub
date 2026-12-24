@@ -7989,5 +7989,8 @@
     "By Group": "按分組",
     "By Channel": "按渠道",
     "requests": "請求"
-  }
+  },
+  "Effort": "推理強度",
+  "Channel": "渠道",
+  "No channel found.": "未找到渠道"
 }

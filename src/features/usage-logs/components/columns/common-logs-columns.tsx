@@ -56,6 +56,8 @@ import { useSystemConfigStore } from '@/stores/system-config-store'
 import { LOG_TYPE_ALL_VALUE } from '../../constants'
 import type { UsageLog } from '../../data/schema'
 import {
+  computeCacheHitRate,
+  computeTokensPerSecond,
   formatModelName,
   decodeBillingExprB64,
   getTieredBillingSummary,
@@ -712,10 +714,11 @@ export function useCommonLogsColumns(
 
           const useTime = row.getValue('use_time') as number
           const other = parseLogOther(log.other)
-          const tokensPerSecond =
-            useTime > 0 && log.completion_tokens > 0
-              ? log.completion_tokens / useTime
-              : null
+          const tokensPerSecond = computeTokensPerSecond({
+            useTimeSec: useTime,
+            completionTokens: log.completion_tokens,
+            frtMs: other?.frt,
+          })
 
           return (
             <StreamTpsCell
@@ -724,6 +727,7 @@ export function useCommonLogsColumns(
               isSyncTask={other?.task_sync === true}
               tokensPerSecond={tokensPerSecond}
               streamStatus={other?.stream_status}
+              reasoningEffort={other?.reasoning_effort}
             />
           )
         },
@@ -751,6 +755,10 @@ export function useCommonLogsColumns(
           const cacheWriteTokens = hasSplitCache
             ? cacheWrite5m + cacheWrite1h
             : other?.cache_creation_tokens || 0
+          const cacheHitRate = computeCacheHitRate({
+            promptTokens,
+            cacheTokens: cacheReadTokens,
+          })
 
           return (
             <div className='flex flex-col gap-0.5'>
@@ -763,6 +771,8 @@ export function useCommonLogsColumns(
                   {cacheReadTokens > 0 && (
                     <span className='text-muted-foreground/60'>
                       {t('Cache')}↓ {cacheReadTokens.toLocaleString()}
+                      {cacheHitRate != null &&
+                        ` · ${Math.round(cacheHitRate * 100)}%`}
                     </span>
                   )}
                   {cacheWriteTokens > 0 && (
@@ -804,10 +814,11 @@ export function useCommonLogsColumns(
 
           const useTime = row.getValue('use_time') as number
           const other = parseLogOther(log.other)
-          const tokensPerSecond =
-            useTime > 0 && log.completion_tokens > 0
-              ? log.completion_tokens / useTime
-              : null
+          const tokensPerSecond = computeTokensPerSecond({
+            useTimeSec: useTime,
+            completionTokens: log.completion_tokens,
+            frtMs: other?.frt,
+          })
 
           return (
             <TimingMetricsCell
@@ -816,6 +827,7 @@ export function useCommonLogsColumns(
               frtMs={other?.frt}
               isStream={log.is_stream}
               tokensPerSecond={tokensPerSecond}
+              reasoningEffort={other?.reasoning_effort}
             />
           )
         },

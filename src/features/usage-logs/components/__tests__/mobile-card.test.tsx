@@ -226,6 +226,12 @@ it('keeps input, output and cache quantities readable without empty metric cells
   expect(screen.getByText('Cache ↑ 200')).toBeVisible()
 })
 
+it('shows the cache hit rate next to the cached token count', () => {
+  // fixture: prompt_tokens 1200、cache_tokens 300，命中率 25%。
+  renderLogs()
+  expect(screen.getByText('Cache ↓ 300 · 25%', { exact: false })).toBeVisible()
+})
+
 it('shows the established empty state when no logs exist', () => {
   renderLogs({ logs: [] })
   expect(screen.getByText('No Logs Found')).toBeVisible()

@@ -30,6 +30,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { REQUEST_PLUGIN_EFFORT_LABELS } from '@/features/task-plugins/lib/request-plugins'
 import { formatSeconds } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -54,6 +55,29 @@ const barColorMap: Record<StatusVariant, string> = {
   neutral: 'bg-neutral/80',
 }
 
+/**
+ * 推理强度标签：effort 为空时不渲染。
+ *
+ * 取值保持英文原文——它是请求参数值（与 OpenAI/Claude/Gemini 的
+ * `reasoning_effort` 一致），翻译成「高/中/低」反而与客户端里传入的参数对不上。
+ */
+function EffortTag(props: { effort?: string; className?: string }) {
+  const { t } = useTranslation()
+  if (!props.effort) return null
+  const label = REQUEST_PLUGIN_EFFORT_LABELS[props.effort] ?? props.effort
+  return (
+    <span
+      className={cn(
+        'inline-flex items-baseline gap-1 text-[11px]',
+        props.className
+      )}
+    >
+      <span className='text-muted-foreground/70 shrink-0'>{t('Effort')}</span>
+      <span className='text-foreground/80 font-medium'>{label}</span>
+    </span>
+  )
+}
+
 interface TimingMetricsCellProps {
   useTimeSec: number
   completionTokens: number
@@ -61,6 +85,8 @@ interface TimingMetricsCellProps {
   isStream: boolean
   /** 输出吞吐速度（tokens/秒），用于「输出 TPS」一行；缺省或非正值显示占位。 */
   tokensPerSecond?: number | null
+  /** 推理强度（reasoning_effort），有值时在末尾追加一行标签。 */
+  reasoningEffort?: string
   className?: string
   /**
    * `bar` (default) draws a full-height color segment beside the labels,
@@ -172,6 +198,7 @@ export function TimingMetricsCell(props: TimingMetricsCellProps) {
           </span>
         </div>
       )}
+      <EffortTag effort={props.reasoningEffort} />
     </div>
   )
 
@@ -211,6 +238,8 @@ interface StreamTpsCellProps {
   isSyncTask?: boolean
   tokensPerSecond?: number | null
   streamStatus?: LogOtherData['stream_status']
+  /** 推理强度（reasoning_effort），有值时在 TPS 之后追加标签。 */
+  reasoningEffort?: string
   className?: string
 }
 
@@ -271,6 +300,7 @@ export function StreamTpsCell(props: StreamTpsCellProps) {
           {tpsLabel}
         </span>
       )}
+      <EffortTag effort={props.reasoningEffort} />
     </div>
   )
 }

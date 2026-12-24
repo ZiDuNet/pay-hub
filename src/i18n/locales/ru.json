@@ -7989,5 +7989,8 @@
     "By Group": "По группам",
     "By Channel": "По каналам",
     "requests": "запр."
-  }
+  },
+  "Effort": "Усилие",
+  "Channel": "Канал",
+  "No channel found.": "Канал не найден."
 }

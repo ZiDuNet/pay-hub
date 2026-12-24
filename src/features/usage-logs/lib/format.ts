@@ -644,3 +644,46 @@ export function renderAuditContent(
   const params = { ...op.params }
   return t(template, params)
 }
+
+/**
+ * 计算输出速度（tokens/秒）。
+ *
+ * 后端 `use_time` 只有整秒精度，且包含首字等待，直接
+ * `completion_tokens / use_time` 会系统性低估：首字等待期间没有产出任何
+ * token，却计入了分母。这里用毫秒级的 `frt` 扣掉首字等待，让分母更接近
+ * 真实生成耗时。整秒取整可能把余量吃光，扣完不为正时回退到原始时长。
+ */
+export function computeTokensPerSecond(params: {
+  useTimeSec: number
+  completionTokens: number
+  frtMs?: number
+}): number | null {
+  const { useTimeSec, completionTokens, frtMs } = params
+  if (useTimeSec <= 0 || completionTokens <= 0) {
+    return null
+  }
+  const firstTokenSec = frtMs != null && frtMs > 0 ? frtMs / 1000 : 0
+  const generateSec = useTimeSec - firstTokenSec
+  if (generateSec <= 0) {
+    return completionTokens / useTimeSec
+  }
+  return completionTokens / generateSec
+}
+
+/**
+ * 缓存命中率，取值 0-1；没有缓存用量或没有 prompt token 时返回 null。
+ *
+ * 上游返回的 `cached_tokens` 是 `prompt_tokens` 的子集，因此命中率就是两者
+ * 之比。个别渠道把 `cached_tokens` 报成独立计数，可以超过 prompt 总量，这里
+ * 夹到 100% 以免出现无意义的超过值。
+ */
+export function computeCacheHitRate(params: {
+  promptTokens: number
+  cacheTokens: number
+}): number | null {
+  const { promptTokens, cacheTokens } = params
+  if (promptTokens <= 0 || cacheTokens <= 0) {
+    return null
+  }
+  return Math.min(cacheTokens / promptTokens, 1)
+}

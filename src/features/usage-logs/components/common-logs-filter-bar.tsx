@@ -39,6 +39,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { searchChannels } from '@/features/channels/api'
 import { getGroups } from '@/features/users/api'
 import { useMediaQuery } from '@/hooks'
 import { getUserGroups } from '@/lib/api'
@@ -137,6 +138,26 @@ export function CommonLogsFilterBar<TData>(
     queryFn: async () => requireServerSuccess(await getUserGroups()),
     enabled: !isAdmin,
   })
+
+  // 渠道下拉：管理员按渠道名筛选时，需要把选中的渠道名换成日志接口认识的
+  // 渠道 ID——日志接口只接受精确的 channel_id。这里拉一份 id/name 对照。
+  const { data: channelList } = useQuery({
+    queryKey: ['usage-logs', 'channel-options'],
+    queryFn: async () => {
+      // search 接口一次返回全部匹配渠道，不分页。
+      const res = await searchChannels({ keyword: '', id_sort: true })
+      return res.success ? (res.data?.items ?? []) : []
+    },
+    enabled: isAdmin,
+    staleTime: 5 * 60_000,
+  })
+  const channelOptions = useMemo(() => {
+    return (channelList ?? []).map((channel) => ({
+      label: `${channel.name} (#${channel.id})`,
+      value: String(channel.id),
+    }))
+  }, [channelList])
+
   const groupOptions = useMemo(() => {
     const groups = isAdmin
       ? (adminGroups?.data ?? [])
@@ -457,10 +478,15 @@ export function CommonLogsFilterBar<TData>(
       )}
       {isAdmin && (
         <LogsFilterField>
-          <LogsFilterInput
-            placeholder={t('Channel ID')}
+          <Combobox
+            options={channelOptions}
+            aria-label={t('Channel')}
+            emptyText={t('No channel found.')}
+            placeholder={t('Channel')}
+            className='h-8 min-w-0 text-sm leading-5'
+            popupClassName={sensitiveInputClass}
             value={filters.channel || ''}
-            onChange={(e) => handleChange('channel', e.target.value)}
+            onValueChange={(value) => handleChange('channel', value ?? '')}
             onKeyDown={handleKeyDown}
           />
         </LogsFilterField>

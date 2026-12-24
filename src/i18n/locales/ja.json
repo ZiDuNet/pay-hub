@@ -7989,5 +7989,8 @@
     "By Group": "グループ別",
     "By Channel": "チャネル別",
     "requests": "リクエスト"
-  }
+  },
+  "Effort": "推論強度",
+  "Channel": "チャネル",
+  "No channel found.": "チャネルが見つかりません"
 }
