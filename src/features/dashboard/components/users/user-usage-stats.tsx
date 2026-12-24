@@ -33,8 +33,9 @@ interface UserUsageStatsProps {
 }
 
 /**
- * 用户统计页顶部的 KPI 卡组：今日消费 / 今日 Token / 今日请求 / 累计 Token。
- * 每个值都同时给出今日与累计对照，方便一眼看出今天的量级是否异常。
+ * 用户统计页顶部的 KPI 卡组：所选区间 消费 / Token / 请求 / 活跃用户。
+ * 每个值同时给出「全部时间」对照，方便一眼看出当前区间量级是否异常。
+ * 随上方时间筛选（1/7/14/29 天、昨天）联动。
  */
 export function UserUsageStats(props: UserUsageStatsProps) {
   const { t, i18n } = useTranslation()
@@ -42,24 +43,24 @@ export function UserUsageStats(props: UserUsageStatsProps) {
 
   const cards = [
     {
-      key: 'today-cost',
-      title: t('Today Cost'),
+      key: 'period-cost',
+      title: t('Period Cost'),
       value: formatQuotaWithCurrency(props.today.quota),
       description: `${t('All-time')}: ${formatQuotaWithCurrency(props.cumulative.quota)}`,
       icon: Coins,
       tone: 'accent-1' as const,
     },
     {
-      key: 'today-tokens',
-      title: t('Today Tokens'),
+      key: 'period-tokens',
+      title: t('Period Tokens'),
       value: formatCompactNumber(props.today.tokenUsed, locale),
       description: `${t('All-time')}: ${formatCompactNumber(props.cumulative.tokenUsed, locale)}`,
       icon: Cpu,
       tone: 'accent-2' as const,
     },
     {
-      key: 'today-requests',
-      title: t('Today Requests'),
+      key: 'period-requests',
+      title: t('Period Requests'),
       value: formatNumber(props.today.count, locale),
       description: `${t('All-time')}: ${formatNumber(props.cumulative.count, locale)}`,
       icon: Activity,
@@ -67,7 +68,7 @@ export function UserUsageStats(props: UserUsageStatsProps) {
     },
     {
       key: 'active-users',
-      title: t('Active Users Today'),
+      title: t('Active Users in Period'),
       value: formatNumber(props.today.activeUsers, locale),
       description: `${t('All-time')}: ${formatNumber(props.cumulative.activeUsers, locale)}`,
       icon: Users,

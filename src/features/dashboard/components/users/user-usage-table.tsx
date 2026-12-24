@@ -68,12 +68,12 @@ interface UserUsageTableProps {
 const SKELETON_KEYS = ['a', 'b', 'c', 'd', 'e', 'f'] as const
 
 const SORT_COLUMNS: { key: SortKey; labelKey: string }[] = [
-  { key: 'todayTokens', labelKey: 'Today Tokens' },
-  { key: 'todayRequests', labelKey: 'Today Requests' },
-  { key: 'todayQuota', labelKey: 'Today Cost' },
-  { key: 'totalTokens', labelKey: 'Total Tokens' },
-  { key: 'totalRequests', labelKey: 'Total Requests' },
-  { key: 'totalQuota', labelKey: 'Total Cost' },
+  { key: 'todayTokens', labelKey: 'Period Tokens' },
+  { key: 'todayRequests', labelKey: 'Period Requests' },
+  { key: 'todayQuota', labelKey: 'Period Cost' },
+  { key: 'totalTokens', labelKey: 'All-time Tokens' },
+  { key: 'totalRequests', labelKey: 'All-time Requests' },
+  { key: 'totalQuota', labelKey: 'All-time Cost' },
 ]
 
 /** 表头 + 数据列总数（用户名 + 6 排序列 + 趋势列），供展开行的 colSpan 使用。 */
@@ -178,7 +178,7 @@ function PeriodDetails(props: {
                 : 'text-muted-foreground hover:text-foreground'
             )}
           >
-            {t('Today')}
+            {t('Period')}
           </button>
           <button
             type='button'
@@ -282,7 +282,7 @@ export function UserUsageTable(props: UserUsageTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className='min-w-36'>
+              <TableHead className='w-28 max-w-28'>
                 <button
                   type='button'
                   onClick={() => toggleSort('username')}
@@ -307,7 +307,7 @@ export function UserUsageTable(props: UserUsageTableProps) {
                   </TableHead>
                 )
               })}
-              <TableHead className='w-32'>{t('Top Model')}</TableHead>
+              <TableHead className='w-56'>{t('Top Model')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -322,8 +322,8 @@ export function UserUsageTable(props: UserUsageTableProps) {
                     onClick={() => toggleExpanded(row.key)}
                     aria-expanded={isOpen}
                   >
-                    <TableCell className='font-medium'>
-                      <span className='flex items-center gap-1.5'>
+                    <TableCell className='max-w-28 font-medium'>
+                      <span className='flex min-w-0 items-center gap-1.5'>
                         {isOpen ? (
                           <ChevronDown
                             className='text-muted-foreground size-4 shrink-0'
@@ -335,7 +335,9 @@ export function UserUsageTable(props: UserUsageTableProps) {
                             aria-hidden='true'
                           />
                         )}
-                        {row.username}
+                        <span className='truncate' title={row.username}>
+                          {row.username}
+                        </span>
                       </span>
                     </TableCell>
                     <TableCell className='text-right tabular-nums'>
@@ -359,7 +361,7 @@ export function UserUsageTable(props: UserUsageTableProps) {
                     <TableCell>
                       {topModel ? (
                         <span
-                          className='text-muted-foreground block max-w-32 truncate text-xs'
+                          className='text-muted-foreground block max-w-56 truncate text-xs'
                           title={topModel.modelName}
                         >
                           {topModel.modelName}

@@ -5020,7 +5020,7 @@
     "Performance Monitor": "效能監控",
     "Performance Settings": "效能設定",
     "Performed {{action}} on user {{username}} (ID: {{id}})": "對用戶 {{username}}（ID: {{id}}）執行 {{action}}",
-    "Period": "時間範圍",
+    "Period": "所選區間",
     "Periodically check for upstream model changes": "定期檢查上游模型是否有變更",
     "Periodically checks all channels except manually disabled ones to detect failures and recover channels automatically.": "定時檢查除手動停用外的全部渠道，用於主動發現故障並自動恢復渠道。",
     "Periodically checks only channels with auto-disable enabled, excluding manually disabled channels.": "只定時檢查已啟用「自動停用」的渠道；未啟用該選項和手動停用的渠道不會被檢查。",
@@ -8000,6 +8000,16 @@
     "No unread ticket messages right now": "暫無未讀工單訊息，如有疑問可前往工單頁發起新諮詢",
     "You have {{count}} unread ticket updates": "你有 {{count}} 條未讀工單訊息",
     "Resolved": "已解決",
-    "Ongoing": "進行中"
+    "Ongoing": "進行中",
+    "Yesterday": "昨天",
+    "Period Cost": "區間消費",
+    "Period Tokens": "區間 Token",
+    "Period Requests": "區間請求",
+    "Active Users in Period": "區間活躍用戶",
+    "All-time Tokens": "全部 Token",
+    "All-time Requests": "全部請求",
+    "All-time Cost": "全部消費",
+    "Near 24 Hours": "近24小時",
+    "Near 30 Days": "近1月"
   }
 }

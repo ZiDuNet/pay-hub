@@ -5020,7 +5020,7 @@
     "Performance Monitor": "パフォーマンス監視",
     "Performance Settings": "パフォーマンス設定",
     "Performed {{action}} on user {{username}} (ID: {{id}})": "ユーザー {{username}}（ID: {{id}}）に対して {{action}} を実行しました",
-    "Period": "期間",
+    "Period": "対象期間",
     "Periodically check for upstream model changes": "アップストリームモデルの変更を定期的にチェック",
     "Periodically checks all channels except manually disabled ones to detect failures and recover channels automatically.": "手動で無効化されたものを除くすべてのチャネルを定期チェックし、障害の検出と自動復旧を行います。",
     "Periodically checks only channels with auto-disable enabled, excluding manually disabled channels.": "自動無効化が有効なチャネルのみを定期チェックします。手動で無効化されたチャネルは対象外です。",
@@ -8000,6 +8000,16 @@
     "No unread ticket messages right now": "未読のチケットメッセージはありません",
     "You have {{count}} unread ticket updates": "未読のチケット更新が {{count}} 件あります",
     "Resolved": "解決済み",
-    "Ongoing": "進行中"
+    "Ongoing": "進行中",
+    "Yesterday": "昨日",
+    "Period Cost": "期間コスト",
+    "Period Tokens": "期間トークン",
+    "Period Requests": "期間リクエスト",
+    "Active Users in Period": "期間内アクティブユーザー",
+    "All-time Tokens": "全期間トークン",
+    "All-time Requests": "全期間リクエスト",
+    "All-time Cost": "全期間コスト",
+    "Near 24 Hours": "過去24時間",
+    "Near 30 Days": "過去1ヶ月"
   }
 }

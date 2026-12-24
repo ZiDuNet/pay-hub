@@ -206,9 +206,18 @@ export interface DashboardChartPreferences {
 
 // User analytics selections are held by the dashboard parent so they survive
 // switching between dashboard sub-sections, matching the model/flow filters.
+/**
+ * 用户统计时间区间：
+ * - 'today'     今天（本地时区 00:00 至今）
+ * - 'yesterday' 昨天整日（本地时区 昨天 00:00 – 今天 00:00）
+ * - 'near24h'   近 24 小时（滚动窗口）
+ * - number      近 N 天（滚动窗口，用于 7/14/29 天）
+ */
+export type UserChartsRange = number | 'today' | 'yesterday' | 'near24h'
+
 export interface UserChartsFilters {
   timeGranularity: TimeGranularity
-  selectedRange: number
+  selectedRange: UserChartsRange
   topUserLimit: number
 }
 

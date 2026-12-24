@@ -8000,6 +8000,16 @@
     "No unread ticket messages right now": "Aucun message de ticket non lu pour le moment",
     "You have {{count}} unread ticket updates": "Vous avez {{count}} mises à jour de ticket non lues",
     "Resolved": "Résolu",
-    "Ongoing": "En cours"
+    "Ongoing": "En cours",
+    "Yesterday": "Hier",
+    "Period Cost": "Coût de la période",
+    "Period Tokens": "Jetons de la période",
+    "Period Requests": "Requêtes de la période",
+    "Active Users in Period": "Utilisateurs actifs sur la période",
+    "All-time Tokens": "Jetons totaux",
+    "All-time Requests": "Requêtes totales",
+    "All-time Cost": "Coût total",
+    "Near 24 Hours": "24 dernières heures",
+    "Near 30 Days": "30 derniers jours"
   }
 }

@@ -8000,6 +8000,16 @@
     "No unread ticket messages right now": "Hiện không có tin nhắn phiếu chưa đọc",
     "You have {{count}} unread ticket updates": "Bạn có {{count}} cập nhật phiếu chưa đọc",
     "Resolved": "Đã giải quyết",
-    "Ongoing": "Đang diễn ra"
+    "Ongoing": "Đang diễn ra",
+    "Yesterday": "Hôm qua",
+    "Period Cost": "Chi phí kỳ",
+    "Period Tokens": "Token kỳ",
+    "Period Requests": "Yêu cầu kỳ",
+    "Active Users in Period": "Người dùng hoạt động trong kỳ",
+    "All-time Tokens": "Tổng Token",
+    "All-time Requests": "Tổng yêu cầu",
+    "All-time Cost": "Tổng chi phí",
+    "Near 24 Hours": "24 giờ qua",
+    "Near 30 Days": "1 tháng qua"
   }
 }

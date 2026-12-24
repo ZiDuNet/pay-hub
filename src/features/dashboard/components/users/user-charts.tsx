@@ -30,10 +30,7 @@ import {
   getFlowQuotaDates,
   getUserQuotaDataByUsers,
 } from '@/features/dashboard/api'
-import {
-  TIME_GRANULARITY_OPTIONS,
-  TIME_RANGE_PRESETS,
-} from '@/features/dashboard/constants'
+import { TIME_GRANULARITY_OPTIONS } from '@/features/dashboard/constants'
 import {
   buildUserUsageDetails,
   buildUserUsageRows,
@@ -42,7 +39,6 @@ import {
   processUserChartData,
   sumTotals,
   summarizeDistribution,
-  todayRange,
   type DistributionSlice,
   type UsageTotals,
   type UserUsageRow,
@@ -51,9 +47,15 @@ import type {
   FlowQuotaDataItem,
   ProcessedUserChartData,
   UserChartsFilters,
+  UserChartsRange,
 } from '@/features/dashboard/types'
 import { requireServerSuccess } from '@/lib/server-error-message'
-import { getRollingDateRange, type TimeGranularity } from '@/lib/time'
+import {
+  getRollingDateRange,
+  getTodayRange,
+  getYesterdayRange,
+  type TimeGranularity,
+} from '@/lib/time'
 import { VCHART_OPTION } from '@/lib/vchart'
 
 import { UserDistribution, type DistributionMetric } from './user-distribution'
@@ -64,6 +66,16 @@ import { UserUsageTable } from './user-usage-table'
 const CUMULATIVE_START_TIMESTAMP = Math.floor(
   new Date('2020-01-01T00:00:00').getTime() / 1000
 )
+
+// 用户统计页的时间区间页签：今天 / 昨天 / 近24h / 7天 / 14天 / 近1月。
+const USER_RANGE_TABS: { value: string; labelKey: string }[] = [
+  { value: 'today', labelKey: 'Today' },
+  { value: 'yesterday', labelKey: 'Yesterday' },
+  { value: 'near24h', labelKey: 'Near 24 Hours' },
+  { value: '7', labelKey: '7 Days' },
+  { value: '14', labelKey: '14 Days' },
+  { value: '29', labelKey: 'Near 30 Days' },
+]
 
 let themeManagerPromise: Promise<
   (typeof import('@visactor/vchart'))['ThemeManager']
@@ -109,7 +121,17 @@ export function UserCharts(props: UserChartsProps) {
   const onFiltersChange = props.onFiltersChange
 
   const timeRange = useMemo(() => {
-    const { start, end } = getRollingDateRange(selectedRange)
+    let start: Date
+    let end: Date
+    if (selectedRange === 'today') {
+      ;({ start, end } = getTodayRange())
+    } else if (selectedRange === 'yesterday') {
+      ;({ start, end } = getYesterdayRange())
+    } else if (selectedRange === 'near24h') {
+      ;({ start, end } = getRollingDateRange(1))
+    } else {
+      ;({ start, end } = getRollingDateRange(selectedRange))
+    }
     return {
       start_timestamp: Math.floor(start.getTime() / 1000),
       end_timestamp: Math.floor(end.getTime() / 1000),
@@ -117,8 +139,8 @@ export function UserCharts(props: UserChartsProps) {
   }, [selectedRange])
 
   const handleRangeChange = useCallback(
-    (days: number) => {
-      onFiltersChange({ ...props.filters, selectedRange: days })
+    (range: UserChartsRange) => {
+      onFiltersChange({ ...props.filters, selectedRange: range })
     },
     [onFiltersChange, props.filters]
   )
@@ -166,32 +188,30 @@ export function UserCharts(props: UserChartsProps) {
     staleTime: 60_000,
   })
 
-  // 今日区间（自然日 00:00 起）与累计区间，用于「今日 vs 累计」用户用量对照。
-  // 用惰性初始化固定一次时间窗口，避免每次渲染都重新取当前时间。
-  const [today] = useState(() => todayRange())
-  const cumulativeRange = useMemo(
+  // 用户用量总览与上方时间筛选联动：
+  //   period  = 当前筛选区间（所选天数 / 昨天）
+  //   allTime = 2020-01-01 至今全部历史，作为对照
+  const periodRange = timeRange
+  const allTimeRange = useMemo(
     () => ({
       start_timestamp: CUMULATIVE_START_TIMESTAMP,
-      end_timestamp: today.end,
+      end_timestamp: periodRange.end_timestamp,
     }),
-    [today]
+    [periodRange.end_timestamp]
   )
 
   const { data: flowData, isLoading: flowLoading } = useQuery({
-    queryKey: ['dashboard', 'user-usage-flow', cumulativeRange, today],
+    queryKey: ['dashboard', 'user-usage-flow', periodRange, allTimeRange],
     queryFn: async () => {
-      const [cumulativeRes, todayRes] = await Promise.all([
-        getFlowQuotaDates(cumulativeRange, true),
-        getFlowQuotaDates(
-          { start_timestamp: today.start, end_timestamp: today.end },
-          true
-        ),
+      const [allTimeRes, periodRes] = await Promise.all([
+        getFlowQuotaDates(allTimeRange, true),
+        getFlowQuotaDates(periodRange, true),
       ])
       return {
-        cumulative: (cumulativeRes.success
-          ? cumulativeRes.data
+        cumulative: (allTimeRes.success
+          ? allTimeRes.data
           : []) as FlowQuotaDataItem[],
-        today: (todayRes.success ? todayRes.data : []) as FlowQuotaDataItem[],
+        today: (periodRes.success ? periodRes.data : []) as FlowQuotaDataItem[],
       }
     },
     staleTime: 60_000,
@@ -245,17 +265,23 @@ export function UserCharts(props: UserChartsProps) {
       <div className='flex items-center gap-1.5 overflow-x-auto pb-1 sm:gap-2'>
         <Tabs
           value={String(selectedRange)}
-          onValueChange={(value) => handleRangeChange(Number(value))}
+          onValueChange={(value) =>
+            handleRangeChange(
+              USER_RANGE_TABS.some((tab) => tab.value === value)
+                ? (value as UserChartsRange)
+                : Number(value)
+            )
+          }
           className='shrink-0'
         >
           <TabsList>
-            {TIME_RANGE_PRESETS.map((preset) => (
+            {USER_RANGE_TABS.map((tab) => (
               <TabsTrigger
-                key={preset.days}
-                value={String(preset.days)}
+                key={tab.value}
+                value={tab.value}
                 className='px-2.5 text-xs'
               >
-                {t(preset.label)}
+                {t(tab.labelKey)}
               </TabsTrigger>
             ))}
           </TabsList>

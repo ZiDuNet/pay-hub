@@ -8000,6 +8000,16 @@
     "No unread ticket messages right now": "No unread ticket messages right now",
     "You have {{count}} unread ticket updates": "You have {{count}} unread ticket updates",
     "Resolved": "Resolved",
-    "Ongoing": "Ongoing"
+    "Ongoing": "Ongoing",
+    "Yesterday": "Yesterday",
+    "Period Cost": "Period Cost",
+    "Period Tokens": "Period Tokens",
+    "Period Requests": "Period Requests",
+    "Active Users in Period": "Active Users in Period",
+    "All-time Tokens": "All-time Tokens",
+    "All-time Requests": "All-time Requests",
+    "All-time Cost": "All-time Cost",
+    "Near 24 Hours": "Near 24 Hours",
+    "Near 30 Days": "Near 30 Days"
   }
 }

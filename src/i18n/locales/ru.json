@@ -8000,6 +8000,16 @@
     "No unread ticket messages right now": "Сейчас нет непрочитанных сообщений",
     "You have {{count}} unread ticket updates": "У вас {{count}} непрочитанных обновлений",
     "Resolved": "Решено",
-    "Ongoing": "В процессе"
+    "Ongoing": "В процессе",
+    "Yesterday": "Вчера",
+    "Period Cost": "Расход за период",
+    "Period Tokens": "Токены за период",
+    "Period Requests": "Запросы за период",
+    "Active Users in Period": "Активные пользователи за период",
+    "All-time Tokens": "Всего токенов",
+    "All-time Requests": "Всего запросов",
+    "All-time Cost": "Всего расходов",
+    "Near 24 Hours": "За 24 часа",
+    "Near 30 Days": "За месяц"
   }
 }

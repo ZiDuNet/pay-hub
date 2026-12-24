@@ -84,6 +84,31 @@ export function getNormalizedDateRange(
 }
 
 /**
+ * 今天区间（本地时区 今日 00:00:00 至当下）。用于「今天」自然日口径。
+ */
+export function getTodayRange(fromDate: Date = new Date()): {
+  start: Date
+  end: Date
+} {
+  return { start: getStartOfDay(fromDate), end: new Date(fromDate) }
+}
+
+/**
+ * 昨天整日区间（本地时区 00:00:00 至今日 00:00:00 之前一毫秒）。
+ * 用于「昨天」这类自然日口径，区别于按 24 小时滚动的 getRollingDateRange。
+ */
+export function getYesterdayRange(fromDate: Date = new Date()): {
+  start: Date
+  end: Date
+} {
+  const todayStart = getStartOfDay(fromDate)
+  const start = new Date(todayStart)
+  start.setDate(start.getDate() - 1)
+  const end = new Date(todayStart.getTime() - 1)
+  return { start, end }
+}
+
+/**
  * Calculate a rolling date range ending at the current moment.
  * Example: 1 day means the last 24 hours, not yesterday 00:00 to today 23:59.
  */

@@ -41,7 +41,6 @@ import { OverviewDashboard } from './components/overview/overview-dashboard'
 import { DEFAULT_TIME_GRANULARITY } from './constants'
 import {
   buildDefaultDashboardFilters,
-  getDefaultDays,
   getSavedChartPreferences,
   getSavedGranularity,
   saveChartPreferences,
@@ -216,7 +215,8 @@ export function Dashboard() {
       const granularity = getSavedGranularity()
       return {
         timeGranularity: granularity,
-        selectedRange: getDefaultDays(granularity),
+        // 默认选中「今天」自然日区间。
+        selectedRange: 'today',
         topUserLimit: 10,
       }
     }
