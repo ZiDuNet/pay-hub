@@ -7988,9 +7988,18 @@
     "By Model": "Theo mô hình",
     "By Group": "Theo nhóm",
     "By Channel": "Theo kênh",
-    "requests": "yêu cầu"
-  },
-  "Channel": "Kênh",
-  "No channel found.": "Không tìm thấy kênh.",
-  "Effort": "Mức suy luận"
+    "requests": "yêu cầu",
+    "No channel found.": "Không tìm thấy kênh.",
+    "Effort": "Mức suy luận",
+    "Notification Center": "Trung tâm thông báo",
+    "Don't show again today": "Không hiển thị lại hôm nay",
+    "Ticket Support Center": "Trung tâm hỗ trợ",
+    "Ticket Records": "Lịch sử phiếu",
+    "Go to Tickets": "Đến phiếu hỗ trợ",
+    "No ticket records yet": "Chưa có phiếu nào",
+    "No unread ticket messages right now": "Hiện không có tin nhắn phiếu chưa đọc",
+    "You have {{count}} unread ticket updates": "Bạn có {{count}} cập nhật phiếu chưa đọc",
+    "Resolved": "Đã giải quyết",
+    "Ongoing": "Đang diễn ra"
+  }
 }

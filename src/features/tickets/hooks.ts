@@ -47,6 +47,9 @@ export function useTickets(status?: TicketStatus, enabled = true) {
     queryKey: [TICKETS_KEY, 'mine', status ?? 'all'],
     queryFn: () => fetchTickets(status),
     enabled,
+    // 通知中心里打开工单页签是顺带加载，接口失败静默处理即可，
+    // 不该在页面顶部连弹多条 504 之类的错误 toast。
+    meta: { errorToast: false },
   })
 }
 
@@ -61,6 +64,7 @@ export function useAdminTickets(
     queryKey: [TICKETS_KEY, 'admin', filters ?? {}],
     queryFn: () => fetchAdminTickets(filters),
     enabled,
+    meta: { errorToast: false },
   })
 }
 

@@ -18,12 +18,11 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { CommandMenu } from '@/components/command-menu'
 import { AnimatedOutlet } from '@/components/page-transition'
-import { EmbedSurface } from '@/features/custom-menus/embed-surface'
 import { SkipToMain } from '@/components/skip-to-main'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
-import { AlertAnnouncementDialog } from '@/features/announcements/alert-announcement-dialog'
+import { EmbedSurface } from '@/features/custom-menus/embed-surface'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -67,7 +66,9 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
           </div>
         </SidebarProvider>
         <CommandMenu />
-        <AlertAnnouncementDialog />
+        {/* warning/error 类型公告的强制弹窗暂时关闭：用户要求先注释掉，
+            该类公告目前在通知中心「系统公告」时间线里展示即可。 */}
+        {/* <AlertAnnouncementDialog /> */}
       </SearchProvider>
     </LayoutProvider>
   )

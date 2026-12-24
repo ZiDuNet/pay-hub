@@ -7988,9 +7988,18 @@
     "By Model": "モデル別",
     "By Group": "グループ別",
     "By Channel": "チャネル別",
-    "requests": "リクエスト"
-  },
-  "Channel": "チャネル",
-  "No channel found.": "チャネルが見つかりません",
-  "Effort": "推論強度"
+    "requests": "リクエスト",
+    "No channel found.": "チャネルが見つかりません",
+    "Effort": "推論強度",
+    "Notification Center": "通知センター",
+    "Don't show again today": "今日は再表示しない",
+    "Ticket Support Center": "チケットサポートセンター",
+    "Ticket Records": "チケット履歴",
+    "Go to Tickets": "チケットへ移動",
+    "No ticket records yet": "チケット履歴はまだありません",
+    "No unread ticket messages right now": "未読のチケットメッセージはありません",
+    "You have {{count}} unread ticket updates": "未読のチケット更新が {{count}} 件あります",
+    "Resolved": "解決済み",
+    "Ongoing": "進行中"
+  }
 }

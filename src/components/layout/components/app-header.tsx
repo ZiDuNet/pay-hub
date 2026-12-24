@@ -141,6 +141,8 @@ export function AppHeader({
               onTabChange={notifications.setActiveTab}
               notice={notifications.notice}
               announcements={notifications.announcements}
+              unreadNoticeCount={notifications.unreadNoticeCount}
+              unreadAnnouncementsCount={notifications.unreadAnnouncementsCount}
               unreadTicketCount={notifications.unreadTicketCount}
               loading={notifications.loading}
             />

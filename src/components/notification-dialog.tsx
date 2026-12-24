@@ -22,6 +22,7 @@ import { Bell, Megaphone, Ticket as TicketIcon } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { AnnouncementsTimeline } from '@/components/announcements-timeline'
 import { Dialog } from '@/components/dialog'
 import { RichContent } from '@/components/rich-content'
 import { Badge } from '@/components/ui/badge'
@@ -34,7 +35,6 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   TICKET_STATUS_META,
@@ -42,14 +42,13 @@ import {
   useAdminTickets,
   useTickets,
 } from '@/features/tickets/hooks'
-import { getAnnouncementColorClass } from '@/lib/colors'
 import { ROLE } from '@/lib/roles'
 import { formatDateTimeObject } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 /** 弹窗内容区固定高度：没有内容时也不塌缩，避免弹窗大小跳变。 */
-const TAB_CONTENT_CLASS = 'mt-2 h-[min(52vh,28rem)] flex-none shrink-0'
+const TAB_CONTENT_CLASS = 'mt-2 h-[min(56vh,30rem)] flex-none shrink-0'
 
 interface AnnouncementItem {
   id?: number | string
@@ -59,108 +58,36 @@ interface AnnouncementItem {
   publishDate?: string | Date
 }
 
+type NotificationTab = 'notice' | 'announcements' | 'tickets'
+
 interface NotificationDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   unreadCount: number
-  activeTab: 'notice' | 'announcements' | 'tickets'
-  onTabChange: (tab: 'notice' | 'announcements' | 'tickets') => void
+  activeTab: NotificationTab
+  onTabChange: (tab: NotificationTab) => void
   notice: string
   announcements: AnnouncementItem[]
+  unreadNoticeCount?: number
+  unreadAnnouncementsCount?: number
   unreadTicketCount?: number
   loading: boolean
   className?: string
 }
 
-/**
- * Get relative time string from a date
- */
-function getRelativeTime(publishDate: string | Date, t: TFunction): string {
-  if (!publishDate) return ''
-
-  const now = new Date()
-  const pubDate = new Date(publishDate)
-
-  // If invalid date, return original string
-  if (Number.isNaN(pubDate.getTime())) {
-    return typeof publishDate === 'string' ? publishDate : ''
-  }
-
-  const diffMs = now.getTime() - pubDate.getTime()
-  const diffSeconds = Math.floor(diffMs / 1000)
-  const diffMinutes = Math.floor(diffSeconds / 60)
-  const diffHours = Math.floor(diffMinutes / 60)
-  const diffDays = Math.floor(diffHours / 24)
-  const diffWeeks = Math.floor(diffDays / 7)
-  const diffMonths = Math.floor(diffDays / 30)
-  const diffYears = Math.floor(diffDays / 365)
-
-  // If future time, show specific date
-  if (diffMs < 0) return formatDateTimeObject(pubDate)
-
-  // Return relative time based on difference
-  if (diffSeconds < 60) return t('Just now')
-  if (diffMinutes < 60) {
-    return diffMinutes === 1
-      ? t('1 minute ago')
-      : t('{{count}} minutes ago', { count: diffMinutes })
-  }
-  if (diffHours < 24) {
-    return diffHours === 1
-      ? t('1 hour ago')
-      : t('{{count}} hours ago', { count: diffHours })
-  }
-  if (diffDays < 7) {
-    return diffDays === 1
-      ? t('1 day ago')
-      : t('{{count}} days ago', { count: diffDays })
-  }
-  if (diffWeeks < 4) {
-    return diffWeeks === 1
-      ? t('1 week ago')
-      : t('{{count}} weeks ago', { count: diffWeeks })
-  }
-  if (diffMonths < 12) {
-    return diffMonths === 1
-      ? t('1 month ago')
-      : t('{{count}} months ago', { count: diffMonths })
-  }
-  if (diffYears < 2) return t('1 year ago')
-
-  // Over 2 years, show specific date
-  return formatDateTimeObject(pubDate)
-}
-
-/**
- * Announcement status dot indicator
- */
-function AnnouncementDot({ type }: { type?: string }) {
+/** 页签上的未读数量气泡；0 时不显示。 */
+function TabCountBadge({ count }: { count: number }) {
+  if (count <= 0) return null
   return (
-    <span
-      className={cn(
-        'mt-1.5 inline-block size-2 shrink-0 rounded-full',
-        getAnnouncementColorClass(type)
-      )}
-    />
+    <Badge
+      variant='secondary'
+      className='h-4 min-w-4 justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums'
+    >
+      {count > 99 ? '99+' : count}
+    </Badge>
   )
 }
 
-function getAnnouncementRenderKey(announcement: AnnouncementItem): string {
-  if (announcement.id !== undefined && announcement.id !== null) {
-    return `id:${announcement.id}`
-  }
-
-  return JSON.stringify({
-    content: announcement.content ?? '',
-    extra: announcement.extra ?? '',
-    publishDate: announcement.publishDate ?? '',
-    type: announcement.type ?? '',
-  })
-}
-
-/**
- * Empty state component
- */
 function EmptyState({
   icon,
   title,
@@ -183,129 +110,48 @@ function EmptyState({
   )
 }
 
-/**
- * Notice tab content
- */
-function NoticeContent({
-  notice,
-  loading,
-  t,
-}: {
+/** 通知页签：系统通知正文（原通知渠道，保持 markdown 渲染）。 */
+function NoticeContent(props: {
   notice: string
   loading: boolean
   t: TFunction
 }) {
-  if (loading) {
+  if (props.loading) {
     return (
       <EmptyState
         icon={<Bell />}
-        title={t('Loading...')}
-        description={t('Latest platform updates and notices')}
+        title={props.t('Loading...')}
+        description={props.t('Latest platform updates and notices')}
       />
     )
   }
 
-  if (!notice) {
-    return (
-      <EmptyState icon={<Bell />} title={t('No announcements at this time')} />
-    )
-  }
-
-  return (
-    <ScrollArea className='h-full pr-3'>
-      <RichContent breaks content={notice} />
-    </ScrollArea>
-  )
-}
-
-/**
- * Announcements tab content
- */
-function AnnouncementsContent({
-  announcements,
-  loading,
-  t,
-}: {
-  announcements: AnnouncementItem[]
-  loading: boolean
-  t: TFunction
-}) {
-  if (loading) {
+  if (!props.notice) {
     return (
       <EmptyState
-        icon={<Megaphone />}
-        title={t('Loading...')}
-        description={t('Latest platform updates and notices')}
+        icon={<Bell />}
+        title={props.t('No announcements at this time')}
       />
-    )
-  }
-
-  if (announcements.length === 0) {
-    return (
-      <EmptyState icon={<Megaphone />} title={t('No system announcements')} />
     )
   }
 
   return (
     <ScrollArea className='h-full pr-3'>
-      <div className='flex flex-col'>
-        {announcements.map((item, idx) => {
-          const announcementKey = getAnnouncementRenderKey(item)
-          const publishDate = item.publishDate
-            ? new Date(item.publishDate)
-            : null
-          const relativeTime = publishDate
-            ? getRelativeTime(publishDate, t)
-            : ''
-          const absoluteTime = publishDate
-            ? formatDateTimeObject(publishDate)
-            : ''
-
-          return (
-            <div key={announcementKey}>
-              <div className='py-3'>
-                <div className='flex items-start gap-3'>
-                  <AnnouncementDot type={item.type} />
-                  <div className='flex min-w-0 flex-1 flex-col gap-2'>
-                    <div className='text-sm'>
-                      <RichContent breaks content={item.content || ''} />
-                    </div>
-
-                    {item.extra ? (
-                      <div className='text-muted-foreground text-xs'>
-                        <RichContent breaks content={item.extra} />
-                      </div>
-                    ) : null}
-
-                    {absoluteTime ? (
-                      <div className='text-muted-foreground text-xs'>
-                        {relativeTime ? `${relativeTime} • ` : null}
-                        {absoluteTime}
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
-              {idx < announcements.length - 1 ? <Separator /> : null}
-            </div>
-          )
-        })}
-      </div>
+      <RichContent breaks mode='markdown' content={props.notice} />
     </ScrollArea>
   )
 }
 
 /**
- * Tickets tab content：只展示"用户侧未读"的工单。
- * 管理员的待处理工单不进这里——那是后台看板的事。
+ * 工单页签：顶部一个「工单支持中心」入口 + 历史工单记录。
+ * 只展示用户侧 / 管理员侧未读的工单；点链接可进入详情。
  */
-function TicketsContent({ t }: { t: TFunction }) {
+function TicketsContent(props: { t: TFunction }) {
+  const t = props.t
   const user = useAuthStore((state) => state.auth.user)
   const isAdmin = (user?.role ?? 0) >= ROLE.ADMIN
   const signedIn = Boolean(user)
 
-  // 用户视角：我的工单有新回复；管理员视角：有用户提了新工单/新回复。
-  // 匿名访客打开通知弹窗时不要请求鉴权接口，避免 401 触发全局跳登录。
   const mine = useTickets(undefined, signedIn)
   const adminList = useAdminTickets(undefined, isAdmin)
 
@@ -322,141 +168,185 @@ function TicketsContent({ t }: { t: TFunction }) {
     return sortByUpdated([...merged.values()])
   }, [mine.data, adminList.data, isAdmin])
 
-  if (signedIn && (mine.isPending || (isAdmin && adminList.isPending))) {
-    return (
+  const pending =
+    signedIn && (mine.isPending || (isAdmin && adminList.isPending))
+
+  let ticketsBody: React.ReactNode
+  if (pending) {
+    ticketsBody = (
       <EmptyState
         icon={<TicketIcon />}
         title={t('Loading...')}
         description={t('Latest platform updates and notices')}
       />
     )
-  }
-
-  if (unread.length === 0) {
-    return (
+  } else if (unread.length === 0) {
+    ticketsBody = (
       <EmptyState
         icon={<TicketIcon />}
-        title={t('No unread tickets')}
+        title={t('No ticket records yet')}
         description={t('New tickets and replies will show up here')}
       />
+    )
+  } else {
+    ticketsBody = (
+      <ScrollArea className='h-full pr-1'>
+        <div className='flex flex-col gap-1'>
+          {unread.map((ticket) => {
+            const meta = TICKET_STATUS_META[ticket.status]
+            return (
+              <Link
+                key={ticket.id}
+                to='/tickets/$ticketId'
+                params={{ ticketId: String(ticket.id) }}
+                className='hover:bg-muted/60 flex flex-col gap-1 rounded-md border px-2.5 py-2 transition-colors'
+              >
+                <div className='flex items-center gap-2'>
+                  <span className='bg-primary size-1.5 shrink-0 rounded-full' />
+                  <span className='min-w-0 flex-1 truncate text-sm font-medium'>
+                    {ticket.title}
+                  </span>
+                  <span
+                    className={cn(
+                      'shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-medium',
+                      meta.className
+                    )}
+                  >
+                    {t(meta.labelKey)}
+                  </span>
+                </div>
+                <div className='text-muted-foreground flex items-center gap-2 pl-3.5 text-xs'>
+                  <span>#{ticket.id}</span>
+                  <span>
+                    {formatDateTimeObject(new Date(ticket.updatedAt))}
+                  </span>
+                </div>
+              </Link>
+            )
+          })}
+        </div>
+      </ScrollArea>
     )
   }
 
   return (
-    <ScrollArea className='h-full pr-3'>
-      <div className='flex flex-col gap-1'>
-        {unread.map((ticket) => {
-          const meta = TICKET_STATUS_META[ticket.status]
-          return (
-            <Link
-              key={ticket.id}
-              to='/tickets/$ticketId'
-              params={{ ticketId: String(ticket.id) }}
-              className='hover:bg-muted/60 flex flex-col gap-1 rounded-md px-2 py-2 transition-colors'
-            >
-              <div className='flex items-center gap-2'>
-                <span className='bg-primary size-1.5 shrink-0 rounded-full' />
-                <span className='min-w-0 flex-1 truncate text-sm font-medium'>
-                  {ticket.title}
-                </span>
-                <span
-                  className={cn(
-                    'shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-medium',
-                    meta.className
-                  )}
-                >
-                  {t(meta.labelKey)}
-                </span>
-              </div>
-              <div className='text-muted-foreground flex items-center gap-2 pl-3.5 text-xs'>
-                <span>#{ticket.id}</span>
-                <span>{formatDateTimeObject(new Date(ticket.updatedAt))}</span>
-              </div>
-            </Link>
-          )
-        })}
+    <div className='flex h-full flex-col gap-3'>
+      <div className='bg-muted/30 flex items-center gap-3 rounded-lg border px-3 py-3'>
+        <span className='bg-background text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full border'>
+          <TicketIcon className='size-4' />
+        </span>
+        <div className='min-w-0 flex-1'>
+          <div className='text-sm font-medium'>
+            {t('Ticket Support Center')}
+          </div>
+          <div className='text-muted-foreground truncate text-xs'>
+            {unread.length > 0
+              ? t('You have {{count}} unread ticket updates', {
+                  count: unread.length,
+                })
+              : t('No unread ticket messages right now')}
+          </div>
+        </div>
+        <Button
+          size='sm'
+          variant='outline'
+          className='shrink-0'
+          render={<Link to='/tickets' />}
+        >
+          {t('Go to Tickets')}
+        </Button>
       </div>
-    </ScrollArea>
+
+      <div className='text-muted-foreground flex items-center gap-1.5 text-xs font-medium'>
+        <TicketIcon className='size-3.5' />
+        {t('Ticket Records')} ({unread.length})
+      </div>
+
+      <div className='min-h-0 flex-1'>{ticketsBody}</div>
+    </div>
   )
 }
 
 /**
- * 通知中心弹窗：一个 Dialog + 三个页签（通知 / 时间线 / 工单）。
+ * 通知中心弹窗：一个 Dialog + 三个页签（通知 / 工单 / 系统公告）。
  * 触发仍是顶栏的铃铛按钮，未读数量用角标表示。
+ *
+ * 页签命名对齐运营后台：中间「工单」，最后「系统公告」做时间线式折叠列表。
+ * 每个页签在有未读时显示数量气泡。
  */
-export function NotificationDialog({
-  open,
-  onOpenChange,
-  unreadCount,
-  activeTab,
-  onTabChange,
-  notice,
-  announcements,
-  unreadTicketCount = 0,
-  loading,
-  className,
-}: NotificationDialogProps) {
+export function NotificationDialog(props: NotificationDialogProps) {
   const { t } = useTranslation()
+  const noticeUnread = props.unreadNoticeCount ?? 0
+  const announcementsUnread = props.unreadAnnouncementsCount ?? 0
+  const ticketUnread = props.unreadTicketCount ?? 0
 
   return (
     <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={t('System Announcements')}
+      open={props.open}
+      onOpenChange={props.onOpenChange}
+      title={t('Notification Center')}
       description={t('Latest platform updates and notices')}
-      contentClassName='sm:max-w-lg'
+      contentClassName='sm:max-w-3xl'
       headerClassName='pr-8'
       initialFocus={false}
       trigger={
         <Button
           variant='ghost'
           size='icon'
-          className={cn('relative size-9', className)}
+          className={cn('relative size-9', props.className)}
           aria-label={t('Notifications')}
         >
           <Bell className='size-[1.2rem]' />
-          {unreadCount > 0 ? (
+          {props.unreadCount > 0 ? (
             <Badge
               variant='destructive'
               className='absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center px-1 text-[10px] font-semibold tabular-nums'
             >
-              {unreadCount > 99 ? '99+' : unreadCount}
+              {props.unreadCount > 99 ? '99+' : props.unreadCount}
             </Badge>
           ) : null}
         </Button>
       }
       footer={
-        <Button size='sm' onClick={() => onOpenChange(false)}>
-          {t('Close')}
-        </Button>
+        <div className='flex items-center gap-2'>
+          <Button
+            size='sm'
+            variant='outline'
+            onClick={() => props.onOpenChange(false)}
+          >
+            {t("Don't show again today")}
+          </Button>
+          <Button size='sm' onClick={() => props.onOpenChange(false)}>
+            {t('Close')}
+          </Button>
+        </div>
       }
+      footerClassName='sm:justify-end'
     >
       <Tabs
-        value={activeTab}
-        onValueChange={onTabChange as (value: string) => void}
+        value={props.activeTab}
+        onValueChange={props.onTabChange as (value: string) => void}
       >
         <TabsList className='grid w-full grid-cols-3'>
           <TabsTrigger value='notice' className='gap-1.5'>
             <Bell className='size-3.5' />
             {t('Notice')}
+            <TabCountBadge count={noticeUnread} />
           </TabsTrigger>
           <TabsTrigger value='tickets' className='gap-1.5'>
             <TicketIcon className='size-3.5' />
             {t('Tickets')}
-            {unreadTicketCount > 0 ? (
-              <Badge variant='secondary' className='h-4 px-1 text-[10px]'>
-                {unreadTicketCount}
-              </Badge>
-            ) : null}
+            <TabCountBadge count={ticketUnread} />
           </TabsTrigger>
           <TabsTrigger value='announcements' className='gap-1.5'>
             <Megaphone className='size-3.5' />
-            {t('Timeline')}
+            {t('System Announcements')}
+            <TabCountBadge count={announcementsUnread} />
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value='notice' className={TAB_CONTENT_CLASS}>
-          <NoticeContent notice={notice} loading={loading} t={t} />
+          <NoticeContent notice={props.notice} loading={props.loading} t={t} />
         </TabsContent>
 
         <TabsContent value='tickets' className={TAB_CONTENT_CLASS}>
@@ -464,9 +354,9 @@ export function NotificationDialog({
         </TabsContent>
 
         <TabsContent value='announcements' className={TAB_CONTENT_CLASS}>
-          <AnnouncementsContent
-            announcements={announcements}
-            loading={loading}
+          <AnnouncementsTimeline
+            announcements={props.announcements}
+            loading={props.loading}
             t={t}
           />
         </TabsContent>

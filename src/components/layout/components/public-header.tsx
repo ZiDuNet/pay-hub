@@ -98,7 +98,8 @@ export function PublicHeader(props: PublicHeaderProps) {
     logoLoaded,
   } = useSystemConfig()
   const dynamicLinks = useTopNavLinks()
-  const notifications = useNotifications()
+  // 公开页（首页 / 价格页）不自动弹窗，只保留铃铛红点与手动打开。
+  const notifications = useNotifications({ autoPopup: false })
   const routerState = useRouterState()
   const pathname = routerState.location.pathname
 
@@ -319,6 +320,10 @@ export function PublicHeader(props: PublicHeaderProps) {
                   onTabChange={notifications.setActiveTab}
                   notice={notifications.notice}
                   announcements={notifications.announcements}
+                  unreadNoticeCount={notifications.unreadNoticeCount}
+                  unreadAnnouncementsCount={
+                    notifications.unreadAnnouncementsCount
+                  }
                   unreadTicketCount={notifications.unreadTicketCount}
                   loading={notifications.loading}
                 />

@@ -119,6 +119,25 @@ describe('useNotifications 匿名不自动弹窗', () => {
     ).not.toBeNull()
   })
 
+  it('公开页传 autoPopup:false 时，登录用户也不自动弹窗', async () => {
+    signedInForTest = true
+    mockedGetNotice.mockResolvedValue({ success: true, data: '' } as never)
+    setAnnouncements([{ id: 1, type: 'warning', content: '维护通知' }])
+
+    const { result } = renderHook(
+      () => useNotifications({ autoPopup: false }),
+      { wrapper }
+    )
+
+    // 有未读，但 public 页不允许自动弹。
+    await waitFor(() => expect(result.current.unreadAnnouncementsCount).toBe(1))
+    expect(result.current.popoverOpen).toBe(false)
+
+    // 用户仍可手动打开。
+    act(() => result.current.openPopover())
+    expect(result.current.popoverOpen).toBe(true)
+  })
+
   it('匿名用户仍可手动打开通知中心', async () => {
     signedInForTest = false
     mockedGetNotice.mockResolvedValue({ success: true, data: '' } as never)

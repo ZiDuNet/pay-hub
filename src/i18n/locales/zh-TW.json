@@ -7988,9 +7988,18 @@
     "By Model": "按模型",
     "By Group": "按分組",
     "By Channel": "按渠道",
-    "requests": "請求"
-  },
-  "Channel": "渠道",
-  "No channel found.": "未找到渠道",
-  "Effort": "推理強度"
+    "requests": "請求",
+    "No channel found.": "未找到渠道",
+    "Effort": "推理強度",
+    "Notification Center": "通知中心",
+    "Don't show again today": "今日不再提示",
+    "Ticket Support Center": "工單支援中心",
+    "Ticket Records": "工單記錄",
+    "Go to Tickets": "進入工單",
+    "No ticket records yet": "暫無歷史工單記錄",
+    "No unread ticket messages right now": "暫無未讀工單訊息，如有疑問可前往工單頁發起新諮詢",
+    "You have {{count}} unread ticket updates": "你有 {{count}} 條未讀工單訊息",
+    "Resolved": "已解決",
+    "Ongoing": "進行中"
+  }
 }

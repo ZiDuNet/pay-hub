@@ -83,7 +83,10 @@ export function getAnnouncementKey(item: Record<string, unknown>): string {
  * Hook to manage notifications (Notice + Announcements)
  * Provides unread counts and read status management
  */
-export function useNotifications() {
+export function useNotifications(options: { autoPopup?: boolean } = {}) {
+  // 公开页面（首页 / 价格页等）传 autoPopup:false，只保留铃铛红点与手动打开，
+  // 不自动弹窗打扰；后台控制台等内部页面仍保持自动弹窗。
+  const autoPopup = options.autoPopup ?? true
   const signedIn = useAuthStore((state) => Boolean(state.auth.user))
   const [popoverOpen, setPopoverOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<
@@ -248,6 +251,11 @@ export function useNotifications() {
   // 铃铛红点仍然保留，用户点开才看。匿名期间不写入签名，
   // 这样登录后第一次进入仍会正常弹一次。
   useEffect(() => {
+    // 自动弹窗：仅登录用户在允许自动弹窗的页面（控制台等）触发。
+    // 公开页面传 autoPopup:false 时完全不弹；匿名浏览也绝不自动弹。
+    // 铃铛红点始终保留，用户主动点开才看；匿名 / 关闭自动弹期间不写签名，
+    // 便于之后在允许的页面首次进入时正常弹一次。
+    if (!autoPopup) return
     if (!signedIn) return
     if (loading) return
     if (signature === autoPopupSignature) return
@@ -261,7 +269,14 @@ export function useNotifications() {
     }
     // handleOpenPopover 每次渲染都会重建，用 ref 语义会引入额外复杂度
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn, loading, signature, autoPopupSignature, unreadCounts.total])
+  }, [
+    autoPopup,
+    signedIn,
+    loading,
+    signature,
+    autoPopupSignature,
+    unreadCounts.total,
+  ])
 
   // Handle tab change - 切到哪个页签就把哪个页签标记为已读
   const handleTabChange = (tab: 'notice' | 'announcements' | 'tickets') => {

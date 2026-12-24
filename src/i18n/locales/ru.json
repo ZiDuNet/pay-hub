@@ -7988,9 +7988,18 @@
     "By Model": "По моделям",
     "By Group": "По группам",
     "By Channel": "По каналам",
-    "requests": "запр."
-  },
-  "Channel": "Канал",
-  "No channel found.": "Канал не найден.",
-  "Effort": "Уровень усилия"
+    "requests": "запр.",
+    "No channel found.": "Канал не найден.",
+    "Effort": "Уровень усилия",
+    "Notification Center": "Центр уведомлений",
+    "Don't show again today": "Больше не показывать сегодня",
+    "Ticket Support Center": "Центр поддержки",
+    "Ticket Records": "История тикетов",
+    "Go to Tickets": "Перейти к тикетам",
+    "No ticket records yet": "Пока нет тикетов",
+    "No unread ticket messages right now": "Сейчас нет непрочитанных сообщений",
+    "You have {{count}} unread ticket updates": "У вас {{count}} непрочитанных обновлений",
+    "Resolved": "Решено",
+    "Ongoing": "В процессе"
+  }
 }

@@ -8060,9 +8060,18 @@
     "By Model": "按模型",
     "By Group": "按分组",
     "By Channel": "按渠道",
-    "requests": "请求"
-  },
-  "Channel": "渠道",
-  "No channel found.": "未找到渠道",
-  "Effort": "推理强度"
+    "requests": "请求",
+    "No channel found.": "未找到渠道",
+    "Effort": "推理强度",
+    "Notification Center": "通知中心",
+    "Don't show again today": "今日不再提示",
+    "Ticket Support Center": "工单支持中心",
+    "Ticket Records": "工单记录",
+    "Go to Tickets": "进入工单",
+    "No ticket records yet": "暂无历史工单记录",
+    "No unread ticket messages right now": "暂无未读工单消息，如有疑问可前往工单页发起新咨询",
+    "You have {{count}} unread ticket updates": "你有 {{count}} 条未读工单消息",
+    "Resolved": "已解决",
+    "Ongoing": "进行中"
+  }
 }

@@ -7988,9 +7988,18 @@
     "By Model": "Par modèle",
     "By Group": "Par groupe",
     "By Channel": "Par canal",
-    "requests": "req."
-  },
-  "Channel": "Canal",
-  "No channel found.": "Aucun canal trouvé.",
-  "Effort": "Niveau d'effort"
+    "requests": "req.",
+    "No channel found.": "Aucun canal trouvé.",
+    "Effort": "Niveau d'effort",
+    "Notification Center": "Centre de notifications",
+    "Don't show again today": "Ne plus afficher aujourd'hui",
+    "Ticket Support Center": "Centre de support",
+    "Ticket Records": "Historique des tickets",
+    "Go to Tickets": "Aller aux tickets",
+    "No ticket records yet": "Aucun ticket pour le moment",
+    "No unread ticket messages right now": "Aucun message de ticket non lu pour le moment",
+    "You have {{count}} unread ticket updates": "Vous avez {{count}} mises à jour de ticket non lues",
+    "Resolved": "Résolu",
+    "Ongoing": "En cours"
+  }
 }
