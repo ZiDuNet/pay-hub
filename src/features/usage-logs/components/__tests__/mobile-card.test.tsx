@@ -226,6 +226,26 @@ it('keeps input, output and cache quantities readable without empty metric cells
   expect(screen.getByText('Cache ↑ 200')).toBeVisible()
 })
 
+it('shows the reasoning effort on the model row when the log carries it', () => {
+  renderLogs({
+    logs: [
+      {
+        ...log,
+        other: JSON.stringify({
+          cache_tokens: 300,
+          model_ratio: 1,
+          reasoning_effort: 'high',
+        }),
+      },
+    ],
+  })
+  // 推理强度标签随语言变化（中文为「推理强度」），值保持英文原文 High。
+  const tag = screen
+    .getAllByText((_, el) => (el?.textContent ?? '').endsWith('：High'))
+    .at(0)
+  expect(tag).toBeVisible()
+})
+
 it('shows the cache hit rate next to the cached token count', () => {
   // fixture: prompt_tokens 1200、cache_tokens 300，命中率 25%。
   renderLogs()

@@ -65,6 +65,28 @@ describe('computeTokensPerSecond', () => {
     ).toBe(60)
   })
 
+  test('首字接近整段耗时时不放大 TPS（回归 79705 tok/s 的爆炸）', () => {
+    // use_time 整秒 60，首字 59.4 秒：裸减只剩 0.6 秒，会算出几十万。
+    // 修正后应退回整段耗时，得到合理的 79705/60 级别以下的值。
+    const tps = computeTokensPerSecond({
+      useTimeSec: 60,
+      completionTokens: 800,
+      frtMs: 59400,
+    })
+    expect(tps).toBeCloseTo(800 / 60, 5)
+    expect(tps).toBeLessThan(100)
+  })
+
+  test('扣完首字不足 1 秒（落在整秒误差内）时退回整段耗时', () => {
+    expect(
+      computeTokensPerSecond({
+        useTimeSec: 5,
+        completionTokens: 250,
+        frtMs: 4500,
+      })
+    ).toBe(50)
+  })
+
   test('耗时或输出 token 非正时不给速度', () => {
     expect(
       computeTokensPerSecond({ useTimeSec: 0, completionTokens: 100 })

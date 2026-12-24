@@ -7990,7 +7990,7 @@
     "By Channel": "By Channel",
     "requests": "requests"
   },
-  "Effort": "Effort",
   "Channel": "Channel",
-  "No channel found.": "No channel found."
+  "No channel found.": "No channel found.",
+  "Effort": "Effort"
 }

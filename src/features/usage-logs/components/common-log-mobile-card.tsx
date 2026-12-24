@@ -27,6 +27,7 @@ import { GroupBadge } from '@/components/group-badge'
 import { StatusBadge, type StatusVariant } from '@/components/status-badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
+import { REQUEST_PLUGIN_EFFORT_LABELS } from '@/features/task-plugins/lib/request-plugins'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
 import dayjs from '@/lib/dayjs'
 import { formatLogQuota, formatTimestampToDate } from '@/lib/format'
@@ -155,7 +156,7 @@ export function CommonLogMobileCard<TData>(props: {
     <div className='min-w-0 space-y-2.5 text-sm leading-5'>
       <div className='flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2'>
         {fields.model.visible && (
-          <div className='min-w-0 flex-[1_1_10rem]'>
+          <div className='flex min-w-0 flex-[1_1_10rem] flex-wrap items-center gap-1.5'>
             <ModelBadge
               modelName={model.name}
               actualModel={model.actualModel}
@@ -163,6 +164,13 @@ export function CommonLogMobileCard<TData>(props: {
               wrapText
               onInspect={() => setSelectedField('model')}
             />
+            {other?.reasoning_effort ? (
+              <span className='text-muted-foreground border-border/60 inline-flex items-center rounded border px-1 text-[10px] leading-4 whitespace-nowrap'>
+                {t('Effort')}：
+                {REQUEST_PLUGIN_EFFORT_LABELS[other.reasoning_effort] ??
+                  other.reasoning_effort}
+              </span>
+            ) : null}
           </div>
         )}
         {fields.cost.visible && costCell && (
@@ -205,13 +213,7 @@ export function CommonLogMobileCard<TData>(props: {
                   isStream={log.is_stream}
                   isTask={other?.is_task === true}
                   isSyncTask={other?.task_sync === true}
-                  tokensPerSecond={computeTokensPerSecond({
-                    useTimeSec: log.use_time,
-                    completionTokens: log.completion_tokens,
-                    frtMs: other?.frt,
-                  })}
                   streamStatus={other?.stream_status}
-                  reasoningEffort={other?.reasoning_effort}
                 />
               )}
               {props.cells.has('use_time') && (
@@ -225,7 +227,6 @@ export function CommonLogMobileCard<TData>(props: {
                     completionTokens: log.completion_tokens,
                     frtMs: other?.frt,
                   })}
-                  reasoningEffort={other?.reasoning_effort}
                   indicator='dot'
                   compact
                   className='min-h-6 max-w-full min-w-0 items-center justify-end [&>div]:justify-end'

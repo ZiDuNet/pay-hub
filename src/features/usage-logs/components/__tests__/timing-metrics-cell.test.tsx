@@ -28,7 +28,6 @@ beforeAll(() => {
     Duration: 'Duration',
     'Output TPS': 'Output TPS',
     'N/A': 'N/A',
-    Effort: 'Effort',
   })
 })
 
@@ -94,47 +93,5 @@ describe('TimingMetricsCell', () => {
     )
 
     expect(screen.getByText('1m 35.50s')).toBeVisible()
-  })
-
-  test('有推理强度时追加 Effort 行，取值保持英文原文不翻译', () => {
-    render(
-      <TimingMetricsCell
-        useTimeSec={4}
-        completionTokens={120}
-        isStream={false}
-        tokensPerSecond={30}
-        reasoningEffort='xhigh'
-      />
-    )
-
-    expect(screen.getByText('Effort')).toBeVisible()
-    expect(screen.getByText('Extra high')).toBeVisible()
-  })
-
-  test('没有推理强度时不渲染 Effort 行', () => {
-    render(
-      <TimingMetricsCell
-        useTimeSec={4}
-        completionTokens={120}
-        isStream={false}
-        tokensPerSecond={30}
-      />
-    )
-
-    expect(screen.queryByText('Effort')).toBeNull()
-  })
-
-  test('未知推理强度取值原样展示，不吞掉信息', () => {
-    render(
-      <TimingMetricsCell
-        useTimeSec={4}
-        completionTokens={120}
-        isStream={false}
-        tokensPerSecond={30}
-        reasoningEffort='custom-tier'
-      />
-    )
-
-    expect(screen.getByText('custom-tier')).toBeVisible()
   })
 })

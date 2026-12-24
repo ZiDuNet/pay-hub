@@ -651,7 +651,11 @@ export function renderAuditContent(
  * 后端 `use_time` 只有整秒精度，且包含首字等待，直接
  * `completion_tokens / use_time` 会系统性低估：首字等待期间没有产出任何
  * token，却计入了分母。这里用毫秒级的 `frt` 扣掉首字等待，让分母更接近
- * 真实生成耗时。整秒取整可能把余量吃光，扣完不为正时回退到原始时长。
+ * 真实生成耗时。
+ *
+ * 但 `use_time` 是整秒截断，真实耗时最多有 1 秒误差。若「首字≈整段耗时」，
+ * 相减后分母趋近 0，TPS 会被放大到几十万（真实踩过 79705 tok/s）。因此只有
+ * 扣完之后仍留有至少 1 秒（超过整秒误差量级）才采用修正值，否则退回原始时长。
  */
 export function computeTokensPerSecond(params: {
   useTimeSec: number
@@ -663,10 +667,8 @@ export function computeTokensPerSecond(params: {
     return null
   }
   const firstTokenSec = frtMs != null && frtMs > 0 ? frtMs / 1000 : 0
-  const generateSec = useTimeSec - firstTokenSec
-  if (generateSec <= 0) {
-    return completionTokens / useTimeSec
-  }
+  const adjusted = useTimeSec - firstTokenSec
+  const generateSec = adjusted >= 1 ? adjusted : useTimeSec
   return completionTokens / generateSec
 }
 

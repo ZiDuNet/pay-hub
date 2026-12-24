@@ -7990,7 +7990,7 @@
     "By Channel": "Par canal",
     "requests": "req."
   },
-  "Effort": "Effort",
   "Channel": "Canal",
-  "No channel found.": "Aucun canal trouvé."
+  "No channel found.": "Aucun canal trouvé.",
+  "Effort": "Niveau d'effort"
 }

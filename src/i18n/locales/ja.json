@@ -7990,7 +7990,7 @@
     "By Channel": "チャネル別",
     "requests": "リクエスト"
   },
-  "Effort": "推論強度",
   "Channel": "チャネル",
-  "No channel found.": "チャネルが見つかりません"
+  "No channel found.": "チャネルが見つかりません",
+  "Effort": "推論強度"
 }

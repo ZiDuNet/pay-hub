@@ -47,6 +47,7 @@ import {
 import { pluginUsageSchema } from '@/features/pricing/lib/plugin-pricing'
 import { taskUsageUnitLabel } from '@/features/pricing/lib/task-price-display'
 import type { BillingUsageSchema } from '@/features/pricing/types'
+import { REQUEST_PLUGIN_EFFORT_LABELS } from '@/features/task-plugins/lib/request-plugins'
 import { getUserAvatarFallback, getUserAvatarStyle } from '@/lib/avatar'
 import { formatBillingCurrencyFromUSD } from '@/lib/currency'
 import { formatLogQuota, formatTimestampToDate } from '@/lib/format'
@@ -706,32 +707,49 @@ export function useCommonLogsColumns(
         meta: { mobileTitle: true },
       },
       {
+        id: 'reasoning_effort',
+        header: t('Effort'),
+        cell: ({ row }) => {
+          const log = row.original
+          if (!isDisplayableLogType(log.type)) return null
+          const effort = parseLogOther(log.other)?.reasoning_effort
+          if (!effort) {
+            return <span className='text-muted-foreground text-xs'>—</span>
+          }
+          // 取值是请求参数（reasoning_effort），保持英文原文，不做翻译。
+          const label = REQUEST_PLUGIN_EFFORT_LABELS[effort] ?? effort
+          return (
+            <span
+              className='text-muted-foreground block max-w-20 truncate text-xs'
+              title={label}
+            >
+              {label}
+            </span>
+          )
+        },
+        meta: { label: t('Effort') },
+        size: 88,
+      },
+      {
         accessorKey: 'is_stream',
-        header: t('Stream'),
+        header: t('Type'),
         cell: ({ row }) => {
           const log = row.original
           if (!isTimingLogType(log.type)) return null
 
-          const useTime = row.getValue('use_time') as number
           const other = parseLogOther(log.other)
-          const tokensPerSecond = computeTokensPerSecond({
-            useTimeSec: useTime,
-            completionTokens: log.completion_tokens,
-            frtMs: other?.frt,
-          })
 
           return (
             <StreamTpsCell
               isStream={log.is_stream}
               isTask={other?.is_task === true}
               isSyncTask={other?.task_sync === true}
-              tokensPerSecond={tokensPerSecond}
               streamStatus={other?.stream_status}
-              reasoningEffort={other?.reasoning_effort}
             />
           )
         },
-        meta: { label: t('Stream') },
+        meta: { label: t('Type') },
+        size: 96,
       },
       {
         accessorKey: 'prompt_tokens',
@@ -827,7 +845,6 @@ export function useCommonLogsColumns(
               frtMs={other?.frt}
               isStream={log.is_stream}
               tokensPerSecond={tokensPerSecond}
-              reasoningEffort={other?.reasoning_effort}
             />
           )
         },
