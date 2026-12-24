@@ -257,6 +257,23 @@ export function CommonLogMobileCard<TData>(props: {
                   className='border-border/60 bg-muted/30 text-foreground max-w-full rounded-md border px-1.5 py-0.5 text-sm'
                 />
               )
+            } else if (id === 'user') {
+              const email = context.sensitiveVisible
+                ? context.userIdToEmail.get(log.user_id)
+                : ''
+              fieldContent = (
+                <span className='flex min-w-0 flex-col'>
+                  <span className='truncate'>{field.value}</span>
+                  {email ? (
+                    <span
+                      className='text-muted-foreground/60 truncate text-[11px]'
+                      title={email}
+                    >
+                      {email}
+                    </span>
+                  ) : null}
+                </span>
+              )
             }
             return (
               <div key={id} className='flex min-w-0 items-center gap-2'>

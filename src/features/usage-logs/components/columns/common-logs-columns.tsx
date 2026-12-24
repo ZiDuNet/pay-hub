@@ -565,10 +565,14 @@ export function useCommonLogsColumns(
               sensitiveVisible,
               setSelectedUserId,
               setUserInfoDialogOpen,
+              userIdToEmail,
             } = useUsageLogsContext()
             const log = row.original
 
             if (!log.username) return null
+
+            // 邮箱来自用户表的回填（日志本身不含邮箱）；脱敏时不显示。
+            const email = sensitiveVisible ? userIdToEmail.get(log.user_id) : ''
 
             return (
               <button
@@ -597,20 +601,32 @@ export function useCommonLogsColumns(
                       : '•'}
                   </AvatarFallback>
                 </Avatar>
-                <TooltipProvider delay={300}>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <span className='text-muted-foreground max-w-[100px] truncate text-sm hover:underline' />
-                      }
+                <span className='flex min-w-0 flex-col'>
+                  <TooltipProvider delay={300}>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <span className='text-muted-foreground max-w-[140px] truncate text-sm hover:underline' />
+                        }
+                      >
+                        {sensitiveVisible ? log.username : '••••'}
+                      </TooltipTrigger>
+                      {sensitiveVisible && log.username.length > 12 && (
+                        <TooltipContent side='top'>
+                          {log.username}
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  </TooltipProvider>
+                  {email ? (
+                    <span
+                      className='text-muted-foreground/60 max-w-[140px] truncate text-[11px]'
+                      title={email}
                     >
-                      {sensitiveVisible ? log.username : '••••'}
-                    </TooltipTrigger>
-                    {sensitiveVisible && log.username.length > 12 && (
-                      <TooltipContent side='top'>{log.username}</TooltipContent>
-                    )}
-                  </Tooltip>
-                </TooltipProvider>
+                      {email}
+                    </span>
+                  ) : null}
+                </span>
               </button>
             )
           },
